@@ -1,0 +1,276 @@
+/* Detalles navideños de la portada: se suman al diseño original sin cambiar sus colores.
+   Solo aplica con body.is-navidad (ver views/index_navidad.ejs). */
+
+/* ===== Saludo sobre el título, con el mismo vidrio de "Próximas salidas" ===== */
+.xmas-greeting {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.7rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(248, 250, 252, 0.9);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.xmas-greeting .ico {
+    color: #fda4af;
+}
+
+/* ===== Gorro en la esquina superior derecha del logo ===== */
+.xmas-hat {
+    position: absolute;
+    top: -17%;
+    left: 54%;
+    width: 41%;
+    height: auto;
+    overflow: visible;
+    transform: rotate(22deg);
+    transform-origin: 49% 82%;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.38));
+}
+
+/* ===== Guirnaldas de luz cálida, colgadas del borde del encabezado ===== */
+.xmas-lights {
+    --n: 8;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    height: 46px;
+    pointer-events: none;
+}
+
+/* Resplandor que las luces derraman sobre la foto */
+.xmas-lights::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 96px;
+    background: linear-gradient(to bottom, rgba(255, 184, 82, 0.2), rgba(255, 170, 70, 0.07) 48%, transparent);
+    mix-blend-mode: screen;
+}
+
+/* Filo cálido donde se juntan con el encabezado */
+.xmas-lights::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 205, 120, 0.55) 12%, rgba(255, 205, 120, 0.55) 88%, transparent);
+}
+
+.xmas-strand {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+}
+
+/* Segunda hilera: medio tramo corrida, más pequeña y difusa para dar profundidad */
+.xmas-strand.is-back {
+    left: calc(-50% / var(--n));
+    right: calc(-50% / var(--n));
+    top: -4px;
+    opacity: 0.55;
+    filter: blur(0.8px);
+}
+
+.xmas-swag {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 30px;
+}
+
+/* Gancho metálico del que cuelga cada tramo */
+.xmas-strand.is-front .xmas-swag::before {
+    content: "";
+    position: absolute;
+    left: -3px;
+    top: -1px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f6e2ae, #8a6f3c 60%, #4a3a1e);
+}
+
+.xmas-wire {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+}
+
+.xmas-wire .is-cable { stroke: #17251d; stroke-width: 2.4; }
+.xmas-wire .is-shine { stroke: rgba(255, 220, 160, 0.4); stroke-width: 0.8; }
+
+/* Foco: casquillo metálico, vidrio en forma de gota y un halo que respira */
+.xmas-lights b {
+    position: absolute;
+    width: 7px;
+    height: 11px;
+    margin: 3px 0 0 -3.5px;
+    border-radius: 50% 50% 50% 50% / 36% 36% 64% 64%;
+    background: radial-gradient(circle at 50% 62%, #fffdf4 0 18%, #ffe29a 45%, #f2a93b 100%);
+    box-shadow: 0 0 5px 1px rgba(255, 196, 92, 0.75);
+    transform: rotate(var(--tilt));
+    transform-origin: 50% -3px;
+}
+
+.xmas-lights b::before {
+    content: "";
+    position: absolute;
+    top: -3px;
+    left: 1.5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, #6f6046, #cdb98c 50%, #6f6046);
+}
+
+.xmas-lights b::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 190, 80, 0.42) 0%, rgba(255, 170, 60, 0.14) 38%, transparent 68%);
+    transform: translate(-50%, -50%);
+}
+
+.xmas-strand.is-back b {
+    width: 5px;
+    height: 8px;
+    margin-left: -2.5px;
+}
+
+.xmas-strand.is-back b::before {
+    left: 1px;
+    width: 3px;
+}
+
+.xmas-strand.is-back b::after {
+    width: 22px;
+    height: 22px;
+}
+
+/* Menos tramos en pantallas angostas para conservar la curva y la separación de los focos */
+@media (max-width: 1100px) {
+    .xmas-lights { --n: 5; }
+    .xmas-strand.is-front .xmas-swag:nth-child(n+6),
+    .xmas-strand.is-back .xmas-swag:nth-child(n+7) { display: none; }
+}
+
+@media (max-width: 600px) {
+    .xmas-lights { --n: 3; }
+    .xmas-strand.is-front .xmas-swag:nth-child(n+4),
+    .xmas-strand.is-back .xmas-swag:nth-child(n+5) { display: none; }
+}
+
+/* Las luces tienen su propia franja: el contenido del hero empieza debajo */
+@media (min-width: 769px) {
+    body.home-index.is-navidad .home-hero { padding-top: 3.4rem; }
+}
+
+@media (min-width: 901px) and (min-height: 540px) {
+    body.home-index.is-navidad .home-hero {
+        padding-top: clamp(3rem, 7vh, 4rem);
+        padding-bottom: clamp(2.7rem, 6vh, 5.2rem);
+    }
+}
+
+/* Escritorio de poca altura: guirnalda y contenido más compactos para que todo quepa sin scroll */
+@media (min-width: 901px) and (min-height: 540px) and (max-height: 820px) {
+    .xmas-lights {
+        transform: scaleY(0.82);
+        transform-origin: top;
+    }
+
+    body.home-index.is-navidad .home-hero {
+        padding-top: 2.35rem;
+        padding-bottom: 2.75rem;
+    }
+
+    body.home-index.is-navidad .home-next {
+        gap: 0.4rem;
+        padding: 0.55rem 0.7rem;
+    }
+
+    body.home-index.is-navidad .home-next-row { padding-block: 0.35rem; }
+    body.home-index.is-navidad .schedule-legend { margin-bottom: 0.3rem; }
+    body.home-index.is-navidad .schedule-row { padding-block: 0.45rem 0.5rem; }
+    body.home-index.is-navidad .schedule-row-head { margin-bottom: 0.35rem; padding-bottom: 0.35rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .xmas-lights b::after {
+        animation: xmas-glow 3.6s ease-in-out var(--wait) infinite;
+    }
+
+    .xmas-lights b {
+        animation: xmas-bulb 3.6s ease-in-out var(--wait) infinite;
+    }
+
+    /* El botón de pausa de la carretera también detiene la nieve y las luces */
+    body.is-navidad:has(.road-scene.is-paused) .xmas-snow i,
+    body.is-navidad:has(.road-scene.is-paused) .xmas-snow b,
+    body.is-navidad:has(.road-scene.is-paused) .xmas-lights b,
+    body.is-navidad:has(.road-scene.is-paused) .xmas-lights b::after {
+        animation-play-state: paused;
+    }
+}
+
+@keyframes xmas-glow {
+    0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    50% { opacity: 0.3; transform: translate(-50%, -50%) scale(0.7); }
+}
+
+@keyframes xmas-bulb {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.68; }
+}
+
+/* En celular el saludo ocupa su propia fila arriba del logo y el título */
+@media (max-width: 768px) {
+    /* Deja espacio para las luces */
+    body.home-index.is-navidad .home-hero { padding-top: 3.1rem; }
+
+    body.home-index.is-navidad .xmas-greeting {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        justify-self: start;
+        margin: 0 0 1.25rem;
+    }
+
+    body.home-index.is-navidad .home-brand .logo-wrap { grid-row: 2 / span 2; }
+    body.home-index.is-navidad .home-brand-name { grid-row: 2; }
+    body.home-index.is-navidad .home-brand-tag { grid-row: 3; }
+    body.home-index.is-navidad .home-brand .hero-actions { grid-row: 4; }
+}
+
+/* Escritorio de poca altura: la portada debe seguir cabiendo en la ventana */
+@media (min-width: 901px) and (min-height: 540px) and (max-height: 760px) {
+    body.home-index.is-navidad .xmas-greeting {
+        margin-bottom: 0.3rem;
+        padding-block: 0.15rem;
+        font-size: 0.7rem;
+    }
+}

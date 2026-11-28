@@ -1,0 +1,246 @@
+/* Carretera navideña (paisaje, camioneta reno y trineo) y base de la nieve.
+   Se usa en todas las páginas públicas cuando HOME_NAVIDAD=1. */
+
+/* ===== Paisaje nevado del pie ===== */
+/* Cerros: el lejano en azul grisáceo muy suave y el cercano cubierto de nieve */
+#roadScene.is-xmas .road-hills.is-far {
+    color: color-mix(in srgb, #8f9dbb 34%, var(--bg));
+}
+
+#roadScene.is-xmas .road-hills.is-near {
+    color: #fdfeff;
+    filter: drop-shadow(0 -2px 2px rgba(88, 104, 140, 0.28));
+}
+
+html[data-theme="dark"] #roadScene.is-xmas .road-hills.is-far {
+    color: color-mix(in srgb, #8f9dbb 16%, var(--bg));
+}
+
+html[data-theme="dark"] #roadScene.is-xmas .road-hills.is-near {
+    color: color-mix(in srgb, #aab8d6 30%, var(--bg));
+    filter: drop-shadow(0 -1px 1px rgba(205, 220, 255, 0.22));
+}
+
+/* El pasto se convierte en montoncitos de nieve a la orilla del camino */
+#roadScene.is-xmas .road-verge {
+    height: 10px;
+    opacity: 1;
+    background: #fff;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='10' viewBox='0 0 96 10'%3E%3Cpath d='M0 10V6Q10 0 22 5T46 4Q58 9 70 4T96 6V10z'/%3E%3C/svg%3E") repeat-x left bottom / 96px 10px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='10' viewBox='0 0 96 10'%3E%3Cpath d='M0 10V6Q10 0 22 5T46 4Q58 9 70 4T96 6V10z'/%3E%3C/svg%3E") repeat-x left bottom / 96px 10px;
+}
+
+html[data-theme="dark"] #roadScene.is-xmas .road-verge {
+    background: #c3d0e6;
+    opacity: 0.75;
+}
+
+/* Casitas, faroles y mono de nieve no se mecen con el viento */
+#roadScene.is-xmas .road-flora .flora:is(.is-house, .is-lamp, .is-snowman) {
+    animation: none;
+}
+
+/* Nieve acumulada sobre la barra del pie */
+#roadScene.is-xmas ~ .home-footer-rich {
+    position: relative;
+}
+
+#roadScene.is-xmas ~ .home-footer-rich::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 7px;
+    background: #fff;
+    pointer-events: none;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='7' viewBox='0 0 140 7'%3E%3Cpath d='M0 7V4Q14 0 30 3T64 3Q82 7 98 2T140 4V7z'/%3E%3C/svg%3E") repeat-x left bottom / 140px 7px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='7' viewBox='0 0 140 7'%3E%3Cpath d='M0 7V4Q14 0 30 3T64 3Q82 7 98 2T140 4V7z'/%3E%3C/svg%3E") repeat-x left bottom / 140px 7px;
+}
+
+html[data-theme="dark"] #roadScene.is-xmas ~ .home-footer-rich::before {
+    background: #aebdd8;
+    opacity: 0.55;
+}
+
+/* La nieve de la carretera cae por delante del paisaje, con un borde suave para verse sobre fondo claro */
+.xmas-snow.is-road {
+    z-index: 2;
+}
+
+.xmas-snow.is-road b {
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 3px rgba(92, 112, 155, 0.65);
+}
+
+/* ===== Camioneta reno con trineo (carretera del pie) ===== */
+/* Menos desvanecido arriba para que no se pierdan los cuernos */
+#roadScene.is-xmas {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 20%);
+}
+
+/* La camioneta, sus cuernos y su nariz se mueven como una sola pieza */
+.xmas-rig {
+    position: relative;
+    z-index: 1;
+    transform-origin: 50% 100%;
+    rotate: var(--tilt, 0deg);
+}
+
+#roadScene.is-xmas .road-car .car-img {
+    rotate: 0deg;
+    animation: none;
+}
+
+.xmas-antler {
+    position: absolute;
+    z-index: 0; /* la base queda detrás del techo */
+    width: 19%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+.xmas-antler.is-left {
+    left: 26%;
+    bottom: 90%;
+}
+
+.xmas-antler.is-right {
+    left: 60%;
+    bottom: 94%;
+    transform: scaleX(-1);
+}
+
+.xmas-nose {
+    position: absolute;
+    z-index: 2;
+    left: 14.6%;
+    top: 45%;
+    width: 12%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #ffd9d9 0 8%, #ff4348 26%, #d90f23 62%, #8d0616 100%);
+    box-shadow:
+        0 0 0 1px rgba(80, 0, 10, 0.35),
+        0 0 10px 3px rgba(255, 48, 60, 0.6);
+    transform: translate(-50%, -50%);
+}
+
+/* El trineo va detrás (a la derecha en la foto) y se voltea junto con la camioneta */
+.xmas-sled {
+    position: absolute;
+    z-index: 0;
+    left: 99%;
+    bottom: 3%;
+    width: 60%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.3));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #roadScene.is-xmas .road-car.is-moving .xmas-rig {
+        animation: road-car-bob 0.34s ease-in-out infinite;
+    }
+
+    #roadScene.is-xmas .road-car.is-hop .xmas-rig {
+        animation: road-car-hop 0.45s ease-out;
+    }
+}
+
+/* En pantallas anchas los letreros se recorren para que el trineo no los tape al estacionarse
+   (el trineo mide 0.6 del ancho de la camioneta) */
+@media (min-width: 1100px) {
+    #roadScene.is-xmas .road-sign.is-start { left: calc(var(--pad) + var(--carw) * 1.6 + 14px); }
+    #roadScene.is-xmas .road-sign.is-end { right: calc(var(--pad) + var(--carw) * 1.6 + 14px); }
+}
+
+/* ===== Nieve en tres planos ===== */
+.xmas-snow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* <i> hace la caída (columna del alto del hero) y <b> el vaivén; ambos solo con transform */
+.xmas-snow i {
+    position: absolute;
+    top: 0;
+    left: var(--x);
+    width: var(--s);
+    height: 100%;
+}
+
+.xmas-snow b {
+    position: absolute;
+    top: var(--y);
+    left: 0;
+    width: var(--s);
+    height: var(--s);
+    opacity: var(--a);
+}
+
+.xmas-snow .is-far b,
+.xmas-snow .is-mid b {
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 35%, rgba(255, 255, 255, 0.55) 52%, transparent 72%);
+}
+
+.xmas-snow .is-flake b {
+    display: flex;
+    color: #fff;
+    filter: drop-shadow(0 0 3px rgba(210, 232, 255, 0.75));
+}
+
+.xmas-snow .is-flake svg {
+    display: block;
+    stroke-width: 1.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Luces de los árboles: la variable permite pausarlas también dentro de <use> */
+    .xm-twinkle {
+        animation: xmas-tree-light 2.4s ease-in-out infinite;
+        animation-play-state: var(--xm-play, running);
+    }
+
+    .xm-twinkle.is-b { animation-delay: -0.8s; }
+    .xm-twinkle.is-c { animation-delay: -1.6s; }
+
+    #roadScene.is-xmas.is-paused { --xm-play: paused; }
+
+    /* El botón de pausa también detiene la nieve de la carretera */
+    #roadScene.is-xmas.is-paused .xmas-snow :is(i, b) {
+        animation-play-state: paused;
+    }
+
+    .xmas-snow b { top: calc(var(--s) * -1); }
+
+    .xmas-snow i {
+        animation: xmas-fall var(--dur) linear var(--delay) infinite;
+    }
+
+    .xmas-snow b {
+        animation: xmas-sway var(--sway) ease-in-out var(--delay) infinite alternate;
+    }
+}
+
+@keyframes xmas-tree-light {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+@keyframes xmas-fall {
+    from { transform: translateY(0); }
+    to { transform: translateY(calc(100% + 36px)); }
+}
+
+@keyframes xmas-sway {
+    from { transform: translateX(calc(var(--drift) * -1)) rotate(-35deg); }
+    to { transform: translateX(var(--drift)) rotate(35deg); }
+}

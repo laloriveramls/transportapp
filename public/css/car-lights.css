@@ -1,0 +1,134 @@
+/* Luces de la camioneta en tema oscuro. El id le da prioridad sobre home.css y road.css. */
+
+/* Reemplaza la mancha de luz anterior */
+#roadScene .car-flip::before { display: none; }
+
+.car-lights,
+.car-beam,
+.car-pool {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+}
+
+html[data-theme="dark"] :is(.car-lights, .car-beam, .car-pool) { opacity: 1; }
+
+/* ===== Haz hacia el frente: sale a la altura de los faros y se abre hasta el camino ===== */
+.car-beam {
+    z-index: 0;
+    right: 95%;
+    top: 42%;
+    width: 92%;
+    height: 58%;
+    filter: blur(3px);
+}
+
+.car-beam::before,
+.car-beam::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+/* Haz amplio y suave */
+.car-beam::before {
+    background: linear-gradient(to left, rgba(255, 244, 210, 0.6), rgba(255, 232, 175, 0.26) 44%, rgba(255, 225, 160, 0) 92%);
+    clip-path: polygon(100% 12%, 100% 36%, 0 100%, 0 14%);
+}
+
+/* Núcleo más intenso y angosto */
+.car-beam::after {
+    background: linear-gradient(to left, rgba(255, 251, 232, 0.75), rgba(255, 238, 188, 0.2) 42%, transparent 74%);
+    clip-path: polygon(100% 17%, 100% 30%, 0 72%, 0 38%);
+}
+
+/* ===== Luz reflejada en el asfalto ===== */
+.car-pool {
+    z-index: 0;
+    right: 76%;
+    bottom: -5px;
+    width: 96%;
+    height: 17px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 66% 50%, rgba(255, 236, 180, 0.5), rgba(255, 220, 140, 0.18) 42%, transparent 70%);
+}
+
+/* ===== Focos sobre la foto (misma caja que la imagen, para moverse con ella) ===== */
+.car-lights {
+    z-index: 2;
+    inset: 0;
+    transform-origin: 50% 100%;
+    rotate: var(--tilt, 0deg);
+}
+
+.car-lights > span { position: absolute; }
+
+/* Lente encendida: centro blanco, borde cálido y un halo */
+.car-lamp {
+    border-radius: 45%;
+    background: radial-gradient(ellipse at 50% 42%, #fff 0 26%, rgba(255, 247, 215, 0.92) 46%, rgba(255, 214, 120, 0.35) 66%, transparent 74%);
+    mix-blend-mode: screen;
+}
+
+.car-lamp::before {
+    content: "";
+    position: absolute;
+    inset: -85% -120%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 240, 195, 0.6), rgba(255, 210, 125, 0.2) 48%, transparent);
+}
+
+/* Destello horizontal fino */
+.car-lamp::after {
+    content: "";
+    position: absolute;
+    left: -190%;
+    right: -190%;
+    top: calc(44% - 0.5px);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 248, 224, 0.75), transparent);
+}
+
+.car-lamp.is-near { left: 34.2%; top: 47.5%; width: 6.8%; height: 17%; }
+.car-lamp.is-far { left: 1.2%; top: 47%; width: 3.8%; height: 14%; }
+.car-lamp.is-far::after { display: none; }
+
+/* Tiras de luz diurna sobre las cejas del frente */
+.car-drl {
+    inset: 0;
+    filter: drop-shadow(0 0 2px #eaf4ff) drop-shadow(0 0 5px rgba(170, 205, 255, 0.8));
+}
+
+.car-drl::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(245, 250, 255, 0.92);
+}
+
+.car-drl.is-near::before { clip-path: polygon(23.5% 44.8%, 29% 40%, 38% 37.2%, 47.8% 33.9%, 46% 35.8%, 37% 39.4%, 30% 41.8%, 25.5% 44.8%); }
+.car-drl.is-far::before { clip-path: polygon(4.3% 46%, 5.2% 41%, 6.6% 38.4%, 6.9% 40%, 6% 43%, 5.3% 46.4%); }
+
+/* Calavera trasera */
+.car-tail {
+    left: 95.6%;
+    top: 29%;
+    width: 3%;
+    height: 11%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, #ff9a9a, #ff1f2d 45%, transparent 72%);
+    box-shadow: 0 0 9px 3px rgba(255, 30, 45, 0.55);
+    mix-blend-mode: screen;
+}
+
+/* Los focos acompañan el rebote y el salto de la foto. En Navidad ya se mueven con .xmas-rig */
+@media (prefers-reduced-motion: no-preference) {
+    #roadScene .road-car.is-moving .car-lights { animation: road-car-bob 0.34s ease-in-out infinite; }
+    #roadScene .road-car.is-hop .car-lights { animation: road-car-hop 0.45s ease-out; }
+}
+
+#roadScene .road-car .xmas-rig .car-lights {
+    rotate: 0deg;
+    animation: none;
+}

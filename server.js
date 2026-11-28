@@ -107,6 +107,8 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
     res.locals.GTM_CONTAINER_ID = process.env.GTM_CONTAINER_ID || "";
     res.locals.GOOGLE_SITE_VERIFICATION = process.env.GOOGLE_SITE_VERIFICATION || "";
+    // HOME_NAVIDAD=1 también viste de Navidad la carretera del pie en las páginas públicas
+    res.locals.navidadSitio = String(process.env.HOME_NAVIDAD || "").trim() === "1";
     if (seo.isNoindexPath(req.path)) {
         res.setHeader("X-Robots-Tag", "noindex, nofollow");
     }

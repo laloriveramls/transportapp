@@ -12,6 +12,7 @@ const QRCode = require("qrcode");
 const PDFDocument = require("pdfkit");
 const Stripe = require("stripe");
 
+const {getRouteWeather} = require("../weather");
 const {pool, hasDb} = require("../db");
 const {requireDb} = require("../middleware/requireDb");
 const {
@@ -530,6 +531,23 @@ function notifyPaymentConfirmed(reservationId) {
    Routes: Home / Reserve / Availability
    ========================= */
 
+// Clima de las dos ciudades de la ruta (no depende de la base de datos)
+router.get("/clima", async (req, res) => {
+    try {
+        const places = await getRouteWeather();
+        res.set("Cache-Control", places.length ? "public, max-age=600" : "no-store");
+        res.json({ places });
+    } catch (e) {
+        console.error("No pude armar el clima:", e.message || e);
+        res.json({ places: [] });
+    }
+});
+
+// HOME_NAVIDAD=1 muestra la portada navideña
+function homeView() {
+    return String(process.env.HOME_NAVIDAD || "").trim() === "1" ? "index_navidad" : "index";
+}
+
 router.get(
     "/",
     requireDb,
@@ -539,7 +557,7 @@ router.get(
             const templates = previewTemplates();
             const vicLocations = getVicLocations();
             const cityLabels = getCityLabels();
-            return res.render("index", {
+            return res.render(homeView(), {
                 templates,
                 vicLocations,
                 cityLabels,
@@ -575,7 +593,7 @@ router.get(
             } catch (e) {
                 console.error("No pude cargar viajes especiales:", e.message || e);
             }
-            res.render("index", {
+            res.render(homeView(), {
                 templates,
                 vicLocations,
                 cityLabels,

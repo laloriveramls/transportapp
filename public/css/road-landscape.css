@@ -1,0 +1,42 @@
+/* Edición original del paisaje: bosque de montaña. Respeta los colores base de la carretera
+   y solo agrega las montañas del fondo. El id le da prioridad sobre home.css y road.css. */
+
+/* Se desvanece un poco menos arriba para que se lean las cumbres */
+#roadScene.is-classic {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 28%);
+}
+
+.road-peaks {
+    position: absolute;
+    left: -64px;
+    bottom: 28px;
+    width: calc(100% + 128px);
+    height: 70%;
+    z-index: -4;
+    pointer-events: none;
+    transform: translate3d(calc(var(--px) * -12px), 0, 0);
+}
+
+.road-peaks .is-back { fill: color-mix(in srgb, var(--muted) 10%, var(--bg)); }
+.road-peaks .is-front { fill: color-mix(in srgb, var(--muted) 16%, var(--bg)); }
+
+html:not([data-theme="dark"]) .road-peaks .is-back {
+    fill: color-mix(in srgb, var(--wine) 4%, color-mix(in srgb, var(--muted) 11%, var(--bg)));
+}
+
+html:not([data-theme="dark"]) .road-peaks .is-front {
+    fill: color-mix(in srgb, var(--wine) 5%, color-mix(in srgb, var(--muted) 18%, var(--bg)));
+}
+
+html[data-theme="dark"] .road-peaks .is-back { fill: color-mix(in srgb, var(--wine) 7%, var(--bg)); }
+html[data-theme="dark"] .road-peaks .is-front { fill: color-mix(in srgb, var(--wine) 12%, var(--bg)); }
+
+/* Las nubes pasan por delante de las montañas */
+#roadScene.is-classic .road-cloud { z-index: -3; }
+#roadScene.is-classic .road-hills.is-far { z-index: -2; }
+
+/* En celular quito árboles para que no se amontonen */
+@media (max-width: 640px) {
+    #roadScene.is-classic .flora.is-extra { display: none; }
+}

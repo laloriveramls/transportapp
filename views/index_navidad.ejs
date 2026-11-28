@@ -1,0 +1,7 @@
+<%#
+    Versión navideña de la portada.
+    Reutiliza index.ejs para que horarios, tarifas y reservas no se desfasen entre ambas versiones;
+    la decoración se activa con la bandera "navidad" (estilos en /css/navidad.css).
+    Se muestra con HOME_NAVIDAD=1 en el entorno.
+%>
+<%- include('index', { navidad: true }) %>

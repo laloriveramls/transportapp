@@ -1,4 +1,5 @@
 <!doctype html>
+<% const isNavidad = typeof navidad !== 'undefined' && !!navidad; %>
 <html lang="es-MX" data-theme="light">
 <head>
     <%- include('partials/head', {
@@ -13,24 +14,37 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="/css/home.css" rel="stylesheet">
+    <% if (isNavidad) { %>
+    <link href="/css/navidad-road.css" rel="stylesheet">
+    <link href="/css/navidad.css" rel="stylesheet">
+    <% } %>
 </head>
 
-<body class="home-page home-index">
+<body class="home-page home-index<%= isNavidad ? ' is-navidad' : '' %>">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar', { navLinks: true }) %>
 
 <section class="home-hero" aria-label="Inicio">
     <div class="home-hero-media" role="img" aria-label="Carretera hacia el destino"></div>
     <div class="home-hero-veil" aria-hidden="true"></div>
+    <% if (isNavidad) { %>
+    <%- include('partials/navidad-hero') %>
+    <% } %>
 
     <div class="container home-hero-inner">
         <div class="home-hero-copy home-reveal">
             <div class="home-brand">
                 <div class="logo-wrap">
                     <img class="home-brand-logo" src="/assets/logo-hero.png" alt="Servicio de Transporte Victoria Llera" width="308" height="348" decoding="async" fetchpriority="high">
+                    <% if (isNavidad) { %>
+                    <%- include('partials/navidad-hat') %>
+                    <% } %>
                     <button type="button" id="adminHotspot" class="admin-hotspot" aria-label="Admin (oculto)"></button>
                 </div>
                 <div class="home-brand-body">
+                    <% if (isNavidad) { %>
+                    <p class="xmas-greeting"><%- include('partials/icon', { name: 'snowflake', size: 14 }) %> ¡Felices fiestas!</p>
+                    <% } %>
                     <h1 class="home-brand-name">Servicio de Transporte</h1>
                     <p class="home-brand-tag">Conectamos Victoria, Llera y sus ejidos. Pasaje y paquetería todos los días.</p>
 
@@ -134,10 +148,13 @@
                             <li><span class="legend-chip" aria-hidden="true"></span>Disponible</li>
                             <li><span class="legend-chip is-past" aria-hidden="true"></span>Ya salió</li>
                         </ul>
-                        <span class="schedule-now" data-now hidden>
-                            <span class="schedule-now-dot" aria-hidden="true"></span>
-                            <span class="schedule-now-label">Hora actual</span> <b data-now-time></b>
-                        </span>
+                        <div class="schedule-status">
+                            <span class="schedule-weather" id="scheduleWeather" hidden></span>
+                            <span class="schedule-now" data-now hidden>
+                                <span class="schedule-now-dot" aria-hidden="true"></span>
+                                <span class="schedule-now-label">Hora actual</span> <b data-now-time></b>
+                            </span>
+                        </div>
                     </div>
                     <%
                     const periodOf = (hhmm) => {
@@ -459,6 +476,9 @@
                             </div>
                         </div>
                     </div>
+                    <p class="home-weather-credit">Datos del clima:
+                        <a href="https://www.met.no/en/free-meteorological-data/Licensing-and-crediting" target="_blank" rel="noopener noreferrer">MET Norway</a> (CC BY 4.0)
+                    </p>
                 </div>
             </div>
         </div>
@@ -466,11 +486,11 @@
 
 </main>
 
-<%- include('partials/road-scene') %>
+<%- include('partials/road-scene', { navidad: isNavidad }) %>
 
 <footer class="home-footer home-footer-rich" id="contacto">
     <div class="container hf-bottom">
-        <span>© <%= new Date().getFullYear() %> Servicio de Transporte</span>
+        <span>© <%= new Date().getFullYear() %> Servicio de Transporte<%= isNavidad ? ' les desea una feliz Navidad' : '' %></span>
         <span>Ciudad Victoria y Llera de Canales, Tamaulipas</span>
     </div>
 </footer>
@@ -742,6 +762,46 @@
             fillNext(elV2LPill, elV2LWhen, document.getElementById("nextV2LEta"), nextV2LReal, nextV2LOk, "VIC_TO_LLE");
             fillNext(elL2VPill, elL2VWhen, document.getElementById("nextL2VEta"), nextL2VReal, nextL2VOk, "LLE_TO_VIC");
         }).catch(() => {});
+    })();
+
+    /* ===== Clima en Victoria y Llera ===== */
+    (function () {
+        const box = document.getElementById("scheduleWeather");
+        if (!box) return;
+
+        function el(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text) node.textContent = text;
+            return node;
+        }
+
+        function render(places) {
+            box.textContent = "";
+            box.hidden = !places.length;
+            if (!places.length) return;
+
+            places.forEach((p) => {
+                const item = el("span", "schedule-weather-item");
+                item.title = p.name + ": " + p.label + ", " + p.temp + " °C";
+                const icon = el("span", "schedule-weather-ico");
+                icon.innerHTML = p.iconSvg; // SVG de Lucide generado por mi servidor
+                icon.setAttribute("aria-hidden", "true");
+                item.append(icon, el("span", "", p.name), el("b", "", p.temp + "°"), el("span", "visually-hidden", p.label));
+                box.append(item);
+            });
+        }
+
+        async function load() {
+            try {
+                const res = await fetch("/clima", { headers: { Accept: "application/json" } });
+                const data = await res.json();
+                render(Array.isArray(data.places) ? data.places : []);
+            } catch (e) { /* sin clima: se queda lo último que se mostró */ }
+        }
+
+        load();
+        setInterval(() => { if (!document.hidden) load(); }, 15 * 60 * 1000);
     })();
 
     /* ===== Tabs Horarios / Especiales / Mapa / Info (sin Bootstrap, evita huecos) ===== */

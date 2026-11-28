@@ -5,6 +5,7 @@
     const car = document.getElementById("roadCar");
     const toggle = document.getElementById("roadToggle");
     if (!scene || !car) return;
+    const trailEl = car.querySelector("[data-road-trail]"); // remolque opcional (trineo navideño)
 
     const signStart = scene.querySelector('[data-road-end="start"]');
     const signEnd = scene.querySelector('[data-road-end="end"]');
@@ -17,7 +18,7 @@
     const ACCEL = 230;         // px/s²
     const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
-    let width = 0, carW = 0, pad = 24, vmax = 120;
+    let width = 0, carW = 0, pad = 24, vmax = 120, trail = 0;
     let x = 0, v = 0, tilt = 0;
     let dir = 1;               // 1 = hacia Llera (derecha), -1 = hacia Victoria
     let mode = "dwell";        // dwell | cruise | follow
@@ -37,15 +38,17 @@
     let paused = stored ? stored === "paused" : reduce.matches;
 
     function bounds() {
-        return { min: pad, max: Math.max(pad, width - carW - pad) };
+        const edge = pad + trail;
+        return { min: edge, max: Math.max(edge, width - carW - edge) };
     }
 
     function measure() {
         width = scene.clientWidth;
         carW = car.offsetWidth;
         pad = clamp(width * 0.04, 14, 72);
+        trail = trailEl ? trailEl.getBoundingClientRect().width : 0;
         vmax = clamp(width / 8, 90, 190);
-        scene.style.setProperty("--pad", pad.toFixed(0) + "px");
+        scene.style.setProperty("--pad", (pad + trail).toFixed(0) + "px");
         scene.style.setProperty("--carw", carW + "px");
     }
 

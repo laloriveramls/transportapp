@@ -4059,6 +4059,70 @@ body.home-index .schedule-now b small {
     color: var(--muted);
 }
 
+/* ===== Clima junto a la hora actual ===== */
+body.home-index .schedule-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.55rem;
+    margin-left: auto;
+}
+
+body.home-index .schedule-status .schedule-now { margin-left: 0; }
+
+body.home-index .schedule-weather {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--muted) 10%, transparent);
+}
+
+body.home-index .schedule-weather[hidden] { display: none; }
+
+body.home-index .schedule-weather-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+body.home-index .schedule-weather-ico {
+    display: inline-flex;
+    color: var(--wine);
+}
+
+html[data-theme="dark"] body.home-index .schedule-weather-ico { color: #fda4af; }
+
+body.home-index .schedule-weather b {
+    font-size: 0.95rem;
+    line-height: 1;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Crédito de los datos del clima, al final de Info */
+body.home-index .home-weather-credit {
+    margin: 0.6rem 0 0;
+    text-align: right;
+    font-size: 0.68rem;
+    color: var(--muted);
+}
+
+body.home-index .home-weather-credit a { color: inherit; }
+
+@media (max-width: 768px) {
+    body.home-index .schedule-status { margin-left: 0; }
+}
+
+@media (max-width: 380px) {
+    body.home-index .schedule-weather { gap: 0.5rem; padding-inline: 0.6rem; }
+}
+
 /* Tabs con icono */
 body.home-index .home-seg .nav-link {
     display: inline-flex;

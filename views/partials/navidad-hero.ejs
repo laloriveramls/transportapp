@@ -1,0 +1,51 @@
+<%# Decoración del hero navideño: nieve en capas y guirnaldas de luz cálida. Es solo visual. %>
+<div class="xmas-snow" aria-hidden="true">
+    <%
+    /* Tres planos de profundidad. Las posiciones son calculadas (sin azar) para que no se vean filas. */
+    const snowLayers = [
+        {kind: 'far', count: 34, size: [2, 3], dur: [17, 25], alpha: [30, 55], drift: 14},
+        {kind: 'mid', count: 18, size: [4, 6], dur: [12, 17], alpha: [55, 85], drift: 26},
+        {kind: 'flake', count: 11, size: [10, 17], dur: [11, 18], alpha: [50, 85], drift: 38},
+    ];
+    const between = (range, n) => range[0] + (n % (range[1] - range[0] + 1));
+    snowLayers.forEach((layer, l) => {
+        for (let i = 0; i < layer.count; i++) {
+            /* La proporción áurea reparte los copos de forma pareja a lo ancho y alto */
+            const x = (((i + 1) * 0.618034 + l * 0.27) % 1 * 100).toFixed(1);
+            const y = (((i + 1) * 0.381966 + l * 0.41 + (i % 3) * 0.11) % 1);
+            const size = between(layer.size, i * 7 + l);
+            const dur = between(layer.dur, i * 5 + l * 3);
+            const delay = (-y * dur).toFixed(2);
+            const sway = (3 + (i * 3 + l) % 4).toFixed(1);
+            const drift = (i % 2 ? 1 : -1) * (6 + (i * 11) % layer.drift);
+            const alpha = (between(layer.alpha, i * 13) / 100).toFixed(2);
+    %><i class="is-<%= layer.kind %>" style="--x:<%= x %>%;--y:<%= (y * 100).toFixed(1) %>%;--s:<%= size %>px;--a:<%= alpha %>;--dur:<%= dur %>s;--delay:<%= delay %>s;--sway:<%= sway %>s;--drift:<%= drift %>px"><b><% if (layer.kind === 'flake') { %><%- include('icon', { name: 'snowflake', size: size }) %><% } %></b></i><%
+        }
+    });
+    %>
+</div>
+<div class="xmas-lights" aria-hidden="true">
+    <%
+    /* Cada tramo es una curva Q(0,2) (50,28) (100,2); los focos se colocan sobre ella con la misma fórmula.
+       La hilera trasera lleva un tramo extra porque va corrida medio tramo. */
+    const strands = [
+        {name: 'back', swags: 9, spots: [0.18, 0.39, 0.61, 0.82]},
+        {name: 'front', swags: 8, spots: [0.12, 0.31, 0.5, 0.69, 0.88]},
+    ];
+    strands.forEach((strand) => {
+    %>
+    <div class="xmas-strand is-<%= strand.name %>">
+        <% for (let s = 0; s < strand.swags; s++) { %>
+        <span class="xmas-swag">
+            <svg class="xmas-wire" viewBox="0 0 100 30" preserveAspectRatio="none" focusable="false">
+                <path class="is-cable" d="M0 2Q50 28 100 2" vector-effect="non-scaling-stroke"/>
+                <path class="is-shine" d="M0 1.300Q50 27.300 100 1.300" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <% strand.spots.forEach((t, b) => { %>
+            <b style="left:<%= (t * 100).toFixed(0) %>%;top:<%= (2 + 52 * t * (1 - t)).toFixed(1) %>px;--tilt:<%= Math.round((0.5 - t) * 26) %>deg;--wait:-<%= (((s * 5 + b) * 0.73) % 3.6).toFixed(2) %>s"></b>
+            <% }) %>
+        </span>
+        <% } %>
+    </div>
+    <% }) %>
+</div>

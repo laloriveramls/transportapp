@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js",
+    "dev": "node --watch-path=server.js --watch-path=src --watch-path=.env server.js",
     "icons": "node scripts/build-icons.js"
   },
   "engines": {
