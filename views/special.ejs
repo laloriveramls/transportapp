@@ -59,8 +59,12 @@
         <%
         const bookableDays = (days || []).filter((d) => d.bookable);
         const wantedDate = String(values.trip_date || '');
-        const pickedDay = bookableDays.find((d) => d.date === wantedDate) || bookableDays[0] || null;
-        const seatsValue = Math.max(1, Math.min(Number(values.seats || 1), pickedDay ? pickedDay.available : 1));
+        // Si la fecha pedida ya no se puede reservar, no la cambio por otra: la persona elige.
+        const pickedDay = wantedDate
+            ? (bookableDays.find((d) => d.date === wantedDate) || null)
+            : (bookableDays[0] || null);
+        const askedSeats = Math.max(1, Number(values.seats || 1));
+        const seatsValue = pickedDay ? Math.max(1, Math.min(askedSeats, pickedDay.available)) : askedSeats;
         const payValue = ['TAQUILLA', 'TRANSFERENCIA', 'ONLINE'].includes(values.payment_method) ? values.payment_method : 'TAQUILLA';
         const passengerNamesValue = Array.isArray(values.passenger_names) ? values.passenger_names : [];
 
@@ -419,7 +423,10 @@
         if (!form) return;
 
         const PRICE = <%- JSON.stringify(evPrice) %>;
-        let restoredNames = <%- JSON.stringify(passengerNamesValue).replace(/</g, '\\u003c') %>;
+        // Nombres escritos: se conservan al bajar y volver a subir los lugares
+        const nameMemory = <%- JSON.stringify(passengerNamesValue).replace(/</g, '\\u003c') %>;
+        // Lugares que la persona pidió: una fecha con menos cupo los limita sin olvidarlos
+        let wantedSeats = <%- JSON.stringify(askedSeats) %>;
         const EVENT_TITLE = <%- JSON.stringify(ev.title) %>;
         const TOTAL_STEPS = 4;
         const PAY_LABELS = {TAQUILLA: "Taquilla (paga al abordar)", TRANSFERENCIA: "Transferencia", ONLINE: "Pago en línea"};
@@ -458,8 +465,7 @@
         /* ----- Paso 1: fecha y lugares ----- */
         function renderSeats() {
             const max = maxSeats();
-            let seats = Number(seatsInput.value || 1);
-            seats = max > 0 ? Math.min(Math.max(1, seats), max) : 1;
+            const seats = max > 0 ? Math.min(Math.max(1, wantedSeats), max) : wantedSeats;
             seatsInput.value = String(seats);
             seatsText.textContent = String(seats);
             form.querySelectorAll("[data-seats-label]").forEach((el) => { el.textContent = String(seats); });
@@ -485,8 +491,6 @@
                 return;
             }
             const seats = Number(seatsInput.value || 1);
-            const typed = restoredNames.length ? restoredNames : nameInputs().map((x) => x.value);
-            restoredNames = [];
             namesList.innerHTML = "";
             for (let i = 0; i < seats; i++) {
                 const col = document.createElement("div");
@@ -499,8 +503,11 @@
                 input.autocomplete = "off";
                 input.placeholder = `Pasajero ${i + 1} (nombre completo)`;
                 input.setAttribute("aria-label", `Nombre del pasajero ${i + 1}`);
-                input.value = typed[i] || "";
-                input.addEventListener("input", () => setInvalid(input, false));
+                input.value = nameMemory[i] || "";
+                input.addEventListener("input", () => {
+                    nameMemory[i] = input.value;
+                    setInvalid(input, false);
+                });
                 col.appendChild(input);
                 namesList.appendChild(col);
             }
@@ -604,8 +611,12 @@
         });
 
         dateInputs.forEach((x) => x.addEventListener("change", renderSeats));
-        minusBtn.addEventListener("click", () => { seatsInput.value = String(Number(seatsInput.value || 1) - 1); renderSeats(); });
-        plusBtn.addEventListener("click", () => { seatsInput.value = String(Number(seatsInput.value || 1) + 1); renderSeats(); });
+        const stepSeats = (delta) => {
+            wantedSeats = Math.max(1, Number(seatsInput.value || 1) + delta);
+            renderSeats();
+        };
+        minusBtn.addEventListener("click", () => stepSeats(-1));
+        plusBtn.addEventListener("click", () => stepSeats(1));
 
         phoneInput.addEventListener("input", () => {
             const digits = phoneInput.value.replace(/\D/g, "").slice(0, 10);

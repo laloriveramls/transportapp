@@ -436,5 +436,15 @@
     })();
 </script>
 
+<script src="/js/my-tickets.js"></script>
+<script>window.TicketStore && window.TicketStore.addReservation(<%- JSON.stringify(publicToken || "") %>);</script>
+<script>
+    // La reserva ya se creó: descarto el borrador del formulario que se envió
+    try {
+        const draft = JSON.parse(localStorage.getItem("reserve_form_draft_v1") || "null");
+        if (draft && draft.pending) localStorage.removeItem("reserve_form_draft_v1");
+    } catch (e) { /* sin almacenamiento */ }
+</script>
+
 </body>
 </html>

@@ -1,0 +1,365 @@
+/* Versión de Año Nuevo: la carretera de noche con fuegos en los colores de la marca (vino, rojo, blanco y plata).
+   Los fuegos son el único protagonista; lo demás se queda sobrio.
+   Se carga solo del 26 de diciembre al 1 de enero (ver src/season.js). */
+
+:root {
+    --ny-wine: #8b1530;
+    --ny-red: #ff4d5e;
+    --ny-rose: #ff9aa5;
+    --ny-white: #ffffff;
+    --ny-silver: #cfd6e0;
+    /* Centro encendido de cada chispa */
+    --ny-core: #ffffff;
+    /* Duración de un ciclo de fuegos */
+    --ny-cycle: 5.2s;
+}
+
+/* ===== Encabezado: noche neutra con un toque de vino ===== */
+body.is-anio-nuevo .home-hero-veil {
+    background:
+        radial-gradient(ellipse 60% 80% at 16% 50%, rgba(106, 15, 31, 0.38), transparent 70%),
+        linear-gradient(105deg, rgba(8, 8, 11, 0.9) 0%, rgba(8, 8, 11, 0.7) 50%, rgba(8, 8, 11, 0.54) 100%);
+}
+
+/* El contenido queda por encima del cielo de fiesta */
+body.is-anio-nuevo .home-hero .ny-sky { z-index: 0; }
+body.is-anio-nuevo .home-hero .home-hero-inner { position: relative; z-index: 1; }
+
+body.is-anio-nuevo .home-hero .home-brand-name {
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+}
+
+/* ===== Saludo ===== */
+.ny-greeting {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.7rem;
+    padding: 0.28rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #fff;
+    background: var(--ny-wine);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+
+/* ===== Gorro de fiesta sobre el logo ===== */
+.ny-hat {
+    position: absolute;
+    top: -17%;
+    left: 60%;
+    width: 31%;
+    height: auto;
+    overflow: visible;
+    transform: rotate(20deg);
+    transform-origin: 50% 90%;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45));
+}
+
+/* ===== Cielo de fiesta ===== */
+.ny-sky {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Estrellas: puntos blancos discretos; algunas titilan */
+.ny-star {
+    position: absolute;
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: var(--ny-silver);
+    opacity: 0.45;
+}
+
+/* ===== Fuegos artificiales =====
+   Cada estallido: un cohete que sube, un anillo de chispas largas y otro interior de destellos. */
+.ny-burst {
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+.ny-ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+.ny-ring i {
+    position: absolute;
+    left: -1.25px;
+    top: 0;
+    width: 2.5px;
+    height: calc(var(--r) * 0.42);
+    border-radius: 999px;
+    background: linear-gradient(to bottom, var(--c) 18%, transparent);
+    transform-origin: 50% 0;
+    transform: rotate(var(--a)) translateY(calc(var(--r) * -1.1));
+}
+
+/* Punta brillante de cada chispa */
+.ny-ring i::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--ny-core) 0 24%, var(--c) 38%, transparent 70%);
+}
+
+.ny-ring i:nth-of-type(even) { background: linear-gradient(to bottom, var(--c2) 18%, transparent); }
+.ny-ring i:nth-of-type(even)::before { background: radial-gradient(circle, var(--ny-core) 0 24%, var(--c2) 38%, transparent 70%); }
+
+/* Anillo interior: más corto, dorado */
+.ny-ring.is-inner i {
+    height: calc(var(--r) * 0.2);
+    background: linear-gradient(to bottom, var(--ny-silver), transparent);
+    transform: rotate(var(--a)) translateY(calc(var(--r) * -0.58));
+}
+
+.ny-ring.is-inner i::before {
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    background: radial-gradient(circle, var(--ny-core) 0 24%, var(--ny-silver) 40%, transparent 72%);
+}
+
+/* Cohete: estela que llega al punto del estallido */
+.ny-rocket {
+    position: absolute;
+    left: -1px;
+    top: 0;
+    width: 2px;
+    height: 26px;
+    border-radius: 999px;
+    background: linear-gradient(to bottom, var(--ny-core), var(--ny-silver) 30%, transparent);
+    opacity: 0;
+}
+
+/* Resplandor del estallido */
+.ny-burst::after {
+    content: "";
+    position: absolute;
+    left: calc(var(--r) * -1.5);
+    top: calc(var(--r) * -1.5);
+    width: calc(var(--r) * 3);
+    height: calc(var(--r) * 3);
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--c) 40%, transparent), color-mix(in srgb, var(--c) 10%, transparent) 36%, transparent 64%);
+    opacity: 0;
+}
+
+/* ===== Confeti: tiras, círculos y serpentinas que giran mientras caen ===== */
+.ny-confetti {
+    position: absolute;
+    top: var(--y);
+    width: var(--w);
+    height: var(--h);
+    border-radius: 1px;
+    background: var(--c);
+    opacity: 0.8;
+}
+
+.ny-confetti:nth-of-type(4n) {
+    width: var(--w);
+    height: var(--w);
+    border-radius: 50%;
+}
+
+.ny-confetti:nth-of-type(7n) {
+    width: 3px;
+    height: calc(var(--h) * 1.9);
+    border-radius: 999px;
+}
+
+/* ===== Animaciones ===== */
+@media (prefers-reduced-motion: no-preference) {
+    .ny-rocket { animation: ny-rocket var(--ny-cycle) cubic-bezier(0.2, 0.6, 0.4, 1) var(--d) infinite; }
+    .ny-ring { opacity: 0; animation: ny-bloom var(--ny-cycle) cubic-bezier(0.12, 0.75, 0.25, 1) var(--d) infinite; }
+    .ny-ring.is-inner { animation-name: ny-bloom-inner; }
+    .ny-burst::after { animation: ny-flash var(--ny-cycle) ease-out var(--d) infinite; }
+    .ny-star:nth-of-type(3n) { animation: ny-twinkle var(--dur) ease-in-out var(--d) infinite; }
+    .ny-confetti { top: -6%; animation: ny-fall var(--dur) linear var(--delay) infinite; }
+    .ny-hat { animation: ny-hat 5s ease-in-out infinite; }
+
+    /* El botón de pausa de la carretera también detiene la fiesta */
+    body.is-anio-nuevo:has(.road-scene.is-paused) :is(.ny-ring, .ny-rocket, .ny-star, .ny-confetti, .ny-hat),
+    body.is-anio-nuevo:has(.road-scene.is-paused) .ny-burst::after {
+        animation-play-state: paused;
+    }
+}
+
+/* Sin animación: estallidos fijos y suaves, sin cohetes */
+@media (prefers-reduced-motion: reduce) {
+    .ny-ring { opacity: 0.6; }
+    .ny-burst::after { opacity: 0.35; }
+}
+
+@keyframes ny-rocket {
+    0% { opacity: 0; transform: translateY(calc(var(--r) * 1.9)) scaleY(1); }
+    3% { opacity: 1; }
+    13% { opacity: 1; transform: translateY(0) scaleY(0.7); }
+    16%, 100% { opacity: 0; transform: translateY(0) scaleY(0.2); }
+}
+
+/* El anillo se abre desde el centro y, al apagarse, cae un poco */
+@keyframes ny-bloom {
+    0%, 13% { opacity: 0; transform: translateY(0) scale(0.06); }
+    16% { opacity: 1; }
+    34% { opacity: 1; transform: translateY(0) scale(0.9); }
+    50% { opacity: 0.8; transform: translateY(6px) scale(1.01); }
+    66%, 100% { opacity: 0; transform: translateY(17px) scale(1.08); }
+}
+
+@keyframes ny-bloom-inner {
+    0%, 18% { opacity: 0; transform: translateY(0) scale(0.06) rotate(0deg); }
+    22% { opacity: 1; }
+    40% { opacity: 1; transform: translateY(0) scale(0.95) rotate(8deg); }
+    46% { opacity: 0.25; }
+    52% { opacity: 0.9; }
+    64%, 100% { opacity: 0; transform: translateY(14px) scale(1.14) rotate(14deg); }
+}
+
+@keyframes ny-flash {
+    0%, 13% { opacity: 0; transform: scale(0.15); }
+    20% { opacity: 1; transform: scale(0.75); }
+    52%, 100% { opacity: 0; transform: scale(1.1); }
+}
+
+@keyframes ny-twinkle {
+    0%, 100% { opacity: 0.2; transform: scale(0.65); }
+    50% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes ny-fall {
+    0% { transform: translate3d(0, 0, 0) rotate3d(1, 0.4, 0.3, 0deg); }
+    50% { transform: translate3d(calc(var(--drift) * 1.4), 210px, 0) rotate3d(1, 0.4, 0.3, calc(var(--spin) * 0.9)); }
+    100% { transform: translate3d(var(--drift), 420px, 0) rotate3d(1, 0.4, 0.3, calc(var(--spin) * 1.8)); }
+}
+
+@keyframes ny-hat {
+    0%, 78%, 100% { transform: rotate(20deg); }
+    83% { transform: rotate(27deg); }
+    88% { transform: rotate(16deg); }
+    93% { transform: rotate(23deg); }
+}
+
+/* ===== Carretera del pie ===== */
+/* La escena normal desvanece su parte superior; aquí se abre para que se vean los fuegos */
+body .road-scene.is-newyear {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 14%);
+}
+
+.road-scene.is-newyear .ny-sky.is-road { z-index: -3; }
+
+/* Sobre el fondo claro los fuegos se pintan en vino, rojo y gris para que se vean sin oscurecer el cielo */
+html:not([data-theme="dark"]) .road-scene.is-newyear .ny-sky.is-road {
+    --ny-white: #8b1530;
+    --ny-red: #d3162f;
+    --ny-rose: #b32a47;
+    --ny-silver: #596275;
+    --ny-core: #7a0f27;
+}
+
+/* Estela más corta para la escena baja */
+.road-scene.is-newyear .ny-rocket { height: 18px; }
+.road-scene.is-newyear .ny-ring i { width: 2px; left: -1px; }
+.road-scene.is-newyear .ny-ring i::before { width: 6.5px; height: 6.5px; margin-left: -3.25px; }
+.road-scene.is-newyear .ny-star,
+.road-scene.is-newyear .ny-confetti { opacity: 0.6; }
+html:not([data-theme="dark"]) .road-scene.is-newyear .ny-star { display: none; }
+
+/* Letrero con el año: placa vino con marco blanco, como una señal del camino */
+.ny-year {
+    position: absolute;
+    left: 50%;
+    top: 18%;
+    z-index: 1;
+    transform: translateX(-50%);
+    padding: 0.05rem 0.85rem;
+    border: 2px solid #fff;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.12em;
+    text-indent: 0.06em;
+    line-height: 1.45;
+    white-space: nowrap;
+    color: #fff;
+    background: var(--ny-wine);
+    box-shadow: 0 0 0 1px rgba(15, 8, 12, 0.22), 0 4px 12px rgba(15, 8, 12, 0.28);
+    pointer-events: none;
+}
+
+/* ===== Portada: acomodo del saludo ===== */
+@media (max-width: 768px) {
+    /* En celular el saludo ocupa su propia fila arriba del logo y el título */
+    body.home-index.is-anio-nuevo .home-hero { padding-top: 1.9rem; }
+
+    body.home-index.is-anio-nuevo .ny-greeting {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        justify-self: start;
+        margin: 0 0 1.25rem;
+    }
+
+    body.home-index.is-anio-nuevo .home-brand .logo-wrap { grid-row: 2 / span 2; }
+    body.home-index.is-anio-nuevo .home-brand-name { grid-row: 2; }
+    body.home-index.is-anio-nuevo .home-brand-tag { grid-row: 3; }
+    body.home-index.is-anio-nuevo .home-brand .hero-actions { grid-row: 4; }
+
+    /* Menos fiesta en pantallas angostas: se lee mejor y consume menos */
+    .ny-burst.is-extra,
+    .ny-confetti:nth-of-type(odd),
+    .ny-star:nth-of-type(even) { display: none; }
+
+    /* En celular los fuegos pasan detrás del texto: más tenues para no competir con él */
+    body.is-anio-nuevo .home-hero .ny-sky { opacity: 0.55; }
+
+    .ny-year { font-size: 0.92rem; padding-inline: 0.7rem; }
+}
+
+/* Escritorio de poca altura: la portada debe seguir cabiendo en la ventana */
+@media (min-width: 901px) and (min-height: 540px) and (max-height: 820px) {
+    body.home-index.is-anio-nuevo .home-hero { padding-top: 1.2rem; padding-bottom: 4rem; }
+    body.home-index.is-anio-nuevo .ny-greeting { margin-bottom: 0.3rem; padding-block: 0.15rem; font-size: 0.8rem; }
+    body.home-index.is-anio-nuevo .home-next { gap: 0.4rem; padding: 0.55rem 0.7rem; }
+    body.home-index.is-anio-nuevo .home-next-row { padding-block: 0.35rem; }
+    body.home-index.is-anio-nuevo .schedule-legend { margin-bottom: 0.3rem; }
+    body.home-index.is-anio-nuevo .schedule-row { padding-block: 0.45rem 0.5rem; }
+    body.home-index.is-anio-nuevo .schedule-row-head { margin-bottom: 0.35rem; padding-bottom: 0.35rem; }
+    .ny-year { top: 10%; font-size: 0.98rem; }
+}
+
+/* ===== Reserva y Mis boletos: saludo compacto ===== */
+body.page-reserve .reserve-hero .ny-greeting,
+body.page-my-tickets .mt-hero .ny-greeting { margin-bottom: 0.4rem; }
+
+@media (min-width: 720px) and (max-height: 820px) {
+    body.page-reserve .reserve-hero .ny-greeting { margin-bottom: 0.2rem; padding-block: 0.1rem; font-size: 0.76rem; }
+}
+
+@media (max-width: 719px) {
+    body.page-reserve .reserve-hero .ny-greeting,
+    body.page-my-tickets .mt-hero .ny-greeting { margin-bottom: 0.25rem; padding-inline: 0.65rem; font-size: 0.74rem; }
+}
+
+@media print {
+    .ny-sky,
+    .ny-hat,
+    .ny-greeting,
+    .ny-year { display: none !important; }
+}

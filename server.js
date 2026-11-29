@@ -33,6 +33,7 @@ const session = require("express-session");
 const { pool, hasDb, skipDbRequire } = require("./src/db");
 const { renderIcon } = require("./src/icons");
 const seo = require("./src/seo");
+const {getSeason} = require("./src/season");
 
 // Routers
 const telegramWebhookRouter = require("./src/routes/telegramWebhook");
@@ -107,8 +108,12 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
     res.locals.GTM_CONTAINER_ID = process.env.GTM_CONTAINER_ID || "";
     res.locals.GOOGLE_SITE_VERIFICATION = process.env.GOOGLE_SITE_VERIFICATION || "";
-    // HOME_NAVIDAD=1 también viste de Navidad la carretera del pie en las páginas públicas
-    res.locals.navidadSitio = String(process.env.HOME_NAVIDAD || "").trim() === "1";
+    // Temporada de las páginas públicas: Año Nuevo (por fecha) o Navidad (HOME_NAVIDAD=1)
+    const season = getSeason();
+    res.locals.navidadSitio = season.navidad;
+    res.locals.anioNuevo = season.anioNuevo;
+    res.locals.anioNuevoSaludo = season.anioNuevoSaludo;
+    res.locals.anioNuevoPie = season.anioNuevoPie;
     if (seo.isNoindexPath(req.path)) {
         res.setHeader("X-Robots-Tag", "noindex, nofollow");
     }

@@ -1,27 +1,38 @@
-/* Mis boletos: lista de boletos guardados en este dispositivo (sin cuenta). */
+/* Mis boletos: reservas y boletos guardados en este dispositivo (sin cuenta). */
 (function () {
     "use strict";
 
     var KEY = "savedTickets";
     var MAX = 12;
-    var CODE_RE = /^[0-9A-Z]{6,16}$/;
+    var RES_KEY = "savedReservations";
+    var CODE_RE = /^[0-9A-Z_-]{6,16}$/;
+    var TOKEN_RE = /^[0-9A-Za-z_-]{16,64}$/;
 
-    function read() {
+    function readList(key, re) {
         try {
-            var list = JSON.parse(localStorage.getItem(KEY) || "[]");
-            return Array.isArray(list) ? list.filter(function (c) { return CODE_RE.test(c); }) : [];
+            var list = JSON.parse(localStorage.getItem(key) || "[]");
+            return Array.isArray(list) ? list.filter(function (c) { return re.test(c); }) : [];
         } catch (e) { return []; }
     }
-    function write(list) {
-        try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX))); } catch (e) { /* sin almacenamiento */ }
+    function writeList(key, list) {
+        try { localStorage.setItem(key, JSON.stringify(list.slice(0, MAX))); } catch (e) { /* sin almacenamiento */ }
     }
+    function addTo(key, re, value) {
+        if (!re.test(value)) return;
+        writeList(key, [value].concat(readList(key, re).filter(function (c) { return c !== value; })));
+    }
+    function read() { return readList(KEY, CODE_RE); }
+    function write(list) { writeList(KEY, list); }
+    function readReservations() { return readList(RES_KEY, TOKEN_RE); }
+    function writeReservations(list) { writeList(RES_KEY, list); }
 
-    // Lo usa la página del boleto para guardar su código.
+    // Lo usan la página del boleto y las de pago para guardar en este dispositivo.
     window.TicketStore = {
         add: function (code) {
-            code = String(code || "").toUpperCase();
-            if (!CODE_RE.test(code)) return;
-            write([code].concat(read().filter(function (c) { return c !== code; })));
+            addTo(KEY, CODE_RE, String(code || "").toUpperCase());
+        },
+        addReservation: function (token) {
+            addTo(RES_KEY, TOKEN_RE, String(token || ""));
         }
     };
 
@@ -36,8 +47,14 @@
         return n;
     }
 
+    var layout = document.getElementById("mtLayout");
+    var count = document.getElementById("mtCount");
+
     function empty(msg) {
         box.textContent = "";
+        // Sin viajes guardados, en celular la búsqueda va primero
+        if (layout) layout.classList.add("is-empty");
+        if (count) count.hidden = true;
         var wrap = el("div", "mt-empty-box");
         var ico = el("span", "mt-empty-ico");
         ico.innerHTML = window.Icons ? window.Icons.svg("ticket", { size: 22 }) : "";
@@ -54,7 +71,7 @@
         return window.Icons ? window.Icons.svg(name, { size: 15 }) : "";
     }
 
-    // "Hoy", "Mañana", "Ayer" o la fecha corta, según el día del viaje (hora de Monterrey)
+    // "Hoy", "Mañana", "En 5 días" o "Ayer", según el día del viaje (hora de Monterrey)
     function dayTag(dateISO) {
         var now = new Date().toLocaleDateString("en-CA", { timeZone: "America/Monterrey" });
         function diff(a, b) {
@@ -64,35 +81,46 @@
         var d = diff(dateISO, now);
         if (d === 0) return "Hoy";
         if (d === 1) return "Mañana";
+        if (d > 1 && d <= 30) return "En " + d + " días";
         if (d === -1) return "Ayer";
         return "";
     }
 
     var MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-    function row(t) {
-        var a = el("article", "mt-row" + (t.upcoming ? "" : " is-past"));
+    function row(t, isNext) {
+        var a = el("article", "mt-row" + (t.upcoming ? "" : " is-past") + (isNext ? " is-next" : ""));
         var parts = String(t.date).split("-");
         var date = el("div", "mt-date");
         date.appendChild(el("b", "", String(Number(parts[2]))));
         date.appendChild(el("span", "", MONTHS[Number(parts[1]) - 1] || ""));
+        // El año solo se muestra cuando no es el actual
+        if (parts[0] !== new Date().toLocaleDateString("en-CA", { timeZone: "America/Monterrey" }).slice(0, 4)) {
+            date.appendChild(el("small", "", parts[0]));
+        }
         a.appendChild(date);
 
         var main = el("div", "mt-row-main");
-        main.appendChild(el("strong", "", t.route));
+        var tags = el("div", "mt-row-tags");
         var tag = dayTag(t.date);
-        var meta = (tag ? tag + ", " : "") + t.timeLabel + ", " + t.kind +
+        if (tag) tags.appendChild(el("span", "mt-tag" + (t.upcoming ? " is-soon" : ""), tag));
+        tags.appendChild(el("span", "pill " + (t.statusClass || ""), t.status));
+        main.appendChild(tags);
+        main.appendChild(el("strong", "", t.route));
+        var meta = t.timeLabel + " · " + t.kind +
             (t.kind === "Pasaje" && t.seats ? " (" + t.seats + (t.seats === 1 ? " lugar)" : " lugares)") : "");
-        main.appendChild(el("span", "mt-row-meta" + (tag === "Hoy" || tag === "Mañana" ? " is-soon" : ""), meta));
+        main.appendChild(el("span", "mt-row-meta", meta));
         a.appendChild(main);
 
-        a.appendChild(el("span", "pill " + (t.statusClass || ""), t.status));
-
         var actions = el("div", "mt-row-actions");
-        var see = el("a", "btn btn-wine btn-xs", "Ver boleto");
+        var see = el("a", "mt-btn" + (t.upcoming ? " is-primary" : ""));
         see.href = t.url;
-        var again = el("a", "btn btn-ghost btn-xs", "Reservar de nuevo");
+        see.innerHTML = icon(t.hasTicket ? "ticket" : "receipt");
+        see.appendChild(el("span", "", t.hasTicket ? "Ver boleto" : "Ver reserva"));
+        var again = el("a", "mt-btn");
         again.href = t.rebook;
+        again.innerHTML = icon("repeat");
+        again.appendChild(el("span", "", "Reservar de nuevo"));
         actions.appendChild(see);
         actions.appendChild(again);
         a.appendChild(actions);
@@ -100,19 +128,23 @@
     }
 
     var codes = read();
-    if (!codes.length) {
-        empty("Aún no hay boletos guardados. Cuando reserves o abras un boleto, aparecerá aquí.");
+    var reservations = readReservations();
+    if (!codes.length && !reservations.length) {
+        empty("Aún no hay viajes guardados. Cuando reserves o abras un boleto, aparecerá aquí.");
         return;
     }
 
     fetch("/mis-boletos/guardados", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ codes: codes })
+        body: JSON.stringify({ codes: codes, reservations: reservations })
     }).then(function (r) { return r.json(); }).then(function (data) {
         if (!data || !data.ok) { empty("No pudimos cargar tus boletos. Intenta de nuevo."); return; }
         if (data.missing && data.missing.length) {
             write(read().filter(function (c) { return data.missing.indexOf(c) === -1; }));
+        }
+        if (data.missingReservations && data.missingReservations.length) {
+            writeReservations(readReservations().filter(function (t) { return data.missingReservations.indexOf(t) === -1; }));
         }
         if (!data.items.length) { empty("Aún no hay boletos guardados."); return; }
         box.textContent = "";
@@ -120,23 +152,40 @@
         var past = data.items.filter(function (t) { return !t.upcoming; });
         if (up.length) {
             box.appendChild(el("h3", "mt-group", "Próximos viajes"));
-            up.slice().reverse().forEach(function (t) { box.appendChild(row(t)); });
+            up.slice().reverse().forEach(function (t, i) { box.appendChild(row(t, i === 0)); });
         }
         if (past.length) {
             box.appendChild(el("h3", "mt-group", "Viajes anteriores"));
-            past.forEach(function (t) { box.appendChild(row(t)); });
+            past.forEach(function (t) { box.appendChild(row(t, false)); });
         }
         if (forget) forget.hidden = false;
-        var count = document.getElementById("mtCount");
         if (count) { count.textContent = String(data.items.length); count.hidden = false; }
-        // Si hay boletos guardados y no hubo un error de búsqueda, abro esa pestaña primero
-        if (!document.getElementById("mtError") && window.MtTabs && !location.hash) window.MtTabs.show("guardados");
     }).catch(function () { empty("No pudimos cargar tus boletos. Revisa tu conexión."); });
 
-    if (forget) forget.addEventListener("click", function () {
-        write([]);
-        empty("Se quitaron los boletos de este dispositivo.");
-    });
+    // Borrar pide un segundo toque: así no se pierden los viajes por accidente
+    if (forget) {
+        var forgetLabel = forget.querySelector("span");
+        var forgetText = forgetLabel ? forgetLabel.textContent : "";
+        var confirmTimer = null;
+        var resetForget = function () {
+            window.clearTimeout(confirmTimer);
+            confirmTimer = null;
+            forget.classList.remove("is-confirm");
+            if (forgetLabel) forgetLabel.textContent = forgetText;
+        };
+        forget.addEventListener("click", function () {
+            if (!confirmTimer) {
+                forget.classList.add("is-confirm");
+                if (forgetLabel) forgetLabel.textContent = "Toca otra vez para quitar todo";
+                confirmTimer = window.setTimeout(resetForget, 4000);
+                return;
+            }
+            resetForget();
+            write([]);
+            writeReservations([]);
+            empty("Se quitaron los viajes de este dispositivo.");
+        });
+    }
 })();
 
 /* Formulario de búsqueda: limpia el código, da formato al teléfono y evita envíos dobles. */
@@ -152,9 +201,9 @@
 
     function cleanCode(raw) {
         var text = String(raw || "");
-        var m = text.match(/\/ticket\/([0-9A-Za-z]+)/); // enlace pegado completo
+        var m = text.match(/\/ticket\/([0-9A-Za-z_-]+)/); // enlace pegado completo
         if (m) text = m[1];
-        return text.toUpperCase().replace(/[^0-9A-Z]/g, "");
+        return text.toUpperCase().replace(/[^0-9A-Z_-]/g, "");
     }
 
     function formatPhone(raw) {
@@ -200,36 +249,12 @@
     });
 })();
 
-/* Pestañas: Buscar boleto / En este dispositivo (mismo componente visual que la portada). */
+/* Si la búsqueda falló, dejo el formulario a la vista y listo para corregir. */
 (function () {
     "use strict";
-    var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-mt-tab]"));
-    if (!tabs.length) return;
-    var panes = {};
-    tabs.forEach(function (b) { panes[b.getAttribute("data-mt-tab")] = document.getElementById(b.getAttribute("aria-controls")); });
-
-    function show(name) {
-        if (!panes[name]) name = "buscar";
-        Object.keys(panes).forEach(function (k) {
-            var on = k === name;
-            panes[k].hidden = !on;
-            panes[k].classList.toggle("is-active", on);
-        });
-        tabs.forEach(function (b) {
-            var on = b.getAttribute("data-mt-tab") === name;
-            b.classList.toggle("active", on);
-            b.setAttribute("aria-selected", on ? "true" : "false");
-        });
-    }
-    window.MtTabs = { show: show };
-
-    tabs.forEach(function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-mt-tab")); }); });
-    var hash = String(location.hash || "").replace("#", "");
-    show(panes[hash] ? hash : "buscar");
-
     var err = document.getElementById("mtError");
-    if (err) {
-        var code = document.getElementById("mtCode");
-        if (code) code.focus();
-    }
+    if (!err) return;
+    err.scrollIntoView({ block: "center" });
+    var code = document.getElementById("mtCode");
+    if (code) code.focus({ preventScroll: true });
 })();

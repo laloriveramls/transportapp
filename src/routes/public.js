@@ -543,9 +543,9 @@ router.get("/clima", async (req, res) => {
     }
 });
 
-// HOME_NAVIDAD=1 muestra la portada navideña
-function homeView() {
-    return String(process.env.HOME_NAVIDAD || "").trim() === "1" ? "index_navidad" : "index";
+// En Navidad se usa la portada navideña (en Año Nuevo la portada normal se viste con su propia decoración)
+function homeView(res) {
+    return res.locals.navidadSitio ? "index_navidad" : "index";
 }
 
 router.get(
@@ -557,7 +557,7 @@ router.get(
             const templates = previewTemplates();
             const vicLocations = getVicLocations();
             const cityLabels = getCityLabels();
-            return res.render(homeView(), {
+            return res.render(homeView(res), {
                 templates,
                 vicLocations,
                 cityLabels,
@@ -593,7 +593,7 @@ router.get(
             } catch (e) {
                 console.error("No pude cargar viajes especiales:", e.message || e);
             }
-            res.render(homeView(), {
+            res.render(homeView(res), {
                 templates,
                 vicLocations,
                 cityLabels,

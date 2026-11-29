@@ -38,8 +38,12 @@
     </button>
 </div>
 <div class="transfer-tip">
+    <% if (typeof transferFolio !== 'undefined' && transferFolio) { %>
+    <strong>Concepto sugerido:</strong> <%= transferFolio %> (tu folio).
+    <% } else { %>
     <strong>Concepto sugerido:</strong> “Servicio de transporte”
     <span class="subtle">(tu folio se genera al finalizar)</span>.
+    <% } %>
     <br>
     Después, envíanos el comprobante por WhatsApp para confirmar.
 </div>

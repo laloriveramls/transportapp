@@ -193,7 +193,7 @@
 @media (min-width: 901px) and (min-height: 540px) {
     body.home-index.is-navidad .home-hero {
         padding-top: clamp(3rem, 7vh, 4rem);
-        padding-bottom: clamp(2.7rem, 6vh, 5.2rem);
+        padding-bottom: clamp(4.1rem, 8vh, 5.2rem);
     }
 }
 
@@ -206,7 +206,7 @@
 
     body.home-index.is-navidad .home-hero {
         padding-top: 2.35rem;
-        padding-bottom: 2.75rem;
+        padding-bottom: 4rem;
     }
 
     body.home-index.is-navidad .home-next {

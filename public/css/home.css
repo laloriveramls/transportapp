@@ -3799,7 +3799,7 @@ html:not([data-theme="dark"]) body.home-index .road-sign-board {
     /* En pantallas altas, el hero absorbe el espacio sobrante y centra su contenido */
     body.home-index .home-hero {
         flex: 1 0 auto;
-        padding: clamp(0.6rem, 2.2vh, 2.4rem) 0 clamp(3.3rem, 7vh, 5.2rem);
+        padding: clamp(0.6rem, 2.2vh, 2.4rem) 0 clamp(4.1rem, 8vh, 5.2rem); /* la tarjeta sube 3rem: quedan al menos 1.1rem bajo los botones */
     }
 
     body.home-index .home-brand-logo {
@@ -3910,7 +3910,7 @@ html:not([data-theme="dark"]) body.home-index .road-sign-board {
     body.home-index .road-car { width: clamp(84px, 14vh, 160px); }
     body.home-index .road-hills.is-far { height: clamp(46px, 8vh, 112px); }
     body.home-index .road-hills.is-near { height: clamp(28px, 5vh, 66px); }
-    body.home-index .home-hero { padding-bottom: clamp(2.6rem, 6vh, 3.3rem); }
+    body.home-index .home-hero { padding-bottom: 4rem; }
 }
 
 /* Escritorio con contenido alto (Mapa, Info): la página hace scroll normal */

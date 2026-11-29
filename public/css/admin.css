@@ -397,6 +397,35 @@ body.page-agenda .agenda-date-label {
     color: var(--text);
 }
 
+/* El título de la fecha abre el calendario */
+body.page-agenda .agenda-date-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+}
+
+body.page-agenda .agenda-date-trigger .ico {
+    flex: 0 0 auto;
+    color: var(--muted);
+}
+
+body.page-agenda .agenda-date-trigger:hover .ico {
+    color: var(--text);
+}
+
+body.page-agenda .agenda-date-trigger:focus-visible {
+    outline: 2px solid var(--wine);
+    outline-offset: 3px;
+}
+
 body.page-agenda .agenda-date-meta {
     display: flex;
     align-items: center;
@@ -558,208 +587,166 @@ html[data-theme="dark"] body.page-agenda .agenda-seg-btn.is-on {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px color-mix(in srgb, var(--border) 45%, transparent);
 }
 
+/* Semana: cada día muestra su carga y lleva directo a él */
+body.page-agenda .agenda-week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.35rem;
+    margin: 0.45rem 0 0.75rem;
+}
+
+body.page-agenda .agenda-week-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    min-width: 0;
+    padding: 0.45rem 0.3rem 0.5rem;
+    border-radius: 0;
+    text-align: center;
+    text-decoration: none;
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+body.page-agenda .agenda-week-day:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--wine) 6%, var(--card));
+}
+
+body.page-agenda .agenda-week-name {
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+body.page-agenda .agenda-week-name strong {
+    font-weight: 800;
+}
+
+body.page-agenda .agenda-week-load {
+    font-size: 0.7rem;
+    color: var(--muted);
+}
+
+body.page-agenda .agenda-week-day.has-load .agenda-week-load {
+    font-weight: 700;
+    color: var(--text);
+}
+
+body.page-agenda .agenda-week-day.is-today {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--wine) 55%, var(--border));
+}
+
+body.page-agenda .agenda-week-day.is-on,
+body.page-agenda .agenda-week-day.is-on:hover {
+    color: #fff;
+    background: var(--wine);
+    box-shadow: none;
+}
+
+body.page-agenda .agenda-week-day.is-on .agenda-week-load {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* Resumen del día en una sola franja */
 body.page-agenda .agenda-kpis {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin: 0 0 1.15rem;
-    border-radius: 14px;
-    overflow: hidden;
-    background: var(--card);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
+    grid-template-columns: 1fr 1fr 1.4fr 1fr 1fr;
+    gap: 1px;
+    background: color-mix(in srgb, var(--border) 75%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 }
 
 body.page-agenda .agenda-kpi {
     display: flex;
-    flex-direction: column;
-    gap: 0.18rem;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: baseline;
+    column-gap: 0.45rem;
     min-width: 0;
-    padding: 0.85rem 1rem 0.9rem;
-}
-
-body.page-agenda .agenda-kpi + .agenda-kpi {
-    box-shadow: inset 1px 0 0 color-mix(in srgb, var(--border) 70%, transparent);
+    padding: 0.7rem 0.95rem 0.75rem;
+    background: var(--card);
 }
 
 body.page-agenda .agenda-kpi-value {
-    font-size: 1.45rem;
+    flex-basis: 100%;
+    font-size: 1.4rem;
     font-weight: 750;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.045em;
-    line-height: 1.05;
+    letter-spacing: -0.04em;
+    line-height: 1.15;
     color: var(--text);
+}
+
+body.page-agenda .agenda-kpi.is-total {
+    background: color-mix(in srgb, var(--wine) 7%, var(--card));
 }
 
 body.page-agenda .agenda-kpi-label {
-    color: var(--muted);
-    font-size: 0.72rem;
-    font-weight: 650;
-    letter-spacing: 0.02em;
-}
-
-body.page-agenda .agenda-kpi.is-quiet .agenda-kpi-value {
-    color: color-mix(in srgb, var(--muted) 55%, var(--text));
-}
-
-body.page-agenda .agenda-revenue {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.75rem;
-    margin: 0 0 1.15rem;
-    padding: 0.95rem 1.1rem;
-    border-radius: 14px;
-    background: var(--card);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
-}
-
-body.page-agenda .agenda-revenue-main {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-width: 0;
-}
-
-body.page-agenda .agenda-revenue-ico {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 12px;
-    color: var(--wine);
-    background: color-mix(in srgb, var(--wine) 10%, var(--card));
-}
-
-html[data-theme="dark"] body.page-agenda .agenda-revenue-ico {
-    color: color-mix(in srgb, var(--wine) 40%, #fff);
-    background: color-mix(in srgb, var(--wine) 26%, var(--card));
-}
-
-body.page-agenda .agenda-revenue-label,
-body.page-agenda .agenda-revenue-value {
-    display: block;
-}
-
-body.page-agenda .agenda-revenue-label {
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
     color: var(--muted);
+}
+
+body.page-agenda .agenda-kpi-extra {
     font-size: 0.72rem;
-    font-weight: 650;
-    letter-spacing: 0.02em;
+    color: var(--muted);
 }
 
-body.page-agenda .agenda-revenue-value {
-    font-size: 1.75rem;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.045em;
-    line-height: 1.1;
-    color: var(--text);
-}
-
-body.page-agenda .agenda-revenue-split {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    margin-left: auto;
-}
-
-body.page-agenda .agenda-revenue-item {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 0.45rem;
-    align-items: center;
-}
-
-body.page-agenda .agenda-revenue-dot {
-    grid-row: 1 / span 2;
-    width: 8px;
-    height: 8px;
+body.page-agenda .agenda-kpi-dot {
+    width: 0.5rem;
+    height: 0.5rem;
     border-radius: 50%;
     background: #10d88f;
 }
 
-body.page-agenda .agenda-revenue-item.is-pending .agenda-revenue-dot {
+body.page-agenda .agenda-kpi-dot.is-pending {
     background: #d4a017;
 }
 
-body.page-agenda .agenda-revenue-item-label {
+body.page-agenda .agenda-note {
+    margin: 0.4rem 0 1.1rem;
+    font-size: 0.74rem;
     color: var(--muted);
-    font-size: 0.72rem;
-    font-weight: 650;
-}
-
-body.page-agenda .agenda-revenue-item-value {
-    font-size: 1.05rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-    color: var(--text);
-}
-
-body.page-agenda .agenda-revenue-note {
-    flex-basis: 100%;
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.72rem;
 }
 
 body.page-agenda .agenda-trip-money {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.3rem 0.45rem;
-    margin-top: 0.3rem;
+    min-width: 6rem;
+    flex-direction: column;
+    align-items: flex-end;
+    white-space: nowrap;
 }
 
 body.page-agenda .agenda-trip-money-total {
-    font-size: 0.86rem;
+    font-size: 0.95rem;
     font-weight: 750;
     font-variant-numeric: tabular-nums;
     color: var(--text);
 }
 
-body.page-agenda .agenda-money-tag {
-    display: inline-flex;
-    align-items: center;
-    min-height: 1.25rem;
-    padding: 0 0.45rem;
-    border-radius: 999px;
-    font-size: 0.68rem;
+body.page-agenda .agenda-money-note {
+    font-size: 0.72rem;
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
 }
 
-body.page-agenda .agenda-money-tag.is-paid {
+body.page-agenda .agenda-money-note.is-paid {
     color: #0b7a53;
-    background: color-mix(in srgb, #10d88f 16%, var(--card));
 }
 
-body.page-agenda .agenda-money-tag.is-pending {
+body.page-agenda .agenda-money-note.is-pending {
     color: #8a6500;
-    background: color-mix(in srgb, #d4a017 18%, var(--card));
 }
 
-html[data-theme="dark"] body.page-agenda .agenda-money-tag.is-paid {
+html[data-theme="dark"] body.page-agenda .agenda-money-note.is-paid {
     color: #4de8b0;
 }
 
-html[data-theme="dark"] body.page-agenda .agenda-money-tag.is-pending {
+html[data-theme="dark"] body.page-agenda .agenda-money-note.is-pending {
     color: #e8c04d;
-}
-
-@media (max-width: 576px) {
-    body.page-agenda .agenda-revenue {
-        padding: 0.8rem;
-    }
-
-    body.page-agenda .agenda-revenue-split {
-        margin-left: 0;
-        flex-basis: 100%;
-    }
-
-    body.page-agenda .agenda-revenue-value {
-        font-size: 1.5rem;
-    }
 }
 
 body.page-agenda .agenda-board {
@@ -809,10 +796,6 @@ body.page-agenda .agenda-col-special {
     grid-column: 1 / -1;
 }
 
-body.page-agenda .agenda-col-special .agenda-col-list {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-}
-
 body.page-agenda .agenda-col-count {
     text-align: right;
     font-size: 0.74rem;
@@ -826,36 +809,39 @@ body.page-agenda .agenda-col-empty {
     font-size: 0.88rem;
 }
 
+/* Salidas en lista de esquinas rectas */
 body.page-agenda .agenda-col-list {
     display: grid;
-    gap: 0.55rem;
+    gap: 1px;
+    background: color-mix(in srgb, var(--border) 75%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+body.page-agenda .agenda-col-list:empty {
+    display: none;
 }
 
 body.page-agenda .agenda-trip {
     position: relative;
     display: grid;
-    grid-template-columns: 4.2rem minmax(0, 1fr) auto;
+    grid-template-columns: 3.7rem minmax(0, 1fr) auto auto;
     gap: 0.85rem;
     align-items: center;
-    padding: 0.82rem 0.75rem 0.82rem 1rem;
-    border-radius: 12px;
-    overflow: hidden;
+    padding: 0.55rem 0.65rem 0.55rem 1rem;
     text-decoration: none;
     color: var(--text);
-    background: color-mix(in srgb, var(--muted) 4%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 48%, transparent);
-    transition: background 0.15s ease, box-shadow 0.15s ease;
+    background-color: var(--card);
+    transition: background-color 0.15s ease;
 }
 
 body.page-agenda .agenda-trip::before {
     content: "";
     position: absolute;
     left: 0;
-    top: 10px;
-    bottom: 10px;
+    top: 0;
+    bottom: 0;
     width: 3px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--muted) 42%, transparent);
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
 }
 
 body.page-agenda .agenda-trip.is-ok::before {
@@ -872,8 +858,12 @@ body.page-agenda .agenda-trip.is-full::before {
 
 body.page-agenda .agenda-trip:hover {
     color: var(--text);
-    background: var(--card);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wine) 28%, var(--border));
+    background-color: color-mix(in srgb, var(--wine) 5%, var(--card));
+}
+
+body.page-agenda .agenda-trip:focus-visible {
+    outline: 2px solid var(--wine);
+    outline-offset: -2px;
 }
 
 body.page-agenda .agenda-trip-time {
@@ -942,6 +932,11 @@ body.page-agenda .agenda-trip.is-full .agenda-trip-status { color: var(--wine); 
 
 html[data-theme="dark"] body.page-agenda .agenda-trip.is-tight .agenda-trip-status { color: #e9c40e; }
 
+/* Salida llena: el vino original se pierde sobre el fondo oscuro */
+html[data-theme="dark"] body.page-agenda .agenda-trip.is-full .agenda-trip-status { color: #f07a90; }
+html[data-theme="dark"] body.page-agenda .agenda-trip.is-full::before,
+html[data-theme="dark"] body.page-agenda .agenda-trip.is-full .agenda-seat.is-on { background: #d0506b; }
+
 /* Barra de ocupación para cupos grandes (más de 20 asientos) */
 body.page-agenda .agenda-meter {
     flex: 1 1 auto;
@@ -963,12 +958,10 @@ body.page-agenda .agenda-meter > span {
 body.page-agenda .agenda-trip.is-ok .agenda-meter > span { background: #10d88f; }
 body.page-agenda .agenda-trip.is-tight .agenda-meter > span { background: #d4a017; }
 
-/* Salidas ya pasadas (solo hoy) y salida próxima */
-/* Sin bajar la opacidad: el contenido conserva su contraste, solo cambia la hora. */
+/* Salidas ya pasadas (solo hoy): hora atenuada, sin tachar para que no parezca cancelada. */
 body.page-agenda .agenda-trip.is-past .agenda-trip-time {
     color: var(--muted);
-    text-decoration: line-through;
-    text-decoration-thickness: 1px;
+    font-weight: 600;
 }
 
 body.page-agenda .agenda-trip.is-off {
@@ -980,8 +973,7 @@ body.page-agenda .agenda-trip.is-off {
 }
 
 body.page-agenda .agenda-trip.is-next {
-    background: var(--card);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--wine) 34%, transparent);
+    background: color-mix(in srgb, var(--wine) 5%, var(--card));
 }
 
 body.page-agenda .agenda-trip-cap {
@@ -1028,7 +1020,7 @@ body.page-agenda .agenda-trip-aside {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    min-width: 2.4rem;
+    min-width: 4rem;
     justify-content: flex-end;
 }
 
@@ -1071,7 +1063,7 @@ body.page-agenda .agenda-empty {
     gap: 0.35rem;
     text-align: center;
     padding: 2.2rem 1rem;
-    border-radius: 14px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--muted) 4%, var(--card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
 }
@@ -1092,57 +1084,36 @@ body.page-agenda .agenda-empty .agenda-chip {
     margin-top: 0.45rem;
 }
 
-@media (max-width: 900px) {
-    body.page-agenda .agenda-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    body.page-agenda .agenda-kpi:nth-child(3),
-    body.page-agenda .agenda-kpi:nth-child(4) {
-        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--border) 70%, transparent);
-    }
-
-    body.page-agenda .agenda-kpi:nth-child(2),
-    body.page-agenda .agenda-kpi:nth-child(4) {
-        box-shadow: inset 1px 0 0 color-mix(in srgb, var(--border) 70%, transparent);
-    }
-
-    body.page-agenda .agenda-kpi:nth-child(4) {
-        box-shadow:
-            inset 1px 0 0 color-mix(in srgb, var(--border) 70%, transparent),
-            inset 0 1px 0 color-mix(in srgb, var(--border) 70%, transparent);
-    }
-
-    /* Tightens spacing while keeping 2 route columns on small desktops */
+/* En pantallas medianas las dos columnas se apretan: una sola */
+@media (max-width: 960px) {
     body.page-agenda .agenda-board {
-        gap: 1rem;
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
     }
 
-    body.page-agenda .agenda-trip {
-        grid-template-columns: 3.6rem minmax(0, 1fr) auto;
-        gap: 0.55rem;
-        padding: 0.72rem 0.55rem 0.72rem 0.85rem;
+    body.page-agenda .agenda-kpis {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
     }
 
-    body.page-agenda .agenda-trip-time {
-        font-size: 1.02rem;
+    body.page-agenda .agenda-kpi {
+        grid-column: span 2;
     }
 
-    body.page-agenda .agenda-seats {
-        gap: 4px;
-    }
-
-    body.page-agenda .agenda-seat {
-        width: 8px;
-        height: 8px;
+    body.page-agenda .agenda-kpi:nth-child(-n+2) {
+        grid-column: span 3;
     }
 }
 
-/* Single column only on phones; small desktops keep 2 columns */
-@media (max-width: 640px) {
-    body.page-agenda .agenda-board {
-        grid-template-columns: 1fr;
-        gap: 1.5rem;
+@media (max-width: 700px) {
+    /* La semana se desliza de lado */
+    body.page-agenda .agenda-week {
+        display: flex;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    body.page-agenda .agenda-week-day {
+        flex: 1 0 5.4rem;
     }
 }
 
@@ -1156,31 +1127,48 @@ body.page-agenda .agenda-empty .agenda-chip {
     }
 
     body.page-agenda .agenda-toolbar {
-        padding-bottom: 0.85rem;
+        padding-bottom: 0.7rem;
     }
 
     body.page-agenda .agenda-kpi {
-        padding: 0.75rem 0.8rem;
+        padding: 0.6rem 0.7rem;
     }
 
     body.page-agenda .agenda-kpi-value {
-        font-size: 1.25rem;
+        font-size: 1.15rem;
     }
 
     body.page-agenda .agenda-trip {
-        grid-template-columns: 3.7rem minmax(0, 1fr) auto;
-        gap: 0.55rem;
-        padding: 0.68rem 0.55rem 0.68rem 0.85rem;
+        grid-template-columns: 3.1rem minmax(0, 1fr) auto auto;
+        gap: 0.5rem;
+        padding: 0.55rem 0.4rem 0.55rem 0.7rem;
     }
 
     body.page-agenda .agenda-trip-time {
-        font-size: 1.02rem;
+        font-size: 1rem;
     }
-}
 
-@media (prefers-reduced-motion: reduce) {
-    body.page-agenda .agenda-trip:hover {
-        transform: none;
+    /* Dos filas parejas de asientos en lugar de un acomodo irregular */
+    body.page-agenda .agenda-seats {
+        display: grid;
+        grid-template-columns: repeat(7, 7px);
+        flex: 0 0 auto;
+        gap: 3px;
+    }
+
+    body.page-agenda .agenda-seat {
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+    }
+
+    body.page-agenda .agenda-trip-money {
+        min-width: 4.6rem;
+    }
+
+    body.page-agenda .agenda-trip-aside {
+        min-width: 3.6rem;
+        gap: 0.15rem;
     }
 }
 
@@ -1738,54 +1726,22 @@ body.page-trip .btn-pdf:hover {
 body.page-recent .recent-toolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0.85rem 1.25rem;
-    padding: 0.35rem 0 1rem;
-    margin-bottom: 0.35rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-    background: transparent;
-    box-shadow: none;
-    border-radius: 0;
-}
-
-body.page-recent .recent-intro {
-    min-width: min(100%, 160px);
-}
-
-body.page-recent .recent-title {
-    margin: 0;
-    font-weight: 700;
-    font-size: 1.28rem;
-    letter-spacing: -0.035em;
-    line-height: 1.2;
-    color: var(--text);
-}
-
-body.page-recent .recent-meta {
-    margin: 0.28rem 0 0;
-    font-size: 0.84rem;
-    color: var(--muted);
-}
-
-body.page-recent .recent-toolbar-form {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    min-width: 0;
+    padding: 0.2rem 0 0.8rem;
 }
 
 body.page-recent .recent-search {
     position: relative;
     display: block;
-    min-width: min(16rem, 100%);
-    flex: 1 1 14rem;
+    flex: 1 1 16rem;
+    min-width: 0;
+    margin: 0;
 }
 
 body.page-recent .recent-search-ico {
     position: absolute;
-    left: 0.7rem;
+    left: 0.75rem;
     top: 50%;
     transform: translateY(-50%);
     display: inline-flex;
@@ -1795,376 +1751,305 @@ body.page-recent .recent-search-ico {
 
 body.page-recent .recent-search .form-control {
     width: 100%;
-    padding-left: 2.2rem;
+    padding-left: 2.25rem;
 }
 
-body.page-recent .recent-pay-seg {
-    flex: 0 1 auto;
+body.page-recent .recent-select {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 11.5rem;
 }
 
-body.page-recent .recent-form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.45rem;
+body.page-recent .recent-select--size {
+    min-width: 9.75rem;
 }
 
-body.page-recent .recent-pagesize .form-select {
-    min-width: 6.5rem;
-}
-
-body.page-recent .recent-clear {
-    min-height: 40px;
-}
-
-body.page-recent .recent-chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    min-height: 38px;
-    padding: 0.32rem 0.8rem;
-    border-radius: 999px;
-    text-decoration: none;
-    font-weight: 650;
-    font-size: 0.84rem;
-    color: var(--text);
-    background: transparent;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
-}
-
-body.page-recent .recent-chip:hover {
-    color: var(--text);
-    background: color-mix(in srgb, var(--wine) 8%, var(--card));
-}
-
-body.page-recent .recent-kpis {
+/* Estados: cada cifra es un filtro */
+body.page-recent .recent-status-tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin: 0 0 1.15rem;
-    border-radius: 14px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1px;
     overflow: hidden;
-    background: var(--card);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--border) 75%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 }
 
-body.page-recent .recent-kpi {
+body.page-recent .recent-status-tab {
+    --tone: var(--wine);
     display: flex;
     flex-direction: column;
-    gap: 0.18rem;
+    gap: 0.25rem;
     min-width: 0;
-    padding: 0.85rem 1rem 0.9rem;
+    padding: 0.75rem 0.95rem 0.8rem;
+    text-decoration: none;
+    color: var(--text);
+    background: var(--card);
+    transition: background 0.15s ease;
 }
 
-body.page-recent .recent-kpi + .recent-kpi {
-    box-shadow: inset 1px 0 0 color-mix(in srgb, var(--border) 70%, transparent);
+html[data-theme="dark"] body.page-recent .recent-status-tab.is-all { --tone: #d0506b; }
+body.page-recent .recent-status-tab.is-board { --tone: #3b82f6; }
+body.page-recent .recent-status-tab.is-pending { --tone: #d9ac00; }
+body.page-recent .recent-status-tab.is-paid { --tone: #0fbf7d; }
+body.page-recent .recent-status-tab.is-cancel { --tone: #94a3b8; }
+
+body.page-recent .recent-status-tab:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--tone) 6%, var(--card));
 }
 
-body.page-recent .recent-kpi-value {
+body.page-recent .recent-status-tab.is-on {
+    background: color-mix(in srgb, var(--tone) 10%, var(--card));
+    box-shadow: inset 0 -3px 0 var(--tone);
+}
+
+body.page-recent .recent-status-tab:focus-visible {
+    outline: 2px solid var(--tone);
+    outline-offset: -4px;
+}
+
+body.page-recent .recent-status-count {
     font-size: 1.45rem;
     font-weight: 750;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.04em;
     line-height: 1.05;
-    color: var(--text);
 }
 
-body.page-recent .recent-kpi-label {
+body.page-recent .recent-status-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
     color: var(--muted);
-    font-size: 0.72rem;
-    font-weight: 650;
-    letter-spacing: 0.02em;
 }
 
-body.page-recent .recent-kpi.is-quiet .recent-kpi-value {
-    color: color-mix(in srgb, var(--muted) 55%, var(--text));
+body.page-recent .recent-dot {
+    flex: 0 0 auto;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--tone);
 }
 
-@media (max-width: 900px) {
-    body.page-recent .recent-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    body.page-recent .recent-kpi:nth-child(3),
-    body.page-recent .recent-kpi:nth-child(4) {
-        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--border) 70%, transparent);
-    }
-
-    body.page-recent .recent-kpi:nth-child(even) {
-        box-shadow: inset 1px 0 0 color-mix(in srgb, var(--border) 70%, transparent);
-    }
-
-    body.page-recent .recent-kpi:nth-child(4) {
-        box-shadow:
-            inset 1px 0 0 color-mix(in srgb, var(--border) 70%, transparent),
-            inset 0 1px 0 color-mix(in srgb, var(--border) 70%, transparent);
-    }
+body.page-recent .recent-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 1rem;
+    padding: 0.75rem 0.15rem 0.55rem;
+    font-size: 0.84rem;
+    color: var(--muted);
 }
 
-body.page-recent .recent-table-card {
-    overflow: hidden;
-    border-radius: 16px;
-    background: var(--card);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
+body.page-recent .recent-summary p {
+    margin: 0;
 }
 
-body.page-recent .recent-table-scroll {
+body.page-recent .recent-clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+}
+
+body.page-recent .recent-clear:hover {
+    text-decoration: underline;
+}
+
+/* Lista agrupada por día de registro */
+body.page-recent .recent-list {
     overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    border-radius: 0;
+    background: var(--card);
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 }
 
 body.page-recent .recent-table {
     width: 100%;
-    min-width: 920px;
-    border-collapse: separate;
-    border-spacing: 0;
     margin: 0;
-    --accent-w: 3px;
+    border-collapse: collapse;
 }
 
 body.page-recent .recent-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    padding: 0.42rem 0.62rem;
-    font-size: 0.66rem;
-    font-weight: 750;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.76rem;
+    font-weight: 650;
+    text-align: left;
     white-space: nowrap;
     color: var(--muted);
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--wine) 8%, var(--card)),
-        color-mix(in srgb, var(--card) 94%, transparent)
-    );
-    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--border) 80%, transparent);
 }
 
-body.page-recent .recent-table thead th + th {
-    box-shadow:
-        inset 1px 0 0 color-mix(in srgb, var(--border) 55%, transparent),
-        inset 0 -1px 0 color-mix(in srgb, var(--border) 80%, transparent);
+body.page-recent .recent-table .recent-day th {
+    padding: 0.45rem 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 750;
+    text-align: left;
+    color: var(--text);
+    background: color-mix(in srgb, var(--wine) 7%, var(--card));
+    border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 }
 
-body.page-recent .recent-table tbody td + td {
-    box-shadow: inset 1px 0 0 color-mix(in srgb, var(--border) 55%, transparent);
-}
-
-body.page-recent .recent-table thead th:first-child,
-body.page-recent .recent-table tbody td:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 3;
-    padding-left: calc(0.85rem + var(--accent-w));
-}
-
-body.page-recent .recent-table tbody td:first-child {
-    z-index: 1;
-}
-
-body.page-recent .recent-table thead th:last-child,
-body.page-recent .recent-table tbody td:last-child {
-    padding-right: 0.85rem;
-}
-
-body.page-recent .recent-table tbody td {
-    padding: 0.42rem 0.62rem;
+body.page-recent .recent-row td {
+    padding: 0.65rem 0.7rem;
     vertical-align: middle;
-    border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
 }
 
-body.page-recent .recent-table tbody tr:last-child td {
-    border-bottom: none;
+body.page-recent .recent-row:hover td {
+    background: color-mix(in srgb, var(--muted) 5%, var(--card));
 }
 
-body.page-recent .recent-table tbody tr:nth-child(even) td {
-    background: color-mix(in srgb, var(--muted) 4%, var(--card));
+body.page-recent .recent-table .col-time {
+    width: 1%;
+    padding-left: 0.9rem;
+    white-space: nowrap;
 }
 
-body.page-recent .recent-table tbody tr:nth-child(odd) td {
-    background: var(--card);
+body.page-recent .recent-row .col-time {
+    font-size: 0.86rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
 
-body.page-recent .recent-table tbody tr:hover td {
-    background: color-mix(in srgb, var(--wine) 6%, var(--card));
+body.page-recent .recent-table .col-pay {
+    text-align: right;
+    white-space: nowrap;
 }
 
-body.page-recent .recent-table tbody td:first-child {
-    box-shadow: inset var(--accent-w) 0 0 0 transparent;
-}
-
-body.page-recent .recent-table tbody tr.is-paid td:first-child {
-    box-shadow: inset var(--accent-w) 0 0 0 #10d88f;
-}
-
-body.page-recent .recent-table tbody tr.is-pending td:first-child {
-    box-shadow: inset var(--accent-w) 0 0 0 #e9c40e;
-}
-
-body.page-recent .recent-table tbody tr.is-board td:first-child {
-    box-shadow: inset var(--accent-w) 0 0 0 #3b82f6;
-}
-
-body.page-recent .recent-table tbody tr.is-cancel td:first-child {
-    box-shadow: inset var(--accent-w) 0 0 0 #94a3b8;
-}
-
-body.page-recent .recent-table .col-status,
-body.page-recent .recent-table .col-type,
-body.page-recent .recent-table .col-pay,
-body.page-recent .recent-table .col-ticket {
-    text-align: center;
+body.page-recent .recent-table .col-status {
+    width: 1%;
+    padding-left: 1.4rem;
+    white-space: nowrap;
 }
 
 body.page-recent .recent-table .col-actions {
-    text-align: right;
-    white-space: nowrap;
     width: 1%;
+    padding-right: 0.9rem;
+    white-space: nowrap;
 }
 
-body.page-recent .recent-table .col-status { width: 7.5rem; }
-body.page-recent .recent-table .col-type { width: 8.5rem; }
-body.page-recent .recent-table .col-pay { width: 7.8rem; }
-body.page-recent .recent-table .col-ticket { width: 8.2rem; }
-body.page-recent .recent-table .col-trip { width: 11.5rem; }
-
-body.page-recent .recent-folio {
-    font-weight: 750;
-    font-size: 0.84rem;
-    letter-spacing: -0.03em;
-    line-height: 1.2;
+body.page-recent .recent-name,
+body.page-recent .recent-route,
+body.page-recent .recent-amount {
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.3;
     color: var(--text);
 }
 
-body.page-recent .recent-who {
+body.page-recent .recent-amount {
+    font-variant-numeric: tabular-nums;
+}
+
+body.page-recent .recent-sub {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.1rem 0.4rem;
-    margin-top: 0.08rem;
+    align-items: center;
+    gap: 0.1rem 0.65rem;
+    margin-top: 0.12rem;
     font-size: 0.78rem;
-    line-height: 1.25;
+    line-height: 1.3;
+    color: var(--muted);
 }
 
-body.page-recent .recent-name {
-    font-weight: 650;
-    color: var(--text);
+body.page-recent .recent-method {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
 }
 
 body.page-recent .recent-phone {
     color: var(--muted);
     text-decoration: none;
-    font-size: 0.76rem;
 }
 
 body.page-recent a.recent-phone:hover {
-    color: var(--wine);
+    color: var(--text);
+    text-decoration: underline;
 }
 
-body.page-recent .recent-created {
-    margin-top: 0.12rem;
-    font-size: 0.7rem;
-    color: var(--muted);
+body.page-recent .recent-folio {
+    font-size: 0.72rem;
 }
 
-body.page-recent .recent-status {
-    padding: 0.16rem 0.45rem;
-    font-size: 0.7rem;
-}
-
-body.page-recent .recent-trip-line,
-body.page-recent .recent-pay-line {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.18rem;
-}
-
-body.page-recent .recent-when {
-    font-size: 0.74rem;
-    font-weight: 650;
-    color: var(--muted);
-}
-
-body.page-recent .recent-tag {
+body.page-recent .recent-type {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.28rem;
-    padding: 0.16rem 0.45rem;
-    border-radius: 999px;
-    font-weight: 650;
-    font-size: 0.72rem;
-    line-height: 1.15;
-    white-space: nowrap;
-    color: var(--text);
-    background: color-mix(in srgb, var(--muted) 8%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
+    gap: 0.25rem;
 }
 
-body.page-recent .recent-tag .ico {
-    display: block;
-}
-
-body.page-recent .recent-tag--route {
-    background: color-mix(in srgb, var(--chip-bg) 88%, var(--card));
-    color: var(--chip-text);
-}
-
-body.page-recent .recent-type-extra,
-body.page-recent .recent-ref {
-    max-width: 11rem;
-    margin: 0.12rem auto 0;
+body.page-recent .recent-extra {
+    max-width: 17rem;
+    margin-top: 0.1rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
     color: var(--muted);
 }
 
-body.page-recent .recent-amount {
-    font-size: 0.86rem;
-    font-weight: 750;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    color: var(--text);
+body.page-recent .col-pay .recent-extra {
+    max-width: 10rem;
+    margin-left: auto;
 }
 
-body.page-recent .recent-ticket {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 5.5rem;
-    padding: 0.2rem 0.45rem;
-    border-radius: 8px;
-    color: var(--wine);
-    text-decoration: none;
-    font-weight: 750;
+body.page-recent .recent-badge {
     font-size: 0.76rem;
-    background: color-mix(in srgb, var(--wine) 8%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wine) 22%, var(--border));
+    padding: 0.26rem 0.6rem;
 }
 
-body.page-recent .recent-ticket:hover {
-    color: var(--wine);
-    background: color-mix(in srgb, var(--wine) 14%, transparent);
+body.page-recent .recent-row.is-cancel .recent-amount {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+body.page-recent .recent-row.is-cancel .recent-name,
+body.page-recent .recent-row.is-cancel .recent-route {
+    color: var(--muted);
 }
 
 body.page-recent .recent-row-cta {
-    display: inline-flex;
-    flex-wrap: nowrap;
+    display: flex;
     justify-content: flex-end;
-    gap: 0.35rem;
-    align-items: center;
+    gap: 0.4rem;
 }
 
-body.page-recent .recent-cta-btn {
-    min-height: 30px;
-    padding: 0.22rem 0.62rem;
-    border-radius: 8px;
-    font-size: 0.76rem;
-    font-weight: 650;
+body.page-recent .recent-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 34px;
+    padding: 0.25rem 0.7rem;
+    border-radius: 9px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--text);
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 90%, transparent);
+}
+
+body.page-recent .recent-btn:hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--muted) 9%, var(--card));
+}
+
+body.page-recent .recent-btn--ticket,
+body.page-recent .recent-btn--ticket:hover {
+    color: #fff;
+    background: var(--wine);
+    box-shadow: none;
+}
+
+body.page-recent .recent-btn--ticket:hover {
+    background: var(--wine-2);
 }
 
 body.page-recent .recent-empty {
@@ -2173,9 +2058,9 @@ body.page-recent .recent-empty {
     gap: 0.35rem;
     text-align: center;
     padding: 1.6rem 1rem;
-    border-radius: 16px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--muted) 4%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 }
 
 body.page-recent .recent-empty-ico {
@@ -2190,19 +2075,13 @@ body.page-recent .recent-empty-ico {
     background: color-mix(in srgb, var(--wine) 10%, var(--card));
 }
 
-body.page-recent .recent-empty .recent-chip {
-    margin-top: 0.45rem;
-}
-
 body.page-recent .recent-pager {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.65rem;
-    padding: 0.7rem 0.85rem;
-    border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-    background: color-mix(in srgb, var(--muted) 4%, var(--card));
+    padding: 0.8rem 0.15rem 0;
 }
 
 body.page-recent .recent-pager-meta {
@@ -2231,23 +2110,17 @@ body.page-recent .recent-page {
     color: var(--text);
     background: color-mix(in srgb, var(--muted) 8%, var(--card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
-    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 body.page-recent .recent-page:hover {
     color: var(--text);
     background: color-mix(in srgb, var(--wine) 8%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wine) 30%, var(--border));
 }
 
-body.page-recent .recent-page.is-on {
-    color: #fff;
-    background: linear-gradient(90deg, var(--wine), var(--wine-2));
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--wine) 32%, transparent);
-}
-
+body.page-recent .recent-page.is-on,
 body.page-recent .recent-page.is-on:hover {
     color: #fff;
+    background: var(--wine);
 }
 
 body.page-recent .recent-page.is-disabled {
@@ -2259,65 +2132,6 @@ body.page-recent .recent-page-dots {
     color: var(--muted);
     padding: 0 0.15rem;
     font-weight: 700;
-}
-
-@media (max-width: 960px) {
-    body.page-recent .recent-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 576px) {
-    body.page-recent .recent-title {
-        font-size: 1.08rem;
-    }
-
-    body.page-recent .recent-kpis {
-        margin-bottom: 0.75rem;
-    }
-
-    body.page-recent .recent-kpi {
-        padding: 0.7rem 0.8rem 0.75rem;
-    }
-
-    body.page-recent .recent-kpi-value {
-        font-size: 1.2rem;
-    }
-
-    body.page-recent .recent-toolbar-form {
-        width: 100%;
-    }
-
-    body.page-recent .recent-pay-seg {
-        width: 100%;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    body.page-recent .recent-pay-seg a {
-        flex: 1 1 auto;
-        white-space: nowrap;
-    }
-
-    body.page-recent .recent-form-actions {
-        width: 100%;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    body.page-recent .recent-clear {
-        grid-column: 1 / -1;
-        justify-content: center;
-    }
-
-    body.page-recent .recent-pager {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    body.page-recent .recent-pager-pages {
-        justify-content: center;
-    }
 }
 
 /* ---- page-horarios ---- */
@@ -3507,8 +3321,7 @@ body.page-horarios .price-input input[type="number"]::-webkit-inner-spin-button 
         padding: 0.55rem 0.8rem;
     }
 
-    body.page-agenda .agenda-toolbar,
-    body.page-recent .recent-toolbar {
+    body.page-agenda .agenda-toolbar {
         gap: 0.75rem;
     }
 
@@ -4340,7 +4153,7 @@ body.page-agenda .agenda-trip.is-special .agenda-trip-special {
 }
 
 /* ===== Tema claro: tarjetas con un poco de relieve ===== */
-html:not([data-theme="dark"]) body.admin-app :is(.agenda-kpis, .agenda-revenue, .trip-head-stats, .trip-revenue) {
+html:not([data-theme="dark"]) body.admin-app :is(.trip-head-stats, .trip-revenue) {
     box-shadow:
         0 0 0 1px color-mix(in srgb, var(--border) 75%, transparent),
         0 1px 2px rgba(15, 23, 42, 0.05),
@@ -4523,20 +4336,37 @@ body.admin-app .admin-title-sub {
     body.admin-app .admin-title-sub { display: none; }
 }
 
-/* ===== Registros: tarjetas en tablet y celular (la tabla de 920 px no cabe) ===== */
+/* ===== Registros: tarjetas en tablet y celular ===== */
 @media (max-width: 900px) {
-    body.page-recent .recent-table-scroll { overflow: visible; }
+    body.page-recent .recent-select {
+        flex: 1 1 9rem;
+        min-width: 0;
+    }
+
+    body.page-recent .recent-search {
+        flex-basis: 100%;
+    }
+
+    /* Los estados se deslizan de lado en lugar de apilarse */
+    body.page-recent .recent-status-tabs {
+        display: flex;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    body.page-recent .recent-status-tab {
+        flex: 1 0 7.25rem;
+    }
+
+    body.page-recent .recent-list {
+        overflow: hidden;
+    }
 
     body.page-recent .recent-table,
     body.page-recent .recent-table tbody,
-    body.page-recent .recent-table tr,
-    body.page-recent .recent-table td {
+    body.page-recent .recent-day,
+    body.page-recent .recent-table .recent-day th {
         display: block;
-    }
-
-    body.page-recent .recent-table {
-        min-width: 0;
-        width: 100%;
     }
 
     /* Encabezados solo para lectores de pantalla */
@@ -4549,136 +4379,65 @@ body.admin-app .admin-title-sub {
         white-space: nowrap;
     }
 
-    body.page-recent .recent-table tbody {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0.65rem;
-        padding: 0.7rem;
+    body.page-recent .recent-table tbody:first-of-type .recent-day th {
+        border-top: 0;
     }
 
-    body.page-recent .recent-table tbody tr {
-        position: relative;
+    body.page-recent .recent-row {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        column-gap: 0.7rem;
-        row-gap: 0.3rem;
-        padding: 0.8rem 0.9rem 0.85rem 1.1rem;
-        overflow: hidden;
-        border-radius: 14px;
-        background: var(--card);
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 75%, transparent);
+        grid-template-areas:
+            "time status"
+            "client pay"
+            "trip trip"
+            "actions actions";
+        gap: 0.45rem 0.75rem;
+        padding: 0.75rem 0.9rem 0.85rem;
+        border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
     }
 
-    body.page-recent .recent-table tbody tr::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 8px;
-        bottom: 8px;
-        width: 3px;
-        border-radius: 999px;
-        background: #94a3b8;
-    }
-
-    body.page-recent .recent-table tbody tr.is-paid::before { background: #10d88f; }
-    body.page-recent .recent-table tbody tr.is-pending::before { background: #e9c40e; }
-    body.page-recent .recent-table tbody tr.is-board::before { background: #3b82f6; }
-    body.page-recent .recent-table tbody tr.is-cancel { opacity: 0.78; }
-
-    body.page-recent .recent-table tbody td,
-    body.page-recent .recent-table tbody td:first-child,
-    body.page-recent .recent-table tbody td + td {
-        position: static;
+    /* Dos clases de contexto para ganar a los anchos y márgenes de las columnas de escritorio */
+    body.page-recent .recent-table .recent-row td {
+        display: block;
         width: auto;
-        padding: 0 !important;
-        border: 0 !important;
-        text-align: left;
-        background: transparent !important;
-        box-shadow: none !important;
+        min-width: 0;
+        padding: 0;
+        border: 0;
     }
 
-    /* Anula los anchos fijos de la tabla */
-    body.page-recent .recent-table tbody td[class*="col-"] {
-        width: auto !important;
-        white-space: normal;
-        text-align: left !important;
+    body.page-recent .recent-row:hover td {
+        background: transparent;
     }
 
-    body.page-recent .recent-table .col-reserva { grid-column: 1; grid-row: 1; }
-    body.page-recent .recent-table .col-status { grid-column: 2; grid-row: 1; align-self: start; }
+    body.page-recent .recent-row .col-time { grid-area: time; align-self: center; color: var(--muted); }
+    body.page-recent .recent-row .col-client { grid-area: client; }
+    body.page-recent .recent-row .col-trip { grid-area: trip; }
+    body.page-recent .recent-row .col-pay { grid-area: pay; }
+    body.page-recent .recent-row .col-status { grid-area: status; justify-self: end; }
+    body.page-recent .recent-row .col-actions { grid-area: actions; margin-top: 0.2rem; }
 
-    /* Datos con etiqueta a la izquierda */
-    body.page-recent .recent-table .col-trip,
-    body.page-recent .recent-table .col-type,
-    body.page-recent .recent-table .col-pay,
-    body.page-recent .recent-table .col-ticket {
-        grid-column: 1 / -1;
-        display: grid;
-        grid-template-columns: 4.4rem minmax(0, 1fr);
-        column-gap: 0.5rem;
-        align-items: baseline;
-    }
-
-    body.page-recent .recent-table td[data-label]::before {
-        content: attr(data-label);
-        grid-column: 1;
-        grid-row: 1;
-        color: var(--muted);
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-    }
-
-    body.page-recent .recent-table .col-trip > *,
-    body.page-recent .recent-table .col-type > *,
-    body.page-recent .recent-table .col-pay > *,
-    body.page-recent .recent-table .col-ticket > * {
-        grid-column: 2;
-        justify-self: start;
+    body.page-recent .recent-extra {
         max-width: 100%;
-        text-align: left;
     }
 
-    body.page-recent .recent-table .recent-trip-line,
-    body.page-recent .recent-table .recent-pay-line {
-        justify-content: flex-start;
-        flex-wrap: wrap;
+    body.page-recent .col-pay .recent-extra {
+        max-width: 8.5rem;
     }
 
-    body.page-recent .recent-table .recent-type-extra,
-    body.page-recent .recent-table .recent-ref {
-        margin-left: 0;
-        margin-right: 0;
-        max-width: 100%;
-        text-align: left;
-    }
-
-    body.page-recent .recent-table .col-reserva::before,
-    body.page-recent .recent-table .col-status::before,
-    body.page-recent .recent-table .col-actions::before { display: none; }
-
-    body.page-recent .recent-table .col-actions {
-        grid-column: 1 / -1;
-        margin-top: 0.35rem;
-        padding-top: 0.7rem !important;
-        border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent) !important;
-    }
-
-    body.page-recent .recent-table .recent-row-cta {
-        display: flex;
-        gap: 0.5rem;
-    }
-
-    body.page-recent .recent-table .recent-row-cta .btn {
+    body.page-recent .recent-btn {
         flex: 1 1 0;
-        justify-content: center;
         min-height: 40px;
+    }
+
+    body.page-recent .recent-pager {
+        justify-content: center;
     }
 }
 
-@media (min-width: 680px) and (max-width: 900px) {
-    body.page-recent .recent-table tbody { grid-template-columns: 1fr 1fr; }
+@media (max-width: 576px) {
+    body.page-recent .recent-apply {
+        flex: 1 0 100%;
+    }
 }
 
 /* ===== Detalle de salida: búsqueda, filtros, lista de abordaje ===== */

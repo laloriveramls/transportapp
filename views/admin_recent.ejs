@@ -20,98 +20,97 @@
 
     <%
     const _pm = String(pm || '').toUpperCase();
+    const _st = String(st || '').toUpperCase();
     const _q = String(q || '').trim();
     const _ps = Number(pageSize || 25);
     const _page = Number(page || 1);
     const _pages = Number(pages || 1);
     const rows = recentRows || [];
+    const totalN = Number(total || 0);
 
-    const qsBase = [];
-    if (_q) qsBase.push('q=' + encodeURIComponent(_q));
-    if (_pm) qsBase.push('pm=' + encodeURIComponent(_pm));
-    if (_ps) qsBase.push('pageSize=' + encodeURIComponent(_ps));
-
-    const linkAll = '/admin/recent?' + [...(qsBase.filter(x => !x.startsWith('pm='))), 'page=1'].join('&');
-    const linkPm = (v) => '/admin/recent?' + [...(qsBase.filter(x => !x.startsWith('pm='))), 'pm=' + encodeURIComponent(v), 'page=1'].join('&');
-
-    const buildUrl = (p) => {
-        const parts = [];
-        if (_q) parts.push('q=' + encodeURIComponent(_q));
-        if (_pm) parts.push('pm=' + encodeURIComponent(_pm));
-        parts.push('page=' + encodeURIComponent(p));
-        parts.push('pageSize=' + encodeURIComponent(_ps));
+    // Un solo constructor de enlaces: conserva los filtros actuales y aplica los cambios.
+    const buildUrl = (changes = {}) => {
+        const v = Object.assign({ q: _q, pm: _pm, st: _st, page: _page, pageSize: _ps }, changes);
+        const parts = Object.keys(v)
+            .filter(k => v[k] !== '' && v[k] != null)
+            .map(k => k + '=' + encodeURIComponent(v[k]));
         return '/admin/recent?' + parts.join('&');
     };
 
-    const money = (n) => {
-        const v = Number(n || 0);
-        try {
-            return v.toLocaleString('es-MX', {style: 'currency', currency: 'MXN'});
-        } catch {
-            return '$' + (Math.round(v * 100) / 100);
-        }
-    };
+    const money = (n) => Number(n || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 
-    const payChip = (method) => {
+    const payMeta = (method) => {
         const p = String(method || '').toUpperCase();
-        if (p === 'TAQUILLA') return { html: renderIcon('banknote', { size: 14 }) + ' Taquilla', cls: 'recent-tag' };
-        if (p === 'TRANSFERENCIA' || p === 'TRANSFER') return { html: renderIcon('landmark', { size: 14 }) + ' Transfer', cls: 'recent-tag' };
-        if (p === 'ONLINE') return { html: renderIcon('credit-card', { size: 14 }) + ' Online', cls: 'recent-tag' };
-        return { html: (p || '—'), cls: 'recent-tag' };
+        if (p === 'TAQUILLA') return { label: 'Taquilla', icon: 'banknote' };
+        if (p === 'TRANSFERENCIA' || p === 'TRANSFER') return { label: 'Transferencia', icon: 'landmark' };
+        if (p === 'ONLINE') return { label: 'En línea', icon: 'credit-card' };
+        return { label: p || 'Sin método', icon: 'info' };
     };
 
     const statusMeta = (status) => {
-        const st = String(status || '');
-        if (st === 'PAID') return { label: 'Pagado', cls: 'is-paid', badge: 'b-paid', icon: 'check' };
-        if (st === 'CANCELLED') return { label: 'Cancelado', cls: 'is-cancel', badge: 'b-cancel', icon: 'ban' };
-        if (st === 'PENDING_PAYMENT') return { label: 'Pendiente', cls: 'is-pending', badge: 'b-pending', icon: 'hourglass' };
-        if (st === 'PAY_AT_BOARDING') return { label: 'Taquilla', cls: 'is-board', badge: 'b-board', icon: 'banknote' };
-        return { label: st || '—', cls: '', badge: '', icon: 'info' };
+        const s = String(status || '');
+        if (s === 'PAID') return { label: 'Pagado', cls: 'is-paid', badge: 'b-paid', icon: 'check' };
+        if (s === 'CANCELLED') return { label: 'Cancelado', cls: 'is-cancel', badge: 'b-cancel', icon: 'ban' };
+        if (s === 'PENDING_PAYMENT') return { label: 'Pendiente', cls: 'is-pending', badge: 'b-pending', icon: 'hourglass' };
+        if (s === 'PAY_AT_BOARDING') return { label: 'Por cobrar', cls: 'is-board', badge: 'b-board', icon: 'banknote' };
+        return { label: s || '—', cls: '', badge: '', icon: 'info' };
     };
 
-    const fmtMty = (mysqlStr) => {
-        try {
-            const s = String(mysqlStr || '').trim();
-            if (!s) return '';
-            const d = new Date(s.replace(' ', 'T') + 'Z');
-            if (isNaN(d.getTime())) return s;
-            return new Intl.DateTimeFormat('es-MX', {
-                timeZone: 'America/Monterrey',
-                dateStyle: 'medium',
-                timeStyle: 'short',
-            }).format(d);
-        } catch {
-            return String(mysqlStr || '');
-        }
+    const counts = statusCounts || {};
+    const statusTabs = [
+        { key: '', label: 'Todos', cls: 'is-all', n: Number(allCount || 0) },
+        { key: 'PAY_AT_BOARDING', label: 'Por cobrar', cls: 'is-board', n: Number(counts.PAY_AT_BOARDING || 0) },
+        { key: 'PENDING_PAYMENT', label: 'Pendientes', cls: 'is-pending', n: Number(counts.PENDING_PAYMENT || 0) },
+        { key: 'PAID', label: 'Pagados', cls: 'is-paid', n: Number(counts.PAID || 0) },
+        { key: 'CANCELLED', label: 'Cancelados', cls: 'is-cancel', n: Number(counts.CANCELLED || 0) },
+    ];
+
+    /* Fechas: la hora de captura se muestra en hora de Monterrey. */
+    const TZ = 'America/Monterrey';
+    const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+    const hourFmt = new Intl.DateTimeFormat('es-MX', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const todayKey = dayKeyFmt.format(new Date());
+    const yesterdayKey = dayKeyFmt.format(new Date(Date.now() - 86400000));
+    const thisYear = todayKey.slice(0, 4);
+
+    // Una fecha YYYY-MM-DD se formatea a mediodía UTC para que no cambie de día.
+    const formatDay = (key, opts) => {
+        const d = new Date(key + 'T12:00:00Z');
+        if (isNaN(d.getTime())) return key;
+        const o = Object.assign({ timeZone: 'UTC' }, opts);
+        if (key.slice(0, 4) !== thisYear) o.year = 'numeric';
+        return new Intl.DateTimeFormat('es-MX', o).format(d);
+    };
+    const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+    const dayTitle = (key) => {
+        if (!key) return 'Sin fecha de registro';
+        const long = formatDay(key, { weekday: 'long', day: 'numeric', month: 'long' });
+        if (key === todayKey) return 'Hoy, ' + long;
+        if (key === yesterdayKey) return 'Ayer, ' + long;
+        return capitalize(long);
     };
 
-    const formatTripWhen = (dateVal, timeStr) => {
+    const tripWhen = (dateVal, timeStr) => {
+        const key = String(dateVal || '').slice(0, 10);
+        const day = key === todayKey ? 'Hoy' : capitalize(formatDay(key, { weekday: 'short', day: 'numeric', month: 'short' }));
         const hhmm = String(timeStr || '').slice(0, 5);
-        let raw = String(dateVal || '').trim();
-        if (raw.length > 10) raw = raw.slice(0, 10);
-        let day = raw;
-        try {
-            const d = new Date(raw + 'T12:00:00');
-            if (!isNaN(d.getTime())) {
-                day = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' }).format(d);
-            }
-        } catch {}
         return hhmm ? (day + ', ' + hhmm) : day;
     };
 
-    const countsFromRoute = (typeof statusCounts === 'undefined') ? null : statusCounts;
-    const counts = Object.assign({
-        PAID: 0,
-        PENDING_PAYMENT: 0,
-        PAY_AT_BOARDING: 0,
-        CANCELLED: 0,
-    }, countsFromRoute || {});
-    if (!countsFromRoute) {
-        counts.PAID = rows.filter(x => x.status === 'PAID').length;
-        counts.PENDING_PAYMENT = rows.filter(x => x.status === 'PENDING_PAYMENT').length;
-        counts.PAY_AT_BOARDING = rows.filter(x => x.status === 'PAY_AT_BOARDING').length;
-        counts.CANCELLED = rows.filter(x => x.status === 'CANCELLED').length;
-    }
+    // Las filas ya vienen ordenadas por captura (más reciente primero).
+    const groups = [];
+    rows.forEach(r => {
+        const unix = Number(r.created_unix || 0);
+        const created = unix ? new Date(unix * 1000) : null;
+        const key = created ? dayKeyFmt.format(created) : '';
+        let group = groups[groups.length - 1];
+        if (!group || group.key !== key) {
+            group = { key, items: [] };
+            groups.push(group);
+        }
+        group.items.push({ r, time: created ? hourFmt.format(created) : '—' });
+    });
 
     const windowPages = [];
     if (_pages <= 7) {
@@ -126,9 +125,9 @@
         windowPages.push(_pages);
     }
 
-    const hasFilters = !!(_q || _pm);
-    const clearHref = '/admin/recent?page=1&pageSize=' + encodeURIComponent(_ps);
-    const totalN = Number(total || 0);
+    const hasFilters = !!(_q || _pm || _st);
+    const clearHref = buildUrl({ q: '', pm: '', st: '', page: 1 });
+    const returnBack = buildUrl();
     %>
 
     <div class="tabs-card home-tabs admin-shell">
@@ -140,191 +139,176 @@
         </div>
         <div class="home-tabs-body">
 
-    <div class="recent-toolbar">
-        <div class="recent-intro">
-            <p class="recent-title"><%= totalN %> resultado<%= totalN === 1 ? '' : 's' %></p>
-            <p class="recent-meta">
-                <% if (totalN === 0) { %>
-                    Sin coincidencias
-                <% } else { %>
-                    <%= from || 0 %>–<%= to || 0 %>, pág. <%= _page %> de <%= _pages %>
-                <% } %>
-            </p>
-        </div>
+    <form class="recent-toolbar" method="GET" action="/admin/recent" id="filterForm" role="search">
+        <input type="hidden" name="page" value="1">
+        <input type="hidden" name="st" value="<%= _st %>">
 
-        <form class="recent-toolbar-form" method="GET" action="/admin/recent" id="filterForm">
-            <input type="hidden" name="page" value="1">
-            <input type="hidden" name="pm" value="<%= _pm %>">
+        <label class="recent-search">
+            <span class="recent-search-ico"><%- include('partials/icon', { name: 'search', size: 16 }) %></span>
+            <span class="visually-hidden">Buscar por nombre, folio, ticket o teléfono</span>
+            <input class="form-control" type="search" name="q" value="<%= _q %>"
+                   placeholder="Nombre, folio, ticket o teléfono"
+                   autocomplete="off">
+        </label>
 
-            <label class="recent-search">
-                <span class="recent-search-ico"><%- include('partials/icon', { name: 'search', size: 16 }) %></span>
-                <span class="visually-hidden">Buscar folio, ticket o teléfono</span>
-                <input class="form-control" name="q" value="<%= _q %>"
-                       placeholder="Folio, ticket o teléfono"
-                       autocomplete="off">
-            </label>
+        <select class="form-select recent-select" name="pm" aria-label="Método de pago" data-autosubmit>
+            <option value="" <%= !_pm ? 'selected' : '' %>>Todos los pagos</option>
+            <option value="TAQUILLA" <%= _pm === 'TAQUILLA' ? 'selected' : '' %>>Taquilla</option>
+            <option value="TRANSFERENCIA" <%= _pm === 'TRANSFERENCIA' ? 'selected' : '' %>>Transferencia</option>
+            <option value="ONLINE" <%= _pm === 'ONLINE' ? 'selected' : '' %>>En línea</option>
+        </select>
 
-            <div class="admin-filter-seg recent-pay-seg" role="group" aria-label="Método de pago">
-                <a class="<%= !_pm ? 'is-on' : '' %>" href="<%= linkAll %>" <%= !_pm ? 'aria-current="true"' : '' %>>Todos</a>
-                <a class="<%= _pm === 'TAQUILLA' ? 'is-on' : '' %>" href="<%= linkPm('TAQUILLA') %>" <%= _pm === 'TAQUILLA' ? 'aria-current="true"' : '' %>>Taquilla</a>
-                <a class="<%= _pm === 'TRANSFERENCIA' ? 'is-on' : '' %>" href="<%= linkPm('TRANSFERENCIA') %>" <%= _pm === 'TRANSFERENCIA' ? 'aria-current="true"' : '' %>>Transfer</a>
-                <a class="<%= _pm === 'ONLINE' ? 'is-on' : '' %>" href="<%= linkPm('ONLINE') %>" <%= _pm === 'ONLINE' ? 'aria-current="true"' : '' %>>Online</a>
-            </div>
+        <select class="form-select recent-select recent-select--size" name="pageSize" aria-label="Resultados por página" data-autosubmit>
+            <% [25, 50, 100].forEach(n => { %>
+                <option value="<%= n %>" <%= _ps === n ? 'selected' : '' %>><%= n %> por página</option>
+            <% }) %>
+        </select>
 
-            <div class="recent-form-actions">
-                <label class="recent-pagesize">
-                    <span class="visually-hidden">Resultados por página</span>
-                    <select class="form-select" name="pageSize" id="pageSizeSelect" aria-label="Resultados por página">
-                        <option value="25" <%= _ps === 25 ? 'selected' : '' %>>25 / pág.</option>
-                        <option value="50" <%= _ps === 50 ? 'selected' : '' %>>50 / pág.</option>
-                        <option value="100" <%= _ps === 100 ? 'selected' : '' %>>100 / pág.</option>
-                    </select>
-                </label>
-                <button class="btn btn-wine recent-apply" type="submit">Buscar</button>
-                <% if (hasFilters) { %>
-                    <a class="btn btn-ghost recent-clear" href="<%= clearHref %>">Limpiar</a>
-                <% } %>
-            </div>
-        </form>
-    </div>
+        <button class="btn btn-wine recent-apply" type="submit">Buscar</button>
+    </form>
 
-    <div class="recent-kpis" role="group" aria-label="Resumen de estados">
-        <div class="recent-kpi">
-            <span class="recent-kpi-value"><%= Number(counts.PAID || 0) %></span>
-            <span class="recent-kpi-label">Pagados</span>
-        </div>
-        <div class="recent-kpi">
-            <span class="recent-kpi-value"><%= Number(counts.PENDING_PAYMENT || 0) %></span>
-            <span class="recent-kpi-label">Pendientes</span>
-        </div>
-        <div class="recent-kpi">
-            <span class="recent-kpi-value"><%= Number(counts.PAY_AT_BOARDING || 0) %></span>
-            <span class="recent-kpi-label">Taquilla</span>
-        </div>
-        <div class="recent-kpi is-quiet">
-            <span class="recent-kpi-value"><%= Number(counts.CANCELLED || 0) %></span>
-            <span class="recent-kpi-label">Cancelados</span>
-        </div>
+    <nav class="recent-status-tabs" aria-label="Filtrar por estado">
+        <% statusTabs.forEach(tab => { %>
+            <a class="recent-status-tab <%= tab.cls %> <%= _st === tab.key ? 'is-on' : '' %>"
+               href="<%= buildUrl({ st: tab.key, page: 1 }) %>"
+               <%- _st === tab.key ? 'aria-current="true"' : '' %>>
+                <span class="recent-status-count"><%= tab.n.toLocaleString('es-MX') %></span>
+                <span class="recent-status-label"><span class="recent-dot" aria-hidden="true"></span><%= tab.label %></span>
+            </a>
+        <% }) %>
+    </nav>
+
+    <div class="recent-summary">
+        <p>
+            <% if (totalN === 0) { %>
+                Sin coincidencias
+            <% } else { %>
+                <%= from || 0 %>–<%= to || 0 %> de <%= totalN.toLocaleString('es-MX') %>, del registro más reciente al más antiguo
+            <% } %>
+        </p>
+        <% if (hasFilters) { %>
+            <a class="recent-clear" href="<%= clearHref %>">
+                <%- include('partials/icon', { name: 'x', size: 14 }) %> Quitar filtros
+            </a>
+        <% } %>
     </div>
 
     <% if (!rows.length) { %>
         <div class="recent-empty">
             <div class="recent-empty-ico" aria-hidden="true"><%- include('partials/icon', { name: 'receipt', size: 22 }) %></div>
             <div class="h6 mb-1">Sin registros</div>
-            <div class="subtle"><%= hasFilters ? 'Prueba otro folio, teléfono o método de pago.' : 'Cuando haya reservas aparecerán aquí.' %></div>
-            <% if (hasFilters) { %>
-                <a class="recent-chip" href="<%= clearHref %>">Quitar filtros</a>
-            <% } %>
+            <div class="subtle"><%= hasFilters ? 'Prueba con otro nombre, folio, teléfono o filtro.' : 'Cuando haya reservas aparecerán aquí.' %></div>
         </div>
     <% } else { %>
-        <div class="recent-table-card">
-            <div class="recent-table-scroll">
-                <table class="recent-table">
-                    <thead>
-                    <tr>
-                        <th class="col-reserva">Reserva</th>
-                        <th class="col-status">Estado</th>
-                        <th class="col-trip">Viaje</th>
-                        <th class="col-type">Tipo</th>
-                        <th class="col-pay">Pago</th>
-                        <th class="col-ticket">Ticket</th>
-                        <th class="col-actions">Acciones</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <% rows.forEach(r => {
-                        const qs = [];
-                        if (_q) qs.push('q=' + encodeURIComponent(_q));
-                        if (_pm) qs.push('pm=' + encodeURIComponent(_pm));
-                        if (_ps) qs.push('pageSize=' + encodeURIComponent(_ps));
-                        if (_page) qs.push('page=' + encodeURIComponent(_page));
-                        const returnBack = '/admin/recent' + (qs.length ? ('?' + qs.join('&')) : '');
-
-                        const pay = payChip(r.payment_method);
-                        const st = statusMeta(r.status);
-                        const paxShown = Number(r.passenger_count || 0) || Number(r.seats || 0) || 0;
-                        const isPassenger = r.type === 'PASSENGER';
-                        const hasNames = String(r.passenger_names || '').trim();
-                        const detailValue = isPassenger ? (hasNames ? r.passenger_names : (r.customer_name || '—')) : (r.package_details || '—');
-                        const created = r.created_at ? fmtMty(r.created_at) : '';
-                        const totalRow = (r.amount_total_mxn != null && r.amount_total_mxn !== '') ? Number(r.amount_total_mxn) : null;
-                        const phone = String(r.phone || '').trim();
-                        const phoneDigits = phone.replace(/\D/g, '');
-                        const transferRef = String(r.transfer_ref || '').trim();
-                        const ticketHref = r.ticket_code
-                            ? ('/ticket/' + encodeURIComponent(r.ticket_code) + '?return=' + encodeURIComponent(returnBack))
-                            : '';
-                    %>
-                    <tr class="<%= st.cls %>">
-                        <td class="col-reserva" data-label="Reserva">
-                            <div class="recent-folio mono" title="<%= created || r.folio %>"><%= r.folio %></div>
-                            <div class="recent-who">
-                                <span class="recent-name"><%= r.customer_name || '—' %></span>
-                                <% if (phoneDigits.length >= 8) { %>
-                                    <a class="recent-phone mono" href="tel:<%= phoneDigits %>"><%= phone || '—' %></a>
-                                <% } else { %>
-                                    <span class="recent-phone mono"><%= phone || '—' %></span>
-                                <% } %>
-                            </div>
-                        </td>
-                        <td class="col-status" data-label="Estado">
-                            <span class="badge-soft <%= st.badge %> recent-status">
-                                <%- include('partials/icon', { name: st.icon, size: 14 }) %>
-                                <%= st.label %>
-                            </span>
-                        </td>
-                        <td class="col-trip" data-label="Viaje">
-                            <div class="recent-trip-line">
-                                <span class="recent-tag recent-tag--route"><%= directionLabel(r.direction) %></span>
-                                <span class="recent-when mono"><%= formatTripWhen(r.trip_date, r.depart_time) %></span>
-                            </div>
-                        </td>
-                        <td class="col-type" data-label="Tipo">
-                            <span class="recent-tag">
-                                <%- include('partials/icon', { name: isPassenger ? 'user' : 'package', size: 14 }) %>
-                                <%= isPassenger ? ('Pasajero' + (paxShown > 1 ? 's (' + paxShown + ')' : '')) : 'Paquete' %>
-                            </span>
-                            <div class="recent-type-extra" title="<%= detailValue %>"><%= detailValue %></div>
-                        </td>
-                        <td class="col-pay" data-label="Pago">
-                            <div class="recent-pay-line">
-                                <span class="recent-amount mono"><%= totalRow != null ? money(totalRow) : '—' %></span>
-                                <span class="<%= pay.cls %>"><%- pay.html %></span>
-                            </div>
-                            <% if (transferRef) { %>
-                                <div class="recent-ref mono" title="<%= transferRef %>"><%= transferRef %></div>
+        <div class="recent-list">
+            <table class="recent-table">
+                <thead>
+                <tr>
+                    <th class="col-time" scope="col">Hora</th>
+                    <th class="col-client" scope="col">Cliente</th>
+                    <th class="col-trip" scope="col">Viaje</th>
+                    <th class="col-pay" scope="col">Importe</th>
+                    <th class="col-status" scope="col">Estado</th>
+                    <th class="col-actions" scope="col"><span class="visually-hidden">Acciones</span></th>
+                </tr>
+                </thead>
+                <% groups.forEach(group => { %>
+                <tbody>
+                <tr class="recent-day">
+                    <th colspan="6" scope="rowgroup"><%= dayTitle(group.key) %></th>
+                </tr>
+                <% group.items.forEach(({ r, time }) => {
+                    const pay = payMeta(r.payment_method);
+                    const meta = statusMeta(r.status);
+                    const isPassenger = r.type === 'PASSENGER';
+                    const paxShown = Number(r.passenger_count || 0) || Number(r.seats || 0) || 1;
+                    const name = String(r.customer_name || '').trim();
+                    const names = String(r.passenger_names || '').trim();
+                    // Solo se muestran nombres o contenido que no repitan el nombre del cliente.
+                    const extra = isPassenger
+                        ? (names.toLowerCase() === name.toLowerCase() ? '' : names)
+                        : String(r.package_details || '').trim();
+                    const typeLabel = isPassenger
+                        ? (paxShown + (paxShown === 1 ? ' pasajero' : ' pasajeros'))
+                        : 'Paquete';
+                    const hasTotal = r.amount_total_mxn != null && r.amount_total_mxn !== '';
+                    const phone = String(r.phone || '').trim();
+                    const phoneDigits = phone.replace(/\D/g, '');
+                    const transferRef = String(r.transfer_ref || '').trim();
+                    const ticketHref = r.ticket_code
+                        ? ('/ticket/' + encodeURIComponent(r.ticket_code) + '?return=' + encodeURIComponent(returnBack))
+                        : '';
+                %>
+                <tr class="recent-row <%= meta.cls %>">
+                    <td class="col-time"><time><%= time %></time></td>
+                    <td class="col-client">
+                        <div class="recent-name"><%= name || 'Sin nombre' %></div>
+                        <div class="recent-sub">
+                            <% if (phoneDigits.length >= 8) { %>
+                                <a class="recent-phone" href="tel:<%= phoneDigits %>"><%= phone %></a>
+                            <% } else if (phone) { %>
+                                <span><%= phone %></span>
                             <% } %>
-                        </td>
-                        <td class="col-ticket" data-label="Ticket">
+                            <span class="recent-folio mono"><%= r.folio %></span>
+                        </div>
+                    </td>
+                    <td class="col-trip">
+                        <div class="recent-route"><%= directionLabel(r.direction) %></div>
+                        <div class="recent-sub">
+                            <span><%= tripWhen(r.trip_date, r.depart_time) %></span>
+                            <span class="recent-type">
+                                <%- include('partials/icon', { name: isPassenger ? 'user' : 'package', size: 13 }) %>
+                                <%= typeLabel %>
+                            </span>
+                        </div>
+                        <% if (extra) { %>
+                            <div class="recent-extra" title="<%= extra %>"><%= extra %></div>
+                        <% } %>
+                    </td>
+                    <td class="col-pay">
+                        <div class="recent-amount"><%= hasTotal ? money(r.amount_total_mxn) : '—' %></div>
+                        <div class="recent-sub recent-method">
+                            <%- include('partials/icon', { name: pay.icon, size: 13 }) %>
+                            <%= pay.label %>
+                        </div>
+                        <% if (transferRef) { %>
+                            <div class="recent-extra mono" title="<%= transferRef %>"><%= transferRef %></div>
+                        <% } %>
+                    </td>
+                    <td class="col-status">
+                        <span class="badge-soft <%= meta.badge %> recent-badge">
+                            <%- include('partials/icon', { name: meta.icon, size: 14 }) %>
+                            <%= meta.label %>
+                        </span>
+                    </td>
+                    <td class="col-actions">
+                        <div class="recent-row-cta">
                             <% if (ticketHref) { %>
-                                <a class="recent-ticket mono" href="<%= ticketHref %>"><%= r.ticket_code %></a>
-                            <% } else { %>
-                                <span class="subtle">—</span>
+                                <a class="recent-btn recent-btn--ticket" href="<%= ticketHref %>" aria-label="Ver ticket <%= r.ticket_code %>">
+                                    <%- include('partials/icon', { name: 'ticket', size: 15 }) %>
+                                    <span class="mono"><%= r.ticket_code %></span>
+                                </a>
                             <% } %>
-                        </td>
-                        <td class="col-actions" data-label="Acciones">
-                            <div class="recent-row-cta">
-                                <a class="btn btn-ghost recent-cta-btn" href="/admin/trip/<%= r.trip_id %>">Salida</a>
-                                <% if (ticketHref) { %>
-                                    <a class="btn btn-wine recent-cta-btn" href="<%= ticketHref %>">Ticket</a>
-                                <% } %>
-                            </div>
-                        </td>
-                    </tr>
-                    <% }) %>
-                    </tbody>
-                </table>
-            </div>
+                            <a class="recent-btn" href="/admin/trip/<%= r.trip_id %>" aria-label="Ver salida de <%= name || r.folio %>">
+                                Ver salida
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                <% }) %>
+                </tbody>
+                <% }) %>
+            </table>
+        </div>
 
+        <% if (_pages > 1) { %>
         <nav class="recent-pager" aria-label="Paginación">
-            <div class="recent-pager-meta subtle">
-                <%= from || 0 %>–<%= to || 0 %> de <%= totalN %>
-            </div>
+            <div class="recent-pager-meta subtle">Página <%= _page %> de <%= _pages %></div>
             <div class="recent-pager-pages">
                 <a class="recent-page <%= _page <= 1 ? 'is-disabled' : '' %>"
-                   href="<%= buildUrl(Math.max(1, _page - 1)) %>"
+                   href="<%= buildUrl({ page: Math.max(1, _page - 1) }) %>"
                    aria-label="Página anterior"
-                   <%= _page <= 1 ? 'aria-disabled="true" tabindex="-1"' : '' %>>
+                   <%- _page <= 1 ? 'aria-disabled="true" tabindex="-1"' : '' %>>
                     <%- include('partials/icon', { name: 'arrow-left', size: 16 }) %>
                 </a>
                 <% windowPages.forEach(p => { %>
@@ -332,19 +316,19 @@
                         <span class="recent-page-dots">…</span>
                     <% } else { %>
                         <a class="recent-page <%= Number(p) === _page ? 'is-on' : '' %>"
-                           href="<%= buildUrl(p) %>"
-                           <%= Number(p) === _page ? 'aria-current="page"' : '' %>><%= p %></a>
+                           href="<%= buildUrl({ page: p }) %>"
+                           <%- Number(p) === _page ? 'aria-current="page"' : '' %>><%= p %></a>
                     <% } %>
                 <% }) %>
                 <a class="recent-page <%= _page >= _pages ? 'is-disabled' : '' %>"
-                   href="<%= buildUrl(Math.min(_pages, _page + 1)) %>"
+                   href="<%= buildUrl({ page: Math.min(_pages, _page + 1) }) %>"
                    aria-label="Página siguiente"
-                   <%= _page >= _pages ? 'aria-disabled="true" tabindex="-1"' : '' %>>
+                   <%- _page >= _pages ? 'aria-disabled="true" tabindex="-1"' : '' %>>
                     <%- include('partials/icon', { name: 'arrow-right', size: 16 }) %>
                 </a>
             </div>
         </nav>
-        </div>
+        <% } %>
     <% } %>
 
         </div>
@@ -356,11 +340,11 @@
 <script src="/js/theme.js"></script>
 <script>
     (function () {
-        const ps = document.getElementById('pageSizeSelect');
         const form = document.getElementById('filterForm');
-        if (ps && form) {
-            ps.addEventListener('change', () => form.requestSubmit());
-        }
+        if (!form) return;
+        form.querySelectorAll('[data-autosubmit]').forEach((el) => {
+            el.addEventListener('change', () => form.requestSubmit());
+        });
     })();
 </script>
 </body>

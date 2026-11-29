@@ -117,7 +117,12 @@
 
     <div class="agenda-toolbar">
         <div class="agenda-date-block">
-            <p class="agenda-date-label" id="agendaDateLabel"><%= datePretty %></p>
+            <p class="agenda-date-label">
+                <button type="button" class="agenda-date-trigger" data-open-calendar title="Elegir fecha">
+                    <span id="agendaDateLabel"><%= datePretty %></span>
+                    <%- include('partials/icon', { name: 'calendar-days', size: 18 }) %>
+                </button>
+            </p>
             <p class="agenda-date-meta">
                 <% if (isToday) { %><span class="agenda-today-dot">Hoy</span><% } %>
                 <%= shownTrips.length %> salida<%= shownTrips.length === 1 ? '' : 's' %><% if (onlyWithTrip) { %> con viaje<% } %>
@@ -157,47 +162,53 @@
         </form>
     </div>
 
+    <% if ((typeof weekDays !== 'undefined') && weekDays.length) { %>
+    <nav class="agenda-week" aria-label="Días de la semana">
+        <% weekDays.forEach((day) => {
+            const dayObj = new Date(day.date + 'T12:00:00Z');
+            const weekday = new Intl.DateTimeFormat('es-MX', { weekday: 'short', timeZone: 'UTC' }).format(dayObj).replace('.', '');
+            const isSelected = day.date === String(date);
+            const load = [];
+            if (day.passengers) load.push(day.passengers + ' pas.');
+            if (day.packages) load.push(day.packages + ' paq.');
+        %>
+            <a class="agenda-week-day <%= isSelected ? 'is-on' : '' %> <%= day.date === todayISO ? 'is-today' : '' %> <%= load.length ? 'has-load' : '' %>"
+               href="/admin/agenda?date=<%= encodeURIComponent(day.date) %><%= owtQ %>"
+               aria-label="<%= formatAgendaDate(day.date) %><%= day.date === todayISO ? ', hoy' : '' %>: <%= day.passengers %> pasajeros, <%= day.packages %> paquetes"
+               <%- isSelected ? 'aria-current="date"' : '' %>>
+                <span class="agenda-week-name"><%= weekday.charAt(0).toUpperCase() + weekday.slice(1) %> <strong><%= dayObj.getUTCDate() %></strong></span>
+                <span class="agenda-week-load"><%= load.length ? load.join(', ') : 'Sin viajes' %></span>
+            </a>
+        <% }) %>
+    </nav>
+    <% } %>
+
+    <% const cancelledPax = Number(cancelledPassengers || 0), cancelledPacks = Number(cancelledPackages || 0); %>
     <div class="agenda-kpis" role="group" aria-label="Resumen del día">
         <div class="agenda-kpi">
             <span class="agenda-kpi-value"><%= Number(totalPassengers || 0) %></span>
             <span class="agenda-kpi-label">Pasajeros</span>
+            <% if (cancelledPax) { %><span class="agenda-kpi-extra"><%= cancelledPax %> cancelado<%= cancelledPax === 1 ? '' : 's' %></span><% } %>
         </div>
         <div class="agenda-kpi">
             <span class="agenda-kpi-value"><%= Number(totalPackages || 0) %></span>
-            <span class="agenda-kpi-label">Paquetería</span>
+            <span class="agenda-kpi-label">Paquetes</span>
+            <% if (cancelledPacks) { %><span class="agenda-kpi-extra"><%= cancelledPacks %> cancelado<%= cancelledPacks === 1 ? '' : 's' %></span><% } %>
         </div>
-        <div class="agenda-kpi is-quiet">
-            <span class="agenda-kpi-value"><%= Number(cancelledPassengers || 0) %></span>
-            <span class="agenda-kpi-label">Pasajeros cancelados</span>
+        <div class="agenda-kpi is-total">
+            <span class="agenda-kpi-value"><%= mxn(revenueDay) %></span>
+            <span class="agenda-kpi-label">Ingresos del día</span>
         </div>
-        <div class="agenda-kpi is-quiet">
-            <span class="agenda-kpi-value"><%= Number(cancelledPackages || 0) %></span>
-            <span class="agenda-kpi-label">Paquetes cancelados</span>
+        <div class="agenda-kpi">
+            <span class="agenda-kpi-value"><%= mxn(paidDay) %></span>
+            <span class="agenda-kpi-label"><span class="agenda-kpi-dot is-paid" aria-hidden="true"></span>Cobrado</span>
+        </div>
+        <div class="agenda-kpi">
+            <span class="agenda-kpi-value"><%= mxn(pendingDay) %></span>
+            <span class="agenda-kpi-label"><span class="agenda-kpi-dot is-pending" aria-hidden="true"></span>Por cobrar</span>
         </div>
     </div>
-
-    <div class="agenda-revenue" role="group" aria-label="Ingresos del día">
-        <div class="agenda-revenue-main">
-            <span class="agenda-revenue-ico" aria-hidden="true"><%- include('partials/icon', { name: 'banknote', size: 20 }) %></span>
-            <div>
-                <span class="agenda-revenue-label">Ingresos del día</span>
-                <span class="agenda-revenue-value"><%= mxn(revenueDay) %></span>
-            </div>
-        </div>
-        <div class="agenda-revenue-split">
-            <div class="agenda-revenue-item is-paid">
-                <span class="agenda-revenue-dot" aria-hidden="true"></span>
-                <span class="agenda-revenue-item-label">Cobrado</span>
-                <span class="agenda-revenue-item-value"><%= mxn(paidDay) %></span>
-            </div>
-            <div class="agenda-revenue-item is-pending">
-                <span class="agenda-revenue-dot" aria-hidden="true"></span>
-                <span class="agenda-revenue-item-label">Por cobrar</span>
-                <span class="agenda-revenue-item-value"><%= mxn(pendingDay) %></span>
-            </div>
-        </div>
-        <p class="agenda-revenue-note">Excluye reservas canceladas. «Por cobrar» incluye pagos pendientes y cobro en taquilla.</p>
-    </div>
+    <p class="agenda-note">Los ingresos no incluyen reservas canceladas. «Por cobrar» suma pagos pendientes y cobro en taquilla.</p>
 
     <% if (!shownTrips.length) { %>
         <div class="agenda-empty">
@@ -258,7 +269,8 @@
                         const pct = cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 0;
                         const useDots = cap > 0 && cap <= SEAT_DOTS_MAX;
                         let statusText = 'Sin pasajeros';
-                        if (cap === 0) statusText = 'Sin cupo';
+                        if (isPast) statusText = used > 0 ? 'Salió con ' + used : 'Salió sin pasajeros';
+                        else if (cap === 0) statusText = 'Sin cupo';
                         else if (used >= cap) statusText = used > cap ? 'Sobrecupo +' + (used - cap) : 'Llena';
                         else if (used > 0) statusText = remaining + (remaining === 1 ? ' libre' : ' libres');
                     %>
@@ -292,18 +304,17 @@
                                 <span class="agenda-trip-cap mono"><%= used %><span class="agenda-trip-cap-sep">/</span><%= cap %></span>
                             </div>
                             <span class="agenda-trip-status"><%= statusText %></span>
+                        </div>
+                        <div class="agenda-trip-money">
                             <% if (tripMxn > 0) { %>
-                                <div class="agenda-trip-money">
-                                    <span class="agenda-trip-money-total mono"><%= mxn(tripMxn) %></span>
-                                    <% if (pendingMxn <= 0) { %>
-                                        <span class="agenda-money-tag is-paid">Cobrado</span>
-                                    <% } else if (paidMxn <= 0) { %>
-                                        <span class="agenda-money-tag is-pending">Por cobrar</span>
-                                    <% } else { %>
-                                        <span class="agenda-money-tag is-paid"><%= mxn(paidMxn) %> cobrado</span>
-                                        <span class="agenda-money-tag is-pending"><%= mxn(pendingMxn) %> pendiente</span>
-                                    <% } %>
-                                </div>
+                                <span class="agenda-trip-money-total"><%= mxn(tripMxn) %></span>
+                                <% if (pendingMxn <= 0) { %>
+                                    <span class="agenda-money-note is-paid">Cobrado</span>
+                                <% } else if (paidMxn <= 0) { %>
+                                    <span class="agenda-money-note is-pending">Por cobrar</span>
+                                <% } else { %>
+                                    <span class="agenda-money-note is-pending">Faltan <%= mxn(pendingMxn) %></span>
+                                <% } %>
                             <% } %>
                         </div>
                         <div class="agenda-trip-aside">
@@ -339,6 +350,28 @@
     (function () {
         const form = document.getElementById('agendaForm');
         const dateInput = document.getElementById('agendaDate');
+
+        // En celular la semana se desliza: deja a la vista el día elegido.
+        const week = document.querySelector('.agenda-week');
+        const day = week?.querySelector('.is-on');
+        if (week && day) {
+            week.scrollLeft += day.getBoundingClientRect().left - week.getBoundingClientRect().left
+                - (week.clientWidth - day.offsetWidth) / 2;
+        }
+
+        // El input es transparente: sin esto, en escritorio el clic no siempre abre el calendario.
+        const openCalendar = () => {
+            try {
+                dateInput.showPicker();
+            } catch (e) {
+                // Navegadores sin showPicker: al menos queda el foco en el campo de fecha.
+                dateInput.focus();
+            }
+        };
+        if (dateInput) {
+            dateInput.addEventListener('click', openCalendar);
+            document.querySelector('[data-open-calendar]')?.addEventListener('click', openCalendar);
+        }
         dateInput?.addEventListener('change', () => {
             form?.requestSubmit();
         });

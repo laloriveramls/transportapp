@@ -159,6 +159,77 @@
         }
     }
 
+    // Camioneta descompuesta (404): no viaja; se queda varada e intenta arrancar si la tocan
+    if (scene.classList.contains("is-broken")) {
+        breakDown();
+        return;
+    }
+
+    function breakDown() {
+        const message = car.querySelector("[data-broken-message]");
+        const hint = car.querySelector("[data-broken-hint]");
+        // Lo que dice después de cada intento fallido: [título, segunda línea]
+        const replies = [
+            ["Nada, no prende", "Tócame otra vez"],
+            ["Casi, casi…", "Una vez más"],
+            ["Hoy no quiere", "Sigue el letrero"],
+            ["Ya viene la grúa", "Toma una salida"],
+        ];
+        const say = (title, detail) => {
+            message.textContent = title;
+            if (hint) hint.textContent = detail;
+        };
+        let attempt = 0;
+        let cranking = false;
+
+        const strand = () => {
+            measure();
+            const wide = width > 820;
+            dir = -1; // mirando a la izquierda: el cofre y el humo quedan al frente
+            v = 0;
+            tilt = 0;
+            // En escritorio deja sitio para el globo a la izquierda; en celular, a la derecha
+            x = wide ? Math.max(210, width * 0.2) : Math.max(6, width * 0.03); // 210 = ancho del globo y su separación
+            car.style.setProperty("--trail", trail.toFixed(0) + "px");
+            const room = width - x - carW - trail - (wide ? 14 : 46); // en celular el globo va después del triángulo
+            car.style.setProperty("--bubble-room", Math.max(78, Math.min(150, room)).toFixed(0) + "px");
+            paint();
+        };
+
+        const label = () => {
+            syncToggle();
+            if (toggle) {
+                toggle.setAttribute("aria-label", paused ? "Reanudar animación" : "Pausar animación");
+                toggle.title = paused ? "Reanudar animación" : "Pausar animación";
+            }
+        };
+
+        if (toggle) toggle.addEventListener("click", () => {
+            paused = !paused;
+            writeStored(paused ? "paused" : "playing");
+            label();
+        });
+
+        car.addEventListener("pointerdown", () => {
+            if (cranking || !message) return;
+            cranking = true;
+            car.classList.add("is-cranking");
+            say("Ruum… ruum…", "Arrancando");
+            window.setTimeout(() => {
+                cranking = false;
+                car.classList.remove("is-cranking");
+                say(...replies[attempt % replies.length]);
+                attempt += 1;
+            }, 1200);
+        });
+
+        window.addEventListener("resize", strand);
+        label();
+        strand();
+        // El trineo y la imagen pueden terminar de medir después: acomodo otra vez
+        window.addEventListener("load", strand);
+    }
+
     if (toggle) toggle.addEventListener("click", () => setPaused(!paused));
 
     scene.addEventListener("pointermove", (e) => {

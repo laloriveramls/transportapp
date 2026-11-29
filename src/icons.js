@@ -132,6 +132,7 @@ const CLIENT_ICONS = [
     "plus",
     "printer",
     "receipt",
+    "repeat",
     "refresh-cw",
     "sun",
     "sunrise",

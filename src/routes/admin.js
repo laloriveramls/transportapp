@@ -245,9 +245,21 @@ router.get("/agenda", requireAdmin, requireDb, async (req, res) => {
     const agendaPrevDate = shiftISODate(date, -1);
     const agendaNextDate = shiftISODate(date, 1);
 
+    // Semana (lunes a domingo) que contiene la fecha elegida.
+    const dateObj = new Date(`${date}T00:00:00Z`);
+    const weekDates = Number.isNaN(dateObj.getTime())
+        ? []
+        : Array.from({length: 7}, (_, i) => shiftISODate(date, i - ((dateObj.getUTCDay() + 6) % 7)));
+
     if (isPreviewMode()) {
+        const sample = previewAgenda(date);
         return res.render("admin_agenda", {
-            ...previewAgenda(date),
+            ...sample,
+            weekDays: weekDates.map((d) => ({
+                date: d,
+                passengers: sample.totalPassengers,
+                packages: sample.totalPackages,
+            })),
             directionLabel,
             onlyWithTrip,
             agendaPrevDate,
@@ -375,8 +387,46 @@ router.get("/agenda", requireAdmin, requireDb, async (req, res) => {
     const cancelledPassengers = Number(cancelAgg?.cancelled_passengers || 0);
     const cancelledPackages = Number(cancelAgg?.cancelled_packages || 0);
 
+    // Mismas reglas que el tablero del día: sin canceladas y con el tope de cupo en salidas regulares.
+    let weekRows = [];
+    if (weekDates.length) {
+        [weekRows] = await pool.query(
+            `
+                SELECT x.trip_date,
+                       SUM(IF(x.special_event_id > 0, x.used_seats, LEAST(x.used_seats, ?))) AS passengers,
+                       SUM(x.packages)                                                       AS packages
+                FROM (SELECT t.id,
+                             t.trip_date,
+                             dt.special_event_id,
+                             SUM(CASE
+                                     WHEN r.type = 'PASSENGER' THEN COALESCE(rp.passenger_count, NULLIF(r.seats, 0), 1)
+                                     ELSE 0 END) AS used_seats,
+                             SUM(CASE
+                                     WHEN r.type = 'PACKAGE' THEN COALESCE(NULLIF(r.seats, 0), 1)
+                                     ELSE 0 END) AS packages
+                      FROM transporte_trips t
+                               JOIN transporte_departure_templates dt ON dt.id = t.template_id
+                               JOIN transporte_reservations r ON r.trip_id = t.id AND r.status <> 'CANCELLED'
+                               LEFT JOIN (SELECT reservation_id, COUNT(*) AS passenger_count
+                                          FROM transporte_reservation_passengers
+                                          GROUP BY reservation_id) rp ON rp.reservation_id = r.id
+                      WHERE t.trip_date BETWEEN ? AND ?
+                      GROUP BY t.id, t.trip_date, dt.special_event_id) x
+                GROUP BY x.trip_date
+            `,
+            [MAX_CAP, weekDates[0], weekDates[6]]
+        );
+    }
+    const weekByDate = new Map(weekRows.map((row) => [String(row.trip_date).slice(0, 10), row]));
+    const weekDays = weekDates.map((d) => ({
+        date: d,
+        passengers: Number(weekByDate.get(d)?.passengers || 0),
+        packages: Number(weekByDate.get(d)?.packages || 0),
+    }));
+
     res.render("admin_agenda", {
         date,
+        weekDays,
         trips,
         directionLabel,
         totalPassengers,
@@ -497,13 +547,19 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
     const pageSize = Math.max(10, Math.min(200, Number(req.query.pageSize || 25)));
     const pageReq = Math.max(1, Number(req.query.page || 1));
 
+    // I only allow known filter values to keep queries safe and predictable.
+    const pmRaw = String(req.query.pm || "").trim().toUpperCase();
+    const pm = ["TAQUILLA", "TRANSFERENCIA", "ONLINE"].includes(pmRaw) ? pmRaw : null;
+    const stRaw = String(req.query.st || "").trim().toUpperCase();
+    const st = ["PAID", "PAY_AT_BOARDING", "PENDING_PAYMENT", "CANCELLED"].includes(stRaw) ? stRaw : null;
+
     if (isPreviewMode()) {
-        const pmRaw = String(req.query.pm || "").trim().toUpperCase();
-        const pm = (pmRaw === "TAQUILLA" || pmRaw === "TRANSFERENCIA" || pmRaw === "ONLINE") ? pmRaw : null;
-        const preview = previewRecent({q: qRaw, pm: pm || "", page: pageReq, pageSize});
+        const preview = previewRecent({q: qRaw, pm: pm || "", st: st || "", page: pageReq, pageSize});
         return res.render("admin_recent", {
             q: qRaw,
             pm: pm || "",
+            st: st || "",
+            allCount: preview.allCount,
             recentRows: preview.recentRows,
             directionLabel,
             page: preview.page,
@@ -540,6 +596,9 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
         or.push(`r.phone LIKE ?`);
         params.push(like);
 
+        or.push(`r.customer_name LIKE ?`);
+        params.push(like);
+
         const digits = q.replace(/\D/g, "");
         if (digits.length >= 3) {
             or.push(`${phoneDigitsExpr} LIKE ?`);
@@ -554,16 +613,47 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
         where.push(`(${or.join(" OR ")})`);
     }
 
-    const pmRaw = String(req.query.pm || "").trim().toUpperCase();
-    // I only allow known payment method filters to keep queries safe and predictable.
-    const pm = (pmRaw === "TAQUILLA" || pmRaw === "TRANSFERENCIA" || pmRaw === "ONLINE") ? pmRaw : null;
-
     if (pm) {
         where.push(`UPPER(COALESCE(r.payment_method,'')) = ?`);
         params.push(pm);
     }
 
+    // Los conteos por estado ignoran el filtro de estado para que cada pestaña muestre su total.
+    const countsWhereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const countsParams = [...params];
+
+    if (st) {
+        where.push(`r.status = ?`);
+        params.push(st);
+    }
+
     const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+
+    const [statusRows] = await pool.query(
+        `
+            SELECT r.status, COUNT(*) AS n
+            FROM transporte_reservations r
+                     JOIN transporte_trips t ON t.id = r.trip_id
+                     JOIN transporte_departure_templates dt ON dt.id = t.template_id
+                ${countsWhereSql}
+            GROUP BY r.status
+        `,
+        countsParams
+    );
+    const statusCounts = {
+        PAID: 0,
+        PENDING_PAYMENT: 0,
+        PAY_AT_BOARDING: 0,
+        CANCELLED: 0,
+    };
+    let allCount = 0;
+    for (const row of statusRows || []) {
+        const key = String(row.status || "");
+        allCount += Number(row.n || 0);
+        if (Object.prototype.hasOwnProperty.call(statusCounts, key)) {
+            statusCounts[key] = Number(row.n || 0);
+        }
+    }
 
     const [[countRow]] = await pool.query(
         `
@@ -581,30 +671,6 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
     const page = Math.min(pageReq, totalPages);
     const offset = (page - 1) * pageSize;
 
-    const [statusRows] = await pool.query(
-        `
-            SELECT r.status, COUNT(*) AS n
-            FROM transporte_reservations r
-                     JOIN transporte_trips t ON t.id = r.trip_id
-                     JOIN transporte_departure_templates dt ON dt.id = t.template_id
-                ${whereSql}
-            GROUP BY r.status
-        `,
-        params
-    );
-    const statusCounts = {
-        PAID: 0,
-        PENDING_PAYMENT: 0,
-        PAY_AT_BOARDING: 0,
-        CANCELLED: 0,
-    };
-    for (const row of statusRows || []) {
-        const key = String(row.status || "");
-        if (Object.prototype.hasOwnProperty.call(statusCounts, key)) {
-            statusCounts[key] = Number(row.n || 0);
-        }
-    }
-
     const [recentRows] = await pool.query(
         `
             SELECT r.id,
@@ -618,6 +684,7 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
                    r.package_details,
                    r.amount_total_mxn,
                    r.created_at,
+                   UNIX_TIMESTAMP(r.created_at) AS created_unix,
 
                    t.id           AS trip_id,
                    t.trip_date,
@@ -659,7 +726,9 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
 
     return res.render("admin_recent", {
         q: qRaw,
-        pm: pm || "",          // ✅ add this
+        pm: pm || "",
+        st: st || "",
+        allCount,
         recentRows,
         directionLabel,
         page,
@@ -1612,8 +1681,8 @@ function resolveLocationOrNull(code) {
 }
 
 function genTicketCode() {
-    // I generate a short, URL-safe-ish code for tickets (uppercase for readability).
-    return crypto.randomBytes(6).toString("base64url").toUpperCase();
+    // Solo letras y números: la persona lo teclea en Mis boletos (mismo formato que el boleto pagado en línea).
+    return crypto.randomBytes(5).toString("hex").toUpperCase(); // 10 chars
 }
 
 /* =========================================================

@@ -10,7 +10,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="/css/home.css" rel="stylesheet">
     <link href="/css/ticket.css" rel="stylesheet">
 
     <style>
@@ -40,6 +39,8 @@
             #themeToggle,
             .theme-btn,
             .ticket-toolbar,
+            .tk-head,
+            .tk-side,
             .pass-actions,
             .pass-copy,
             .copy-toast,
@@ -172,7 +173,7 @@
     </style>
 </head>
 
-<body class="page-ticket home-page home-index page-scroll">
+<body class="page-ticket">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar', { backHome: true, myTicketsLink: true }) %>
 
@@ -289,57 +290,15 @@ const rebookHref = (() => {
 const waHref = `https://wa.me/528344756376?text=${encodeURIComponent(waLines)}`;
 %>
 
-<section class="home-hero tk-hero" aria-label="Tu boleto">
-    <div class="home-hero-media" aria-hidden="true"></div>
-    <div class="home-hero-veil" aria-hidden="true"></div>
+<main class="container tk-main">
+<header class="tk-head">
+    <a class="tk-back" href="<%= backHref %>"><%- include('partials/icon', { name: 'arrow-left', size: 16 }) %> Volver</a>
+    <h1 class="tk-title">Tu boleto</h1>
+</header>
 
-    <div class="container home-hero-inner">
-        <div class="home-hero-copy home-reveal">
-            <div class="home-brand">
-                <div class="logo-wrap">
-                    <img class="home-brand-logo" src="/assets/logo-hero.png" alt="Servicio de Transporte Victoria Llera" width="308" height="348" decoding="async" fetchpriority="high">
-                </div>
-                <div class="home-brand-body">
-                    <h1 class="home-brand-name">Tu boleto</h1>
-                    <p class="home-brand-tag"><%= routeLabelView %>, <%= tripDateLabelView %>, <%= timeParts.main %> <%= timeParts.suffix %></p>
-                    <div class="hero-actions">
-                        <a class="btn btn-wine home-cta-primary" href="<%= rebookHref %>">
-                            <span class="btn-ico"><%- include('partials/icon', { name: 'repeat', size: 20 }) %></span>
-                            Reservar de nuevo
-                        </a>
-                        <a class="btn home-cta-ghost" href="<%= backHref %>">
-                            <span class="btn-ico"><%- include('partials/icon', { name: 'arrow-left', size: 20 }) %></span>
-                            Volver
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <aside class="home-next home-reveal home-reveal-delay" aria-label="Opciones del boleto">
-            <p class="home-next-title"><span class="home-next-pulse" aria-hidden="true"></span>Llévalo contigo</p>
-            <a class="home-next-row tk-opt" href="<%= pdfHref %>">
-                <span class="tk-opt-ico" aria-hidden="true"><%- include('partials/icon', { name: 'file-text', size: 20 }) %></span>
-                <span class="tk-opt-copy"><strong>Abrir en PDF</strong><small>Para guardarlo o enviarlo.</small></span>
-                <span class="tk-opt-go" aria-hidden="true"><%- include('partials/icon', { name: 'arrow-right', size: 18 }) %></span>
-            </a>
-            <a class="home-next-row tk-opt" href="<%= printHref %>" target="_blank" rel="noopener">
-                <span class="tk-opt-ico" aria-hidden="true"><%- include('partials/icon', { name: 'printer', size: 20 }) %></span>
-                <span class="tk-opt-copy"><strong>Imprimir</strong><small>Formato de ticket de taquilla.</small></span>
-                <span class="tk-opt-go" aria-hidden="true"><%- include('partials/icon', { name: 'arrow-right', size: 18 }) %></span>
-            </a>
-            <a class="home-next-row tk-opt" href="<%= waHref %>" target="_blank" rel="noopener">
-                <span class="tk-opt-ico" aria-hidden="true"><%- include('partials/icon', { name: 'message-circle', size: 20 }) %></span>
-                <span class="tk-opt-copy"><strong>Compartir por WhatsApp</strong><small>Manda el enlace de tu boleto.</small></span>
-                <span class="tk-opt-go" aria-hidden="true"><%- include('partials/icon', { name: 'arrow-right', size: 18 }) %></span>
-            </a>
-        </aside>
-    </div>
-</section>
-
-<main class="home-main">
-<div class="container ticket-stage">
-    <article class="ticket-pass" aria-label="Ticket <%= ticketFolio %>">
+<div class="tk-layout">
+<div class="ticket-stage">
+    <article class="ticket-pass<%= isValidTicket ? '' : ' is-void' %>" aria-label="Ticket <%= ticketFolio %>">
         <div class="pass-brand">
             <div class="pass-brand-left">
                 <img class="pass-brand-mark" src="/assets/logo-hero.png" alt="" width="48" height="54" decoding="async">
@@ -371,6 +330,8 @@ const waHref = `https://wa.me/528344756376?text=${encodeURIComponent(waLines)}`;
             </div>
         <% } %>
 
+        <div class="pass-layout">
+        <div class="pass-info">
         <div class="pass-body">
             <section class="pass-journey" aria-label="Ruta <%= routeLabelView %>">
                 <div class="pass-stop">
@@ -475,6 +436,9 @@ const waHref = `https://wa.me/528344756376?text=${encodeURIComponent(waLines)}`;
                 <% } %>
             </ul>
 
+        </div>
+        </div>
+
             <aside class="pass-qr<%= isValidTicket ? '' : ' pass-qr--void' %>">
                 <div class="pass-qr-frame">
                     <img src="<%= qrDataUrl %>" width="220" height="220" alt="Código QR para validar el ticket <%= ticketFolio %>">
@@ -500,6 +464,29 @@ const waHref = `https://wa.me/528344756376?text=${encodeURIComponent(waLines)}`;
             </div>
         </div>
     </article>
+</div>
+
+<aside class="tk-side" aria-label="Opciones del boleto">
+    <div class="tk-card">
+        <h2 class="tk-card-title">Llévalo contigo</h2>
+        <a class="tk-action<%= isValidTicket ? ' is-primary' : '' %>" href="<%= pdfHref %>">
+            <%- include('partials/icon', { name: 'file-text', size: 18 }) %> Abrir en PDF
+        </a>
+        <a class="tk-action" href="<%= waHref %>" target="_blank" rel="noopener">
+            <%- include('partials/icon', { name: 'message-circle', size: 18 }) %> Enviar por WhatsApp
+        </a>
+        <a class="tk-action" href="<%= printHref %>" target="_blank" rel="noopener">
+            <%- include('partials/icon', { name: 'printer', size: 18 }) %> Imprimir
+        </a>
+        <a class="tk-action<%= isValidTicket ? '' : ' is-primary' %>" href="<%= rebookHref %>">
+            <%- include('partials/icon', { name: 'repeat', size: 18 }) %> Reservar de nuevo
+        </a>
+    </div>
+    <p class="tk-tip">
+        <%- include('partials/icon', { name: 'smartphone', size: 16 }) %>
+        <span>Este boleto queda guardado en <a href="/mis-boletos#guardados">Mis boletos</a> de este dispositivo.</span>
+    </p>
+</aside>
 </div>
 </main>
 

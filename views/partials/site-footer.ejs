@@ -4,7 +4,7 @@
 
 <footer class="home-footer home-footer-rich" id="contacto">
     <div class="container hf-bottom">
-        <span>© <%= new Date().getFullYear() %> Servicio de Transporte</span>
+        <span>© <%= new Date().getFullYear() %> Servicio de Transporte<%= (typeof navidadSitio !== 'undefined' && navidadSitio) ? ' les desea una feliz Navidad' : '' %><%= (typeof anioNuevo !== 'undefined' && anioNuevo) ? ` ${anioNuevoPie}` : '' %></span>
         <span>Ciudad Victoria y Llera de Canales, Tamaulipas</span>
     </div>
 </footer>

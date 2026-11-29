@@ -10,11 +10,14 @@ const router = express.Router();
 /* =========================
    Mis boletos (sin cuenta)
    - Consulta de un boleto: código del boleto (aleatorio, 10 caracteres) + teléfono de la reserva.
-   - Lista guardada en el dispositivo: el navegador manda los códigos que ya tiene; tener el código es el permiso.
+   - Lista guardada en el dispositivo: el navegador manda los códigos de boleto y los enlaces privados de sus
+     reservas (public_token, para las que aún no tienen boleto); tener el código o el enlace es el permiso.
    El folio (RES-fecha-consecutivo) NO sirve para consultar porque es predecible.
    ========================= */
 
-const CODE_RE = /^[0-9A-Z]{6,16}$/; // los códigos existentes tienen 8, 10 o 12 caracteres
+// Los códigos existentes tienen 8, 10 o 12 caracteres; algunos emitidos desde el panel incluyen "-" o "_"
+const CODE_RE = /^[0-9A-Z_-]{6,16}$/;
+const TOKEN_RE = /^[0-9A-Za-z_-]{16,64}$/; // public_token de la reserva (distingue mayúsculas)
 const MAX_SAVED = 12;
 
 /* ---------- Límite de intentos (en memoria, por IP) ---------- */
@@ -50,9 +53,9 @@ const SAVED_LIMIT = {limit: 40, windowMs: 15 * 60 * 1000}; // consultas de la li
 function normalizeCode(raw) {
     let text = String(raw || "");
     // Si pegaron el enlace del boleto, tomo lo que va después de /ticket/
-    const fromUrl = text.match(/\/ticket\/([0-9A-Za-z]+)/);
+    const fromUrl = text.match(/\/ticket\/([0-9A-Za-z_-]+)/);
     if (fromUrl) text = fromUrl[1];
-    return text.toUpperCase().replace(/[^0-9A-Z]/g, "");
+    return text.toUpperCase().replace(/[^0-9A-Z_-]/g, "");
 }
 
 function lastTenDigits(raw) {
@@ -107,6 +110,21 @@ async function loadByCodes(codes) {
     return rows;
 }
 
+async function loadByTokens(tokens) {
+    if (!tokens.length) return [];
+    const [rows] = await pool.query(
+        `SELECT r.public_token, tk.code, r.status, r.type, r.seats, r.vic_location, r.from_stop, r.to_stop,
+                t.trip_date, dt.direction, dt.depart_time
+         FROM transporte_reservations r
+                  JOIN transporte_trips t ON t.id = r.trip_id
+                  JOIN transporte_departure_templates dt ON dt.id = t.template_id
+                  LEFT JOIN transporte_tickets tk ON tk.reservation_id = r.id
+         WHERE r.public_token IN (?)`,
+        [tokens]
+    );
+    return rows;
+}
+
 function summarize(row) {
     const date = String(row.trip_date instanceof Date
         ? row.trip_date.toLocaleDateString("en-CA", {timeZone: "America/Monterrey"})
@@ -125,7 +143,11 @@ function summarize(row) {
         status: status.label,
         statusClass: status.cls,
         upcoming: date >= todayMty(),
-        url: `/ticket/${encodeURIComponent(row.code)}?return=${encodeURIComponent("/mis-boletos")}`,
+        // Sin boleto todavía: se abre la reserva (resumen y pago)
+        hasTicket: !!row.code,
+        url: row.code
+            ? `/ticket/${encodeURIComponent(row.code)}?return=${encodeURIComponent("/mis-boletos")}`
+            : `/pay/t/${encodeURIComponent(row.public_token)}`,
         rebook: rebookUrl(row),
     };
 }
@@ -199,13 +221,28 @@ router.post("/mis-boletos/guardados", requireDb, async (req, res) => {
     }
     const raw = Array.isArray(req.body?.codes) ? req.body.codes : [];
     const codes = [...new Set(raw.map(normalizeCode).filter((c) => CODE_RE.test(c)))].slice(0, MAX_SAVED);
+    const rawTokens = Array.isArray(req.body?.reservations) ? req.body.reservations : [];
+    const tokens = [...new Set(rawTokens.map(String).filter((t) => TOKEN_RE.test(t)))].slice(0, MAX_SAVED);
     try {
         const rows = await loadByCodes(codes);
+        const reservationRows = await loadByTokens(tokens);
         const found = new Map(rows.map((row) => [String(row.code).toUpperCase(), summarize(row)]));
         const items = codes.filter((c) => found.has(c)).map((c) => found.get(c));
+        // Una reserva cuyo boleto ya está en la lista no se repite
+        const listed = new Set(items.map((item) => String(item.code).toUpperCase()));
+        for (const row of reservationRows) {
+            if (row.code && listed.has(String(row.code).toUpperCase())) continue;
+            items.push(summarize(row));
+        }
         items.sort((a, b) => (a.date + a.time < b.date + b.time ? 1 : -1));
         res.set("Cache-Control", "no-store");
-        return res.json({ok: true, items, missing: codes.filter((c) => !found.has(c))});
+        const foundTokens = new Set(reservationRows.map((row) => row.public_token));
+        return res.json({
+            ok: true,
+            items,
+            missing: codes.filter((c) => !found.has(c)),
+            missingReservations: tokens.filter((t) => !foundTokens.has(t)),
+        });
     } catch (e) {
         console.error("Mis boletos, guardados:", e.message || e);
         return res.status(500).json({ok: false, message: "No pudimos cargar tus boletos."});

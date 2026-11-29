@@ -7,13 +7,17 @@
     canonicalUrl: 'https://serviciodetransportevic.com/pay',
     noindex: true
     }) %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="/css/pay.css" rel="stylesheet">
 </head>
 
 <body class="page-pay">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar') %>
 
-<main class="container py-3">
+<main class="container pay-main">
 
     <%
     const type = (r.type || "").toUpperCase();
@@ -61,12 +65,13 @@
         if (status === "PENDING_PAYMENT") return "Pendiente de pago";
         if (status === "PAID") return "Pagado";
         if (status === "CANCELLED") return "Cancelado";
+        if (status === "EXPIRED") return "Expirada";
         return status;
     }
 
     function statusClass() {
         if (status === "PAID") return "pill--ok";
-        if (status === "CANCELLED") return "pill--bad";
+        if (status === "CANCELLED" || status === "EXPIRED") return "pill--bad";
         if (status === "PENDING_PAYMENT" || status === "PAY_AT_BOARDING" || !status) return "pill--warn";
         return "";
     }
@@ -99,7 +104,7 @@
             : (r.direction === "VIC_TO_LLE" ? "Victoria → Llera" : "Llera → Victoria");
 
     function headerMeta() {
-        if (status === "CANCELLED") return "Esta reserva ya no está activa.";
+        if (status === "CANCELLED" || status === "EXPIRED") return "Esta reserva ya no está activa.";
         if (status === "PAID") return "Tu pago fue confirmado. Guarda tu folio y preséntalo al abordar.";
         if (payment === "ONLINE") {
             if (status === "PAID") return "Tu pago fue confirmado. Guarda tu folio y comparte el resumen si lo necesitas.";
@@ -113,6 +118,7 @@
 
     function noteText(){
         if (status === "CANCELLED") return "Esta reserva fue cancelada. Si necesitas apartar otro lugar, haz una nueva reserva.";
+        if (status === "EXPIRED") return "El tiempo para pagar terminó. Si quieres viajar, haz una nueva reserva.";
         if (payment === "TAQUILLA"){
             return "Tu reserva quedó registrada. El pago se realiza en taquilla. Puedes enviar el folio por WhatsApp para agilizar.";
         }
@@ -127,135 +133,142 @@
     }
     %>
 
-    <div class="card-soft">
-        <div class="top">
-            <div class="pills">
-                <div class="pill <%= statusClass() %>"><%- include('partials/icon', { name: isPaid ? 'circle-check' : (status === 'CANCELLED' ? 'circle-x' : 'clock'), size: 16 }) %> <%= statusText() %></div>
-                <div class="pill"><%- include('partials/icon', { name: 'credit-card', size: 16 }) %> <%= paymentLabel() %></div>
-                <div class="pill"><%- include('partials/icon', { name: isPassenger ? 'users' : 'package', size: 16 }) %> <%= typeLabel() %></div>
+    <%
+    const isInactive = status === "CANCELLED" || status === "EXPIRED";
+    // "Origen → Destino" (en viajes especiales el destino trae la nota del evento)
+    const routeParts = String(routeText).split(" → ");
+    const heroTone = isPaid ? "is-ok" : (isInactive ? "is-off" : "is-wait");
+    const heroIcon = isPaid ? "circle-check" : (isInactive ? "circle-x" : (isPendingOnline ? "clock" : "circle-check"));
+    const showTransfer = payment === "TRANSFERENCIA" && !isPaid && !isInactive;
+    const passengerCount = Math.max(1, Number(r.seats || 1));
+    // La acción principal cambia según el estado; WhatsApp es la principal solo si no hay otra
+    const waIsMain = !isInactive && !isPendingOnline && !(isPaid && hasTicket);
+    %>
+
+    <div class="pay-layout">
+        <article class="pay-pass <%= heroTone %>">
+            <header class="pay-head">
+                <span class="pay-head-ico" aria-hidden="true"><%- include('partials/icon', { name: heroIcon, size: 28 }) %></span>
+                <div class="pay-head-copy">
+                    <h1 class="pay-title"><%= titleText() %></h1>
+                    <p class="pay-meta"><%= headerMeta() %></p>
+                </div>
+            </header>
+
+            <div class="pay-trip">
+                <% if (routeParts.length === 2) { %>
+                <div class="pay-route">
+                    <div class="pay-stop"><small>Origen</small><b><%= routeParts[0] %></b></div>
+                    <span class="pay-route-ico" aria-hidden="true"><%- include('partials/icon', { name: 'arrow-right', size: 20 }) %></span>
+                    <div class="pay-stop is-end"><small>Destino</small><b><%= routeParts[1] %></b></div>
+                </div>
+                <% } else { %>
+                <div class="pay-route is-single"><div class="pay-stop"><small>Ruta</small><b><%= routeText %></b></div></div>
+                <% } %>
+
+                <dl class="pay-when">
+                    <div class="pay-fact is-date">
+                        <dt><%- include('partials/icon', { name: 'calendar', size: 14 }) %> Fecha</dt>
+                        <dd><%= prettyDate(r.trip_date) %></dd>
+                    </div>
+                    <div class="pay-fact">
+                        <dt><%- include('partials/icon', { name: 'clock', size: 14 }) %> Salida</dt>
+                        <dd><%= prettyTime(r.depart_time) %></dd>
+                    </div>
+                    <div class="pay-fact">
+                        <dt><%- include('partials/icon', { name: isPassenger ? 'users' : 'package', size: 14 }) %> <%= isPassenger ? 'Pasajeros' : 'Servicio' %></dt>
+                        <dd><%= isPassenger ? passengerCount : typeLabel() %></dd>
+                    </div>
+                </dl>
             </div>
 
-            <h1 class="title mt-3"><%= titleText() %></h1>
-            <div class="meta mt-1"><%= headerMeta() %></div>
-
-            <div class="trip-hero">
-                <div class="trip-route"><%- include('partials/icon', { name: 'map-pin', size: 20 }) %> <%= routeText %></div>
-                <div class="trip-when">
-                    <span><%- include('partials/icon', { name: 'calendar', size: 16 }) %> <%= prettyDate(r.trip_date) %></span>
-                    <span><%- include('partials/icon', { name: 'clock', size: 16 }) %> <%= prettyTime(r.depart_time) %></span>
+            <div class="pay-stub">
+                <div class="pay-stub-folio">
+                    <span class="pay-stub-label">Tu folio</span>
+                    <span class="pay-folio" id="folioText"><%= folio %></span>
+                </div>
+                <div class="pay-stub-actions">
+                    <span class="copy-toast" id="copyToast" style="display:none"><%- include('partials/icon', { name: 'check', size: 14 }) %> Copiado</span>
+                    <button type="button" class="pay-btn is-ghost is-small" id="copyBtn"><%- include('partials/icon', { name: 'copy', size: 16 }) %> Copiar</button>
                 </div>
             </div>
+        </article>
 
-            <div class="folio-box">
-                <div class="folio-left">
-                    <div class="folio-label">Tu folio</div>
-                    <div class="mono" id="folioText"><%= folio %></div>
+        <aside class="pay-side" aria-label="Pago y acciones">
+            <div class="pay-card">
+                <div class="pay-amount">
+                    <span><%= isPaid ? 'Total pagado' : (isInactive ? 'Total' : 'Total a pagar') %></span>
+                    <strong><%= fmtMXN(total) %></strong>
                 </div>
-                <div class="folio-actions">
-                    <span class="copy-toast" id="copyToast"><%- include('partials/icon', { name: 'check', size: 14 }) %> Copiado</span>
-                    <button type="button" class="btn btn-ghost btn-xs" id="copyBtn"><%- include('partials/icon', { name: 'copy', size: 16 }) %> Copiar</button>
+                <div class="pay-pills">
+                    <span class="pay-pill <%= statusClass() %>"><%- include('partials/icon', { name: isPaid ? 'circle-check' : (isInactive ? 'circle-x' : 'clock'), size: 14 }) %> <%= statusText() %></span>
+                    <span class="pay-pill"><%- include('partials/icon', { name: payment === 'ONLINE' ? 'credit-card' : (payment === 'TRANSFERENCIA' ? 'landmark' : 'banknote'), size: 14 }) %> <%= paymentLabel() %></span>
                 </div>
+
+                <div class="pay-actions">
+                    <% if (isPendingOnline) { %>
+                        <a class="pay-btn is-primary" href="/checkout/t/<%= encodeURIComponent(publicToken || "") %>">
+                            <%- include('partials/icon', { name: 'lock', size: 18 }) %> Pagar ahora
+                        </a>
+                        <button type="button" class="pay-btn is-ghost" id="refreshStatusBtn"><%- include('partials/icon', { name: 'refresh-cw', size: 16 }) %> Actualizar estado</button>
+                    <% } %>
+
+                    <% if (isPaid && !hasTicket) { %>
+                        <p class="pay-hint"><b>Generando tu boleto.</b> Si no aparece todavía, presiona Actualizar.</p>
+                        <button type="button" class="pay-btn is-ghost" id="refreshStatusBtn2"><%- include('partials/icon', { name: 'refresh-cw', size: 16 }) %> Actualizar</button>
+                    <% } %>
+
+                    <% if (isPaid && hasTicket) { %>
+                        <a class="pay-btn is-primary" href="/ticket/<%= tkCode %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'ticket', size: 18 }) %> Ver boleto</a>
+                        <a class="pay-btn is-ghost" href="/ticket/<%= tkCode %>/pdf" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'file-text', size: 16 }) %> Descargar PDF</a>
+                    <% } %>
+
+                    <% if (isInactive) { %>
+                        <a class="pay-btn is-primary" href="/reserve"><%- include('partials/icon', { name: 'plus', size: 18 }) %> Nueva reserva</a>
+                    <% } %>
+
+                    <a class="pay-btn <%= waIsMain ? 'is-wa' : 'is-ghost' %>" id="waBtn" target="_blank" rel="noopener" href="#"><%- include('partials/icon', { name: 'message-circle', size: 18 }) %> Enviar folio por WhatsApp</a>
+                </div>
+
+                <p class="pay-note"><%- include('partials/icon', { name: 'info', size: 16 }) %> <span><%= noteText() %></span></p>
             </div>
-        </div>
 
-        <div class="body">
-
-            <div class="summary">
-                <% if (isPendingOnline) { %>
-                    <div class="note-strong">
-                        <div class="note-title"><%- include('partials/icon', { name: 'credit-card', size: 16 }) %> Pago en línea pendiente</div>
-                        <div class="pay-total">
-                            <span>Total a pagar</span>
-                            <strong><%= fmtMXN(total) %></strong>
-                        </div>
-                        <div class="sub-actions">
-                            <a class="btn btn-wine btn-xs" href="/checkout/t/<%= encodeURIComponent(publicToken || "") %>">
-                                <%- include('partials/icon', { name: 'lock', size: 16 }) %> Pagar ahora
-                            </a>
-                            <button type="button" class="btn btn-ghost btn-xs" id="refreshStatusBtn"><%- include('partials/icon', { name: 'refresh-cw', size: 16 }) %> Actualizar</button>
-                        </div>
-                    </div>
+            <nav class="pay-links" aria-label="Más opciones">
+                <a href="/mis-boletos#guardados"><%- include('partials/icon', { name: 'ticket', size: 16 }) %> Mis boletos</a>
+                <% if (!isInactive) { %>
+                <a href="/reserve"><%- include('partials/icon', { name: 'plus', size: 16 }) %> Nueva reserva</a>
                 <% } %>
+                <a href="/"><%- include('partials/icon', { name: 'house', size: 16 }) %> Inicio</a>
+            </nav>
+        </aside>
 
-                <% if (isPaid && !hasTicket) { %>
-                    <div class="note-strong">
-                        <div class="note-title"><%- include('partials/icon', { name: 'loader', size: 16 }) %> Generando tu ticket</div>
-                        <div class="note-text">Si no aparece todavía, presiona Actualizar.</div>
-                        <div class="sub-actions">
-                            <button type="button" class="btn btn-ghost btn-xs" id="refreshStatusBtn2"><%- include('partials/icon', { name: 'refresh-cw', size: 16 }) %> Actualizar</button>
-                        </div>
-                    </div>
-                <% } %>
+        <div class="pay-extra">
+            <% if (showTransfer) { %>
+            <section class="pay-card pay-transfer" aria-label="Datos para transferencia">
+                <%- include('partials/transfer-details', { transferFolio: folio }) %>
+            </section>
+            <% } %>
 
-                <% if (isPaid && hasTicket) { %>
-                    <div class="note-strong">
-                        <div class="note-title"><%- include('partials/icon', { name: 'ticket', size: 16 }) %> Tu ticket está listo</div>
-                        <div class="note-text">Preséntalo al abordar. Ábrelo o descarga el PDF.</div>
-                        <div class="sub-actions">
-                            <a class="btn btn-wine btn-xs" href="/ticket/<%= tkCode %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'ticket', size: 16 }) %> Ver ticket</a>
-                            <a class="btn btn-pdf btn-xs" href="/ticket/<%= tkCode %>/pdf" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'file-text', size: 16 }) %> PDF</a>
-                        </div>
-                    </div>
-                <% } %>
-
-                <% if (status === "CANCELLED") { %>
-                    <div class="note danger">
-                        <div class="note-title"><%- include('partials/icon', { name: 'circle-x', size: 16 }) %> Esta reserva fue cancelada</div>
-                        <div class="note-text">Si crees que es un error, escríbenos por WhatsApp con tu folio.</div>
-                    </div>
-                <% } %>
-
-                <a class="btn btn-wa btn-xs btn-wa-main" id="waBtn" target="_blank" rel="noopener" href="#"><%- include('partials/icon', { name: 'message-circle', size: 16 }) %> Enviar folio por WhatsApp</a>
-            </div>
-
-            <div class="detail-groups">
-                <section class="details-card">
-                    <p class="details-title"><%- include('partials/icon', { name: 'bus', size: 16 }) %> Detalle</p>
-                    <ul class="kv">
-                        <li><span class="k">Servicio</span><span class="v"><%= typeLabel() %></span></li>
-                        <% if (isPassenger) { %>
-                            <li><span class="k">Pasajeros</span><span class="v"><%= Math.max(1, Number(r.seats || 1)) %></span></li>
-                        <% } %>
-                        <% if (isPackage) { %>
-                            <li><span class="k">Paquete</span><span class="v"><%= (r.package_details || "-") %></span></li>
-                        <% } %>
-                    </ul>
-                </section>
-
-                <section class="details-card">
-                    <p class="details-title"><%- include('partials/icon', { name: 'user', size: 16 }) %> Contacto</p>
-                    <ul class="kv">
-                        <li><span class="k">Nombre</span><span class="v"><%= r.customer_name %></span></li>
-                        <li><span class="k">Teléfono</span><span class="v" id="phoneText"><%= r.phone %></span></li>
-                    </ul>
-                </section>
-
-                <section class="details-card">
-                    <p class="details-title"><%- include('partials/icon', { name: 'receipt', size: 16 }) %> Pago</p>
-                    <ul class="kv">
-                        <li><span class="k">Método</span><span class="v"><%= paymentLabel() %></span></li>
-                        <% if (payment === "TRANSFERENCIA" && r.transfer_ref) { %>
-                            <li><span class="k">Referencia</span><span class="v"><%= r.transfer_ref %></span></li>
-                        <% } %>
-                        <% if (isPassenger && seats > 1) { %>
-                            <li><span class="k">Precio por pasajero</span><span class="v"><%= fmtMXN(unit) %></span></li>
-                        <% } %>
-                        <% if (isPaid && hasTicket) { %>
-                            <li><span class="k">Ticket</span><span class="v mono-sm"><%= tkCode %></span></li>
-                        <% } %>
-                        <li class="kv-total"><span class="k">Total</span><span class="v"><%= fmtMXN(total) %></span></li>
-                    </ul>
-                </section>
-            </div>
-
-            <div class="note mt-3">
-                <%- include('partials/icon', { name: 'info', size: 16 }) %> <%= noteText() %>
-            </div>
-
-            <div class="mt-3 bottom-actions">
-                <a class="btn btn-ghost btn-xs" href="/reserve"><%- include('partials/icon', { name: 'plus', size: 16 }) %> Nueva reserva</a>
-                <a class="btn btn-ghost btn-xs" href="/"><%- include('partials/icon', { name: 'house', size: 16 }) %> Volver al inicio</a>
-            </div>
+            <section class="pay-card" aria-label="Detalle de la reserva">
+                <h2 class="pay-card-title"><%- include('partials/icon', { name: 'receipt', size: 16 }) %> Detalle de la reserva</h2>
+                <dl class="pay-kv">
+                    <div><dt>Nombre</dt><dd><%= r.customer_name %></dd></div>
+                    <div><dt>Teléfono</dt><dd id="phoneText"><%= r.phone %></dd></div>
+                    <div><dt>Servicio</dt><dd><%= typeLabel() %></dd></div>
+                    <% if (isPackage) { %>
+                    <div><dt>Paquete</dt><dd><%= (r.package_details || "-") %></dd></div>
+                    <% } %>
+                    <% if (payment === "TRANSFERENCIA" && r.transfer_ref) { %>
+                    <div><dt>Referencia</dt><dd><%= r.transfer_ref %></dd></div>
+                    <% } %>
+                    <% if (isPassenger && seats > 1) { %>
+                    <div><dt>Precio por pasajero</dt><dd><%= fmtMXN(unit) %></dd></div>
+                    <% } %>
+                    <% if (isPaid && hasTicket) { %>
+                    <div><dt>Código del boleto</dt><dd class="pay-mono"><%= tkCode %></dd></div>
+                    <% } %>
+                </dl>
+            </section>
         </div>
     </div>
 
@@ -265,11 +278,15 @@
 
 <script src="/js/theme.js"></script>
 <script src="/js/copy.js"></script>
-<%# Guarda el boleto en este dispositivo para que aparezca en Mis boletos %>
-<% if (hasTicket) { %>
+<%- include('partials/toast') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/notify.js"></script>
+<%# Guarda la reserva (y el boleto si ya existe) en este dispositivo para que aparezca en Mis boletos %>
 <script src="/js/my-tickets.js"></script>
-<script>window.TicketStore && window.TicketStore.add(<%- JSON.stringify(tkCode) %>);</script>
-<% } %>
+<script>
+    window.TicketStore && window.TicketStore.addReservation(<%- JSON.stringify(publicToken || "") %>);
+    <% if (hasTicket) { %>window.TicketStore && window.TicketStore.add(<%- JSON.stringify(tkCode) %>);<% } %>
+</script>
 
 <script type="application/json" id="reservationData">
 <%- JSON.stringify({
@@ -411,6 +428,30 @@
         });
     });
 
+    // Datos de transferencia: copiar la CLABE o los datos con el folio
+    const clabeEl = document.getElementById("bankClabe");
+    function copyClabe() {
+        const digits = String(clabeEl?.textContent || "").replace(/[\s-]/g, "");
+        return navigator.clipboard.writeText(digits)
+            .then(() => notify("CLABE copiada", {variant: "success"}))
+            .catch(() => notify("No pude copiar la CLABE. Selecciónala manualmente.", {variant: "danger", delay: 2500}));
+    }
+    clabeEl?.addEventListener("click", copyClabe);
+    document.getElementById("copyClabeBtn")?.addEventListener("click", copyClabe);
+    document.getElementById("copyTransferMsgBtn")?.addEventListener("click", () => {
+        const text = (id) => document.getElementById(id)?.textContent?.trim() || "";
+        const message = [
+            `Banco: ${text("bankName")}`,
+            `Beneficiario: ${text("bankOwner")}`,
+            `CLABE: ${text("bankClabe")}`,
+            `Concepto: ${data.folio || "Servicio de transporte"}`,
+            `Total: ${formatMXN(total)}`
+        ].join("\n");
+        navigator.clipboard.writeText(message)
+            .then(() => notify("Datos copiados", {variant: "success"}))
+            .catch(() => notify("No pude copiar los datos. Intenta de nuevo.", {variant: "danger", delay: 2500}));
+    });
+
     const refreshBtn = document.getElementById("refreshStatusBtn");
     refreshBtn?.addEventListener("click", () => location.reload());
 
@@ -435,5 +476,13 @@
         }, 2500);
     })();
 </script>
+<script>
+    // La reserva ya se creó: descarto el borrador del formulario que se envió
+    try {
+        const draft = JSON.parse(localStorage.getItem("reserve_form_draft_v1") || "null");
+        if (draft && draft.pending) localStorage.removeItem("reserve_form_draft_v1");
+    } catch (e) { /* sin almacenamiento */ }
+</script>
+
 </body>
 </html>

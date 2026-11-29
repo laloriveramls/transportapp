@@ -1,7 +1,14 @@
 <%
 const isXmasHome = typeof navidad !== 'undefined' && !!navidad;
 const isXmas = isXmasHome || (typeof navidadSitio !== 'undefined' && !!navidadSitio);
+// Camioneta descompuesta (404): se queda parada con humo e intermitentes
+const isBroken = typeof roadBroken !== 'undefined' && !!roadBroken;
+// Año Nuevo: paisaje clásico con fuegos artificiales
+const roadYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0;
 %>
+<% if (roadYear) { %>
+<link rel="stylesheet" href="/css/anio-nuevo.css">
+<% } %>
 <link rel="stylesheet" href="/css/car-lights.css">
 <% if (!isXmas) { %>
 <link rel="stylesheet" href="/css/road-landscape.css">
@@ -9,7 +16,10 @@ const isXmas = isXmasHome || (typeof navidadSitio !== 'undefined' && !!navidadSi
 <% if (isXmas && !isXmasHome) { %>
 <link rel="stylesheet" href="/css/navidad-road.css">
 <% } %>
-<div class="road-scene <%= isXmas ? 'is-xmas' : 'is-classic' %>" id="roadScene">
+<% if (isBroken) { %>
+<link rel="stylesheet" href="/css/road-broken.css">
+<% } %>
+<div class="road-scene <%= isXmas ? 'is-xmas' : 'is-classic' %><%= roadYear ? ' is-newyear' : '' %><%= isBroken ? ' is-broken' : '' %>" id="roadScene">
     <%
     /* Vegetación del paisaje: t = tipo, x = posición (%), h = alto (% de la escena), d = desfase del vaivén (s) */
     const floraBox = {pine: [40, 80], fir: [36, 80], oak: [60, 80], aspen: [30, 80], fern: [40, 24], rock: [50, 24], bush: [50, 26], grass: [30, 20], flower: [44, 34], snowpine: [40, 80], xtree: [44, 84], lamp: [28, 76], house: [64, 48], snowman: [40, 60]};
@@ -143,6 +153,20 @@ const isXmas = isXmasHome || (typeof navidadSitio !== 'undefined' && !!navidadSi
     </div>
 
     <div class="road" id="road" aria-hidden="true"></div>
+    <% if (roadYear) { %>
+    <%- include('anio-nuevo-fuegos', {
+        extraClass: 'is-road',
+        confetti: 8,
+        stars: 12,
+        bursts: [
+            {x: 14, y: 30, r: 28, c: 1, d: 0.4},
+            {x: 33, y: 20, r: 22, c: 2, d: 2.2, m: true},
+            {x: 67, y: 24, r: 24, c: 3, d: 1.3, m: true},
+            {x: 84, y: 32, r: 30, c: 0, d: 3.0},
+        ]
+    }) %>
+    <span class="ny-year" aria-hidden="true"><%= roadYear %></span>
+    <% } %>
     <% if (isXmas) { %>
     <div class="xmas-snow is-road" aria-hidden="true">
         <% for (let i = 0; i < 28; i++) {
@@ -167,7 +191,31 @@ const isXmas = isXmasHome || (typeof navidadSitio !== 'undefined' && !!navidadSi
             <span class="xmas-nose"></span>
             </div>
             <% } %>
+            <% if (isBroken) { %>
+            <span class="broken-smoke"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="broken-hazard is-front"></span>
+            <span class="broken-hazard is-far"></span>
+            <span class="broken-hazard is-rear"></span>
+            <% } %>
         </div>
+        <% if (isBroken) { %>
+        <svg class="broken-triangle" viewBox="0 0 48 46" focusable="false">
+            <ellipse class="bt-shadow" cx="24" cy="43" rx="20" ry="1.8"/>
+            <%# Base plegable %>
+            <path class="bt-base" d="M12 38.500 6.500 43.500M36 38.500l5.500 5M8 40h32"/>
+            <%# Marco rojo delgado con el centro hueco: se ve la carretera a través %>
+            <path class="bt-frame" fill-rule="evenodd" d="M24 4 44 38H4ZM24 14.600 13.600 32.400h20.800Z"/>
+            <%# Franja reflejante %>
+            <path class="bt-reflect" d="M24 9.300 39.200 35.200H8.800Z"/>
+        </svg>
+        <span class="broken-bubble">
+            <span class="broken-bubble-ico"><%- include('icon', { name: 'wrench', size: 12 }) %></span>
+            <span class="broken-bubble-copy">
+                <strong data-broken-message>¡Se calentó el motor!</strong>
+                <small data-broken-hint>Tócame para arrancar</small>
+            </span>
+        </span>
+        <% } %>
     </div>
 
     <button type="button" class="road-toggle" id="roadToggle" aria-label="Pausar animación de la camioneta" title="Pausar animación">

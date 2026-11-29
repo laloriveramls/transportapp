@@ -1,0 +1,349 @@
+/* public/css/pay.css — Pantalla de la reserva (/pay/t/:token) */
+
+body.page-pay {
+    font-family: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.page-pay .pay-main {
+    max-width: 1040px;
+    padding-top: 1.25rem;
+    padding-bottom: 1.5rem;
+}
+
+/* ===== Distribución: boleto + columna de pago ===== */
+.page-pay .pay-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+        "pass  side"
+        "extra side";
+    gap: 1rem 1.25rem;
+    align-items: start;
+}
+
+.page-pay .pay-pass { grid-area: pass; }
+.page-pay .pay-side { grid-area: side; align-self: start; position: sticky; top: 1rem; display: grid; gap: 0.75rem; }
+.page-pay .pay-extra { grid-area: extra; display: grid; gap: 1rem; min-width: 0; }
+
+.page-pay .pay-pass,
+.page-pay .pay-card {
+    min-width: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+}
+
+.page-pay .pay-card { padding: 1.1rem 1.2rem; }
+
+/* ===== Encabezado del boleto ===== */
+.page-pay .pay-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1.4rem;
+    border-radius: 19px 19px 0 0;
+    color: #fff;
+    background:
+        radial-gradient(ellipse 70% 120% at 100% 0%, rgba(255, 255, 255, 0.14), transparent 60%),
+        linear-gradient(120deg, var(--wine), var(--wine-2));
+}
+
+.page-pay .pay-pass.is-off .pay-head {
+    background: linear-gradient(120deg, #3b3f4a, #565b68);
+}
+
+.page-pay .pay-head-ico {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.page-pay .pay-pass.is-ok .pay-head-ico { background: #178a4c; }
+
+.page-pay .pay-head-copy { min-width: 0; }
+.page-pay .pay-title { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; color: #fff; }
+.page-pay .pay-meta { margin: 0.25rem 0 0; font-size: 0.95rem; line-height: 1.4; color: rgba(255, 255, 255, 0.86); }
+
+/* ===== Viaje ===== */
+.page-pay .pay-trip { padding: 1.2rem 1.4rem 1.1rem; }
+
+.page-pay .pay-route {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.page-pay .pay-route.is-single { grid-template-columns: minmax(0, 1fr); }
+.page-pay .pay-stop { display: grid; gap: 0.1rem; min-width: 0; }
+.page-pay .pay-stop.is-end { text-align: right; }
+
+.page-pay .pay-stop small,
+.page-pay .pay-fact dt,
+.page-pay .pay-stub-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.page-pay .pay-stop b { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: break-word; }
+
+.page-pay .pay-route-ico {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--wine);
+}
+
+.page-pay .pay-when {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: 0.6rem;
+    margin: 1.1rem 0 0;
+}
+
+.page-pay .pay-fact {
+    padding: 0.65rem 0.8rem;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--text) 4%, var(--card));
+}
+
+.page-pay .pay-fact dt { display: flex; align-items: center; gap: 0.35rem; margin: 0; }
+.page-pay .pay-fact dd { margin: 0.2rem 0 0; font-size: 0.98rem; font-weight: 700; line-height: 1.25; }
+
+/* ===== Talón con el folio (línea perforada) ===== */
+.page-pay .pay-stub {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.05rem 1.4rem 1.15rem;
+    border-top: 2px dashed var(--border);
+}
+
+.page-pay .pay-stub::before,
+.page-pay .pay-stub::after {
+    content: "";
+    position: absolute;
+    top: -12px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+}
+
+/* Las muescas muestran solo la mitad que queda dentro del boleto */
+.page-pay .pay-stub::before { left: -12px; clip-path: inset(0 0 0 50%); }
+.page-pay .pay-stub::after { right: -12px; clip-path: inset(0 50% 0 0); }
+
+.page-pay .pay-stub-folio { display: grid; gap: 0.15rem; min-width: 0; }
+.page-pay .pay-folio,
+.page-pay .pay-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.05em; }
+.page-pay .pay-folio { font-size: 1.35rem; font-weight: 800; overflow-wrap: anywhere; }
+.page-pay .pay-stub-actions { display: flex; align-items: center; gap: 0.6rem; flex: none; }
+
+/* ===== Columna de pago ===== */
+.page-pay .pay-amount { display: grid; gap: 0.1rem; }
+.page-pay .pay-amount span { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.page-pay .pay-amount strong { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+
+.page-pay .pay-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.65rem; }
+
+.page-pay .pay-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: color-mix(in srgb, var(--text) 6%, var(--card));
+}
+
+.page-pay .pay-pill.pill--ok { background: color-mix(in srgb, #1e8e4e 18%, var(--card)); color: color-mix(in srgb, #1e8e4e 70%, var(--text)); }
+.page-pay .pay-pill.pill--warn { background: color-mix(in srgb, #d98a00 18%, var(--card)); color: color-mix(in srgb, #b87400 62%, var(--text)); }
+.page-pay .pay-pill.pill--bad { background: color-mix(in srgb, #d33 16%, var(--card)); color: color-mix(in srgb, #d33 68%, var(--text)); }
+
+.page-pay .pay-actions { display: grid; gap: 0.55rem; margin-top: 1rem; }
+
+.page-pay .pay-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.6rem 1rem;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: filter 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.page-pay .pay-btn.is-primary { background: var(--wine); color: #fff; }
+.page-pay .pay-btn.is-wa { background: #25d366; color: #06301a; }
+.page-pay .pay-btn.is-primary:hover,
+.page-pay .pay-btn.is-wa:hover { filter: brightness(1.08); }
+.page-pay .pay-btn.is-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+.page-pay .pay-btn.is-ghost:hover { border-color: color-mix(in srgb, var(--wine) 55%, var(--border)); background: color-mix(in srgb, var(--wine) 7%, transparent); }
+.page-pay .pay-btn.is-small { min-height: 40px; padding: 0.4rem 0.85rem; border-radius: 12px; font-size: 0.9rem; }
+.page-pay .pay-btn.disabled { opacity: 0.5; pointer-events: none; }
+
+.page-pay .pay-hint { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+.page-pay .pay-note {
+    display: flex;
+    gap: 0.55rem;
+    margin: 1rem 0 0;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.87rem;
+    line-height: 1.45;
+    color: var(--muted);
+}
+
+.page-pay .pay-note svg { flex: none; margin-top: 0.1rem; }
+
+.page-pay .pay-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.1rem; }
+.page-pay .pay-links a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; font-size: 0.9rem; font-weight: 600; text-decoration: none; color: var(--muted); }
+.page-pay .pay-links a:hover { color: var(--text); text-decoration: underline; }
+
+/* ===== Detalle ===== */
+.page-pay .pay-card-title,
+.page-pay .slots-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.7rem;
+    font-size: 1.02rem;
+    font-weight: 800;
+}
+
+.page-pay .pay-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem 1.2rem; margin: 0; }
+.page-pay .pay-kv div { min-width: 0; }
+.page-pay .pay-kv dt { font-size: 0.82rem; font-weight: 500; color: var(--muted); }
+.page-pay .pay-kv dd { margin: 0.1rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
+
+/* ===== Datos para transferencia (mismo bloque que en la reserva) ===== */
+.page-pay .pay-transfer { border-color: color-mix(in srgb, var(--wine) 40%, var(--border)); }
+.page-pay .pay-transfer .slots-title { margin-bottom: 0.15rem; }
+.page-pay .pay-transfer .slots-sub { margin-bottom: 0.8rem; font-size: 0.9rem; color: var(--muted); }
+.page-pay .transfer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+
+.page-pay .transfer-item {
+    display: grid;
+    gap: 0.2rem;
+    min-width: 0;
+    padding: 0.65rem 0.8rem;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--text) 4%, var(--card));
+}
+
+.page-pay .transfer-item:last-child { grid-column: 1 / -1; }
+.page-pay .transfer-key { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.page-pay .transfer-value { font-weight: 700; overflow-wrap: anywhere; }
+
+.page-pay .transfer-clabe {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.15rem;
+    text-align: left;
+    cursor: copy;
+    user-select: all;
+}
+
+.page-pay .transfer-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.7rem; }
+
+.page-pay .tbtn {
+    flex: 1 1 160px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.page-pay .tbtn:hover { border-color: var(--wine); background: color-mix(in srgb, var(--wine) 7%, transparent); }
+.page-pay .tbtn-ic { display: inline-flex; }
+.page-pay .transfer-tip { margin-top: 0.75rem; font-size: 0.87rem; line-height: 1.5; color: var(--muted); }
+.page-pay .transfer-tip strong { color: var(--text); }
+
+/* Acentos legibles sobre fondo oscuro */
+html[data-theme="dark"] .page-pay .pay-btn.is-primary { background: var(--wine-2); }
+
+/* ===== Tableta y celular: una sola columna; las acciones van justo después del boleto ===== */
+@media (max-width: 899px) {
+    .page-pay .pay-layout {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.8rem;
+        max-width: 620px;
+        margin-inline: auto;
+    }
+
+    .page-pay .pay-side { display: contents; }
+    .page-pay .pay-pass { order: 1; }
+    .page-pay .pay-side > .pay-card { order: 2; }
+    .page-pay .pay-extra { order: 3; gap: 0.8rem; }
+    /* Los accesos quedan al final de la pantalla, después del detalle */
+    .page-pay .pay-links { order: 4; }
+}
+
+@media (max-width: 575px) {
+    .page-pay .pay-main { padding: 0.75rem 12px 1.25rem; }
+    .page-pay .pay-card { padding: 0.95rem 1rem; border-radius: 18px; }
+    .page-pay .pay-pass { border-radius: 18px; }
+    .page-pay .pay-head { align-items: flex-start; gap: 0.75rem; padding: 1rem; border-radius: 17px 17px 0 0; }
+    .page-pay .pay-head-ico { width: 42px; height: 42px; border-radius: 13px; }
+    .page-pay .pay-title { font-size: 1.3rem; }
+    .page-pay .pay-meta { font-size: 0.88rem; }
+    .page-pay .pay-trip { padding: 1rem; }
+    .page-pay .pay-route { gap: 0.55rem; }
+    .page-pay .pay-stop b { font-size: 1.12rem; }
+    .page-pay .pay-route-ico { width: 32px; height: 32px; }
+    .page-pay .pay-when { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0.85rem; gap: 0.5rem; }
+    .page-pay .pay-fact.is-date { grid-column: 1 / -1; }
+    .page-pay .pay-stub { padding: 0.95rem 1rem 1rem; }
+    .page-pay .pay-folio { font-size: 1.1rem; letter-spacing: 0.02em; }
+    .page-pay .pay-amount strong { font-size: 1.95rem; }
+    .page-pay .pay-kv,
+    .page-pay .transfer-grid { grid-template-columns: minmax(0, 1fr); }
+    .page-pay .transfer-clabe { font-size: 1.02rem; }
+}
+
+@media print {
+    .page-pay .pay-actions,
+    .page-pay .pay-links,
+    .page-pay .pay-stub-actions,
+    .page-pay .transfer-actions { display: none !important; }
+}

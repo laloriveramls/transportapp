@@ -1,5 +1,6 @@
 <!doctype html>
 <% const isNavidad = typeof navidad !== 'undefined' && !!navidad; %>
+<% const nyYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0; %>
 <html lang="es-MX" data-theme="light">
 <head>
     <%- include('partials/head', {
@@ -18,9 +19,12 @@
     <link href="/css/navidad-road.css" rel="stylesheet">
     <link href="/css/navidad.css" rel="stylesheet">
     <% } %>
+    <% if (nyYear) { %>
+    <link href="/css/anio-nuevo.css" rel="stylesheet">
+    <% } %>
 </head>
 
-<body class="home-page home-index<%= isNavidad ? ' is-navidad' : '' %>">
+<body class="home-page home-index<%= isNavidad ? ' is-navidad' : '' %><%= nyYear ? ' is-anio-nuevo' : '' %>">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar', { navLinks: true }) %>
 
@@ -29,6 +33,9 @@
     <div class="home-hero-veil" aria-hidden="true"></div>
     <% if (isNavidad) { %>
     <%- include('partials/navidad-hero') %>
+    <% } %>
+    <% if (nyYear) { %>
+    <%- include('partials/anio-nuevo-hero') %>
     <% } %>
 
     <div class="container home-hero-inner">
@@ -39,11 +46,17 @@
                     <% if (isNavidad) { %>
                     <%- include('partials/navidad-hat') %>
                     <% } %>
+                    <% if (nyYear) { %>
+                    <%- include('partials/anio-nuevo-hat') %>
+                    <% } %>
                     <button type="button" id="adminHotspot" class="admin-hotspot" aria-label="Admin (oculto)"></button>
                 </div>
                 <div class="home-brand-body">
                     <% if (isNavidad) { %>
                     <p class="xmas-greeting"><%- include('partials/icon', { name: 'snowflake', size: 14 }) %> ¡Felices fiestas!</p>
+                    <% } %>
+                    <% if (nyYear) { %>
+                    <p class="ny-greeting"><%- include('partials/icon', { name: 'party-popper', size: 14 }) %> <%= anioNuevoSaludo %></p>
                     <% } %>
                     <h1 class="home-brand-name">Servicio de Transporte</h1>
                     <p class="home-brand-tag">Conectamos Victoria, Llera y sus ejidos. Pasaje y paquetería todos los días.</p>
@@ -490,7 +503,7 @@
 
 <footer class="home-footer home-footer-rich" id="contacto">
     <div class="container hf-bottom">
-        <span>© <%= new Date().getFullYear() %> Servicio de Transporte<%= isNavidad ? ' les desea una feliz Navidad' : '' %></span>
+        <span>© <%= new Date().getFullYear() %> Servicio de Transporte<%= isNavidad ? ' les desea una feliz Navidad' : '' %><%= nyYear ? ` ${anioNuevoPie}` : '' %></span>
         <span>Ciudad Victoria y Llera de Canales, Tamaulipas</span>
     </div>
 </footer>

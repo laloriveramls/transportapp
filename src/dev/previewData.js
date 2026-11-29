@@ -276,12 +276,20 @@ function previewRecent(opts = {}) {
             statusCounts[row.status] += 1;
         }
     }
+    const allCount = rows.length;
+
+    const st = String(opts.st || '').trim().toUpperCase();
+    if (st) rows = rows.filter((r) => r.status === st);
 
     const total = rows.length;
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const safePage = Math.min(page, totalPages);
     const offset = (safePage - 1) * pageSize;
-    const recentRows = rows.slice(offset, offset + pageSize);
+    // Misma forma que la consulta real: la hora de captura llega como epoch (Monterrey, UTC-6).
+    const recentRows = rows.slice(offset, offset + pageSize).map((r) => ({
+        ...r,
+        created_unix: Math.floor(Date.parse(`${r.created_at.replace(' ', 'T')}-06:00`) / 1000),
+    }));
     const from = total === 0 ? 0 : offset + 1;
     const to = total === 0 ? 0 : Math.min(offset + recentRows.length, total);
 
@@ -295,6 +303,7 @@ function previewRecent(opts = {}) {
         from,
         to,
         statusCounts,
+        allCount,
     };
 }
 
