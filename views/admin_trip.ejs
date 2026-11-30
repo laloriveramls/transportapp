@@ -2,7 +2,7 @@
 <html lang="es" data-theme="light">
 <head>
     <%- include('partials/head', {
-    title: (() => { try { return (trip.direction === 'LLE_TO_VIC' ? 'Llera → Victoria' : 'Victoria → Llera') + ' ' + String(trip.depart_time || '').slice(0, 5) + ', ' + new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date((trip.trip_date instanceof Date ? trip.trip_date.toLocaleDateString('en-CA', { timeZone: 'America/Monterrey' }) : String(trip.trip_date).slice(0, 10)) + 'T12:00:00')).replace(' de ', ' ').replace('.', '') + ' | Admin'; } catch (e) { return 'Salida | Admin'; } })(),
+    title: (() => { try { return String(trip.depart_time || '').slice(0, 5) + ' ' + (trip.direction === 'LLE_TO_VIC' ? 'Llera → Victoria' : 'Victoria → Llera') + ', ' + new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date((trip.trip_date instanceof Date ? trip.trip_date.toLocaleDateString('en-CA', { timeZone: 'America/Monterrey' }) : String(trip.trip_date).slice(0, 10)) + 'T12:00:00')).replace(' de ', ' ').replace('.', ''); } catch (e) { return 'Detalle de salida'; } })(),
     description: 'Administración de salida (reservas y cupo).',
     canonicalUrl: 'https://serviciodetransportevic.com/admin/trip',
     noindex: true

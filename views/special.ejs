@@ -7,7 +7,7 @@
     const tripKind = ev.is_round_trip ? 'Viaje redondo' : 'Viaje sencillo';
     %>
     <%- include('partials/head', {
-    title: `${ev.title} | ${tripKind} ${ev.from_label} - ${ev.to_label}`,
+    title: `${ev.title}: viaje de ${ev.from_label} a ${ev.to_label}`,
     description: `${tripKind} ${ev.from_label} - ${ev.to_label} del ${ev.range_label}. Salida ${ev.depart_label}${ev.is_round_trip ? `, regreso ${ev.return_label}` : ''}. ${mxn(evPrice)} por persona.`,
     canonicalUrl
     }) %>

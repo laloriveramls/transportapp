@@ -2,7 +2,7 @@
 <html lang="es" data-theme="light">
 <head>
     <%- include('partials/head', {
-    title: 'Horarios | Admin',
+    title: 'Horarios de salida',
     description: 'Panel para administrar horarios y salidas.',
     noindex: true
     }) %>
@@ -10,7 +10,7 @@
     <%- include('partials/admin-assets') %>
 </head>
 
-<body class="home-page admin-app page-horarios">
+<body class="home-page admin-app page-horarios page-salidas">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar') %>
 <%- include('partials/admin-hero', { heading: 'Horarios', tag: 'Salidas por fecha y horarios base' }) %>
@@ -25,59 +25,61 @@
             </div>
         </div>
         <div class="home-tabs-body">
-
-    <div class="horarios-toolbar">
-        <div class="horarios-toolbar-top">
-            <div class="horarios-date-block">
-                <p class="horarios-date-label" id="kDatePretty">—</p>
-                <p class="horarios-date-meta" id="kDir">—</p>
-            </div>
-
-            <div class="horarios-toolbar-form">
-                <div id="dateWrap" class="horarios-day-nav">
-                    <button type="button" class="horarios-day-arrow" id="prevDay" title="Día anterior" aria-label="Ir al día anterior"><%- include('partials/icon', { name: 'chevron-left', size: 18 }) %></button>
-                    <span class="horarios-date-input">
-                        <span class="horarios-date-fake" id="dateFake" aria-hidden="true">—</span>
-                        <input id="trip_date" type="date" class="form-control" aria-label="Fecha">
-                    </span>
-                    <button type="button" class="horarios-day-arrow" id="nextDay" title="Día siguiente" aria-label="Ir al día siguiente"><%- include('partials/icon', { name: 'chevron-right', size: 18 }) %></button>
+            <div class="hr-toolbar">
+                <div class="hr-tabs" role="tablist" aria-label="Secciones de horarios">
+                    <button type="button" class="hr-tab is-on" id="tabOps" data-tab="ops" role="tab" aria-selected="true" aria-controls="panelOps">Salidas del día</button>
+                    <button type="button" class="hr-tab" id="tabBase" data-tab="base" role="tab" aria-selected="false" aria-controls="panelBase">Horarios base</button>
                 </div>
 
-                <div id="directionWrap" class="admin-filter-seg horarios-dir" hidden>
-                    <select id="direction" class="visually-hidden" aria-label="Dirección">
-                        <option value="VIC_TO_LLE">Victoria → Llera</option>
-                        <option value="LLE_TO_VIC">Llera → Victoria</option>
-                    </select>
-                    <button type="button" class="is-on" data-dir="VIC_TO_LLE">Victoria → Llera</button>
-                    <button type="button" data-dir="LLE_TO_VIC">Llera → Victoria</button>
+                <div class="hr-datenav" id="dateNav">
+                    <button type="button" class="hr-icon-btn" id="prevDay" title="Día anterior" aria-label="Ir al día anterior"><%- include('partials/icon', { name: 'chevron-left', size: 16 }) %></button>
+                    <input class="hr-input" id="tripDate" type="date" aria-label="Fecha">
+                    <button type="button" class="hr-icon-btn" id="nextDay" title="Día siguiente" aria-label="Ir al día siguiente"><%- include('partials/icon', { name: 'chevron-right', size: 16 }) %></button>
+                    <button type="button" class="btn-mini" id="todayBtn" hidden>Hoy</button>
                 </div>
 
-                <button id="loadBtn" class="btn btn-ghost horarios-load" type="button" hidden>Cargar</button>
+                <button type="button" class="btn-mini btn-mini-primary" id="addToggle" aria-expanded="false" aria-controls="addForm" hidden><%- include('partials/icon', { name: 'plus', size: 14 }) %> Nuevo horario</button>
             </div>
-        </div>
 
-        <div class="horarios-tabs-bar">
-            <div class="tabs-panel">
-                <div class="tabs" id="tabs" role="tablist" aria-label="Secciones de horarios">
-                    <button type="button" class="tabbtn is-active" data-tab="ops" role="tab" aria-selected="true" title="Salidas por fecha: habilita o deshabilita un día">
-                        Salidas <span class="badge" id="bOps">—</span>
-                    </button>
-                    <button type="button" class="tabbtn" data-tab="templates" role="tab" aria-selected="false" title="Horarios base: hora, cupo y estado para todas las fechas">
-                        Horarios base <span class="badge" id="bTemplates">—</span>
-                    </button>
+            <section id="panelOps" role="tabpanel" aria-labelledby="tabOps">
+                <div class="hr-head">
+                    <h3 class="hr-title" id="opsTitle">Salidas</h3>
+                    <p class="hr-sub" id="opsSummary" role="status">Cargando salidas…</p>
                 </div>
-            </div>
-            <div class="horarios-status">
-                <span class="status-pill" id="statusText">—</span>
-            </div>
-        </div>
-    </div>
+                <details class="hr-box hr-off" id="offBox" hidden>
+                    <summary><%- include('partials/icon', { name: 'ban', size: 14 }) %> <span id="offLabel"></span></summary>
+                    <div id="offList"></div>
+                </details>
+                <div class="hr-cols" id="opsCols"></div>
+                <button type="button" class="btn-mini" id="opsRetry" hidden><%- include('partials/icon', { name: 'refresh-cw', size: 14 }) %> Reintentar</button>
+            </section>
 
-    <div class="slots-wrap">
-        <p class="hint visually-hidden" id="hint">Selecciona pestaña.</p>
-        <div id="list"></div>
-    </div>
+            <section id="panelBase" role="tabpanel" aria-labelledby="tabBase" hidden>
+                <div class="hr-head">
+                    <h3 class="hr-title">Horarios base</h3>
+                    <p class="hr-sub" id="baseSummary" role="status">Cargando horarios…</p>
+                </div>
 
+                <form class="hr-box hr-add" id="addForm" novalidate hidden>
+                    <label>Rumbo
+                        <select class="hr-input" name="direction">
+                            <option value="VIC_TO_LLE">Victoria → Llera</option>
+                            <option value="LLE_TO_VIC">Llera → Victoria</option>
+                        </select>
+                    </label>
+                    <label>Hora <input class="hr-input" name="depart_time" type="time"></label>
+                    <label>Cupo <input class="hr-input" name="capacity" type="number" inputmode="numeric" min="0" step="1"></label>
+                    <label class="hr-check"><input name="active" type="checkbox" checked> Activo</label>
+                    <div class="hr-add-actions">
+                        <button type="button" class="btn-mini btn-mini-ghost" id="addCancel">Cancelar</button>
+                        <button type="submit" class="btn-mini btn-mini-primary" id="addSave">Agregar horario</button>
+                    </div>
+                    <p class="hr-error" id="addError" role="alert" hidden></p>
+                </form>
+
+                <div class="hr-cols" id="baseCols" hidden></div>
+                <button type="button" class="btn-mini" id="baseRetry" hidden><%- include('partials/icon', { name: 'refresh-cw', size: 14 }) %> Reintentar</button>
+            </section>
         </div>
     </div>
 </section>
@@ -88,791 +90,512 @@
 <script src="/js/theme.js"></script>
 
 <script>
-    const tripDateEl = document.getElementById("trip_date");
-    const directionEl = document.getElementById("direction");
-    const loadBtn = document.getElementById("loadBtn");
-    const listEl = document.getElementById("list");
+    const $ = (id) => document.getElementById(id);
+    const MAX_CAP = 200; // Mismo tope de seguridad que src/capacity.js (solo evita errores de dedo).
+    const DIRECTIONS = [
+        {key: "VIC_TO_LLE", from: "Victoria", to: "Llera"},
+        {key: "LLE_TO_VIC", from: "Llera", to: "Victoria"},
+    ];
+    const dateInput = $("tripDate");
 
-    const kDatePretty = document.getElementById("kDatePretty");
-    const dateFake = document.getElementById("dateFake");
-    const kickerText = document.getElementById("kickerText");
-    const prevDay = document.getElementById("prevDay");
-    const nextDay = document.getElementById("nextDay");
-    const kDir = document.getElementById("kDir");
-    const hint = document.getElementById("hint");
-    const statusText = document.getElementById("statusText");
-    const dateWrap = document.getElementById("dateWrap");
-    const directionWrap = document.getElementById("directionWrap");
+    const icon = (name) => (window.Icons ? window.Icons.svg(name, {size: 14}) : "");
+    const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#039;",
+    }[m]));
+    const hhmm = (t) => String(t || "").slice(0, 5);
+    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const routeName = (key) => {
+        const d = DIRECTIONS.find((x) => x.key === key);
+        return d ? `${d.from} a ${d.to}` : key;
+    };
 
-    const tabsEl = document.getElementById("tabs");
-    const bOps = document.getElementById("bOps");
-    const bTemplates = document.getElementById("bTemplates");
-
-    let currentTab = "ops";
-    const TEMPLATE_MAX_CAP = 200; // Mismo tope de seguridad que src/capacity.js (solo evita errores de dedo).
-
-    function ico(name, size) {
-        return (window.Icons && typeof window.Icons.svg === "function")
-            ? window.Icons.svg(name, { size: size || 14 })
-            : "";
+    const todayISO = () => new Date().toLocaleDateString("en-CA", {timeZone: "America/Monterrey"});
+    // Se suma en UTC: así la zona horaria de la computadora no mueve la fecha.
+    function addDaysISO(iso, days) {
+        const d = new Date(`${iso}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + days);
+        return d.toISOString().slice(0, 10);
     }
-
-    // Aviso emergente a prueba de fallos: si notify.js no cargó, no rompe el flujo de guardado.
-    function safeNotify(message, opts){
-        try {
-            if (typeof window.notify === "function") window.notify(message, opts);
-        } catch (e) {
-            console.error(e);
-        }
-    }
-
-    function todayISO(){
-        return new Date().toLocaleDateString("en-CA", { timeZone: "America/Monterrey" });
-    }
-
-    function addDaysISO(dateISO, days){
-        const d = new Date(`${dateISO}T00:00:00`);
-        d.setDate(d.getDate() + Number(days || 0));
-        return d.toLocaleDateString("en-CA", { timeZone: "America/Monterrey" });
-    }
-
-    function dirLabel(d){
-        return d === "VIC_TO_LLE" ? "Victoria → Llera" : "Llera → Victoria";
-    }
-
-    function formatPrettyDate(iso){
-        const s = String(iso || "").trim();
-        if (!s) return "";
-        try {
-            const d = new Date(`${s}T12:00:00`);
-            if (isNaN(d.getTime())) return s;
-            const raw = new Intl.DateTimeFormat("es-MX", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-            }).format(d);
-            return raw.charAt(0).toUpperCase() + raw.slice(1);
-        } catch {
-            return s;
-        }
-    }
-
-    function formatDateShort(iso){
-        const parts = String(iso || "").split("-");
-        if (parts.length !== 3) return String(iso || "");
-        return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
-
-    function setDateHeading(iso, kicker){
-        const pretty = formatPrettyDate(iso);
-        if (kDatePretty) kDatePretty.textContent = pretty || iso || "—";
-        if (dateFake) dateFake.textContent = formatDateShort(iso) || "—";
-        if (kickerText) kickerText.textContent = kicker || "Horarios";
-    }
-
-    function hhmm(t){
-        return String(t || "").slice(0, 5);
-    }
-
-    function occupancyMeta(used, cap){
-        const c = Math.max(0, Number(cap) || 0);
-        const u = Math.min(c, Number(used) || 0);
-        const remaining = Math.max(0, c - u);
-        const pct = c > 0 ? Math.min(100, Math.round((u / c) * 100)) : 0;
-        let tone = "empty";
-        if (c > 0 && u >= c) tone = "full";
-        else if (u > 0 && remaining <= 2) tone = "tight";
-        else if (u > 0) tone = "ok";
-        let status = "Vacía";
-        if (tone === "full") status = "Llena";
-        else if (tone === "tight" || tone === "ok") status = remaining + (remaining === 1 ? " libre" : " libres");
-        return { c, u, remaining, pct, tone, status };
-    }
-
-    function syncDirectionChips(){
-        const current = directionEl?.value || "VIC_TO_LLE";
-        document.querySelectorAll("#directionWrap [data-dir]").forEach((btn) => {
-            btn.classList.toggle("is-on", btn.dataset.dir === current);
-        });
-    }
-
-    function tagByAvailability(avail){
-        const n = Number(avail || 0);
-        if (n <= 0) return "tag-bad";
-        if (n <= 2) return "tag-warn";
-        return "tag-ok";
-    }
-
-    function escapeHtml(s){
-        return String(s || "").replace(/[&<>"']/g, m => ({
-            "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"
-        }[m]));
+    function prettyDate(iso) {
+        const d = new Date(`${iso}T12:00:00Z`);
+        if (Number.isNaN(d.getTime())) return iso;
+        const text = new Intl.DateTimeFormat("es-MX", {weekday: "long", day: "numeric", month: "long", timeZone: "UTC"}).format(d);
+        return text.charAt(0).toUpperCase() + text.slice(1);
     }
 
     // Nunca lanza: devuelve {ok:false, message} si falla la red, la sesión expiró o la respuesta no es JSON.
-    async function parseResponse(res){
-        const type = String(res.headers.get("content-type") || "");
-        if (res.redirected && /\/login/.test(res.url)) {
-            return {ok: false, message: "Tu sesión expiró. Vuelve a iniciar sesión."};
-        }
-        if (!type.includes("application/json")) {
-            return {ok: false, message: res.status === 401 || res.status === 403
-                ? "Tu sesión expiró. Vuelve a iniciar sesión."
-                : `Respuesta inesperada del servidor (${res.status}).`};
-        }
+    async function api(url, body) {
         try {
-            return await res.json();
-        } catch {
-            return {ok: false, message: "No pude leer la respuesta del servidor."};
-        }
-    }
-
-    async function apiGet(url){
-        try {
-            return await parseResponse(await fetch(url, {credentials: "same-origin"}));
-        } catch {
-            return {ok: false, message: "Sin conexión con el servidor."};
-        }
-    }
-
-    async function apiPost(url, body){
-        try {
-            return await parseResponse(await fetch(url, {
-                method: "POST",
-                credentials: "same-origin",
-                headers: {"Content-Type":"application/json"},
-                body: JSON.stringify(body)
-            }));
-        } catch {
-            return {ok: false, message: "Sin conexión con el servidor."};
-        }
-    }
-
-    /* -----------------------------
-       OPS (2 columnas)
-    ----------------------------- */
-    function opsRowTemplate(r) {
-        const disabledBecauseTemplate = !r.template_active;
-        const tripEnabled = (String(r.trip_status || "OPEN").toUpperCase() === "OPEN");
-        const dayOff = !tripEnabled && !disabledBecauseTemplate;
-        const dayCancelledClass = dayOff ? "day-cancelled" : "";
-        const occ = occupancyMeta(r.used, r.capacity);
-        const time = hhmm(r.depart_time);
-
-        return `
-            <div class="slot-row is-${occ.tone} ${disabledBecauseTemplate ? "disabled-row" : ""} ${dayCancelledClass}"
-                 data-templateid="${r.template_id}"
-                 data-direction="${escapeHtml(r.direction)}"
-                 data-depart="${escapeHtml(r.depart_time)}"
-                 data-capacity="${Number(r.capacity || 0)}"
-                 data-used="${Number(r.used || 0)}">
-                <div class="slot-time mono">${escapeHtml(time)}</div>
-                <div class="slot-body">
-                    <div class="slot-top">
-                        <span class="slot-status">${dayOff ? "Deshabilitada este día" : occ.status}</span>
-                        <span class="slot-cap mono"><strong>${occ.u}</strong>/${occ.c}</span>
-                    </div>
-                    <div class="slot-meter" role="meter" aria-valuemin="0" aria-valuemax="${occ.c}" aria-valuenow="${occ.u}" aria-label="${occ.u} de ${occ.c} asientos" style="--w:${occ.pct}%"><span></span></div>
-                </div>
-                <div class="slot-actions">
-                    ${disabledBecauseTemplate ? `<span class="slot-tag-off" title="El horario base está inactivo: no se ofrece en ninguna fecha">Horario base inactivo</span>` : ""}
-                    ${dayOff ? `<span class="slot-tag-off is-day">Deshabilitada</span>` : ""}
-                    <label class="switch" title="Habilita o deshabilita solo esta salida en la fecha elegida">
-                        <span class="switch-text">Este día</span>
-                        <input class="trip-toggle" type="checkbox"
-                               ${tripEnabled ? "checked" : ""}
-                               ${disabledBecauseTemplate ? "disabled" : ""}>
-                    </label>
-                    <button class="btn-mini btn-mini-ghost tpl-link" type="button" title="Cambiar hora, cupo o estado para todas las fechas">${ico("wrench", 14)} Horario base</button>
-                </div>
-            </div>
-        `;
-    }
-
-    function bindOpsRow(rowEl, date) {
-        const templateId = Number(rowEl.dataset.templateid);
-        const rowDir = String(rowEl.dataset.direction || "");
-
-        rowEl.querySelector(".tpl-link")?.addEventListener("click", () => {
-            directionEl.value = rowDir;
-            syncDirectionChips();
-            setActiveTab("templates");
-        });
-
-        const tripToggle = rowEl.querySelector(".trip-toggle");
-
-        // ✅ Mejora 1 + 2: confirmación inteligente + refrescar SOLO fila
-        tripToggle?.addEventListener("change", async () => {
-            const enabled = tripToggle.checked;
-            const time = hhmm(rowEl.dataset.depart);
-
-            // confirmación inteligente al DESHABILITAR si hay usados
-            if (!enabled) {
-                const used = Number(rowEl.dataset.used || 0);
-                if (used > 0) {
-                    const ok = await Confirm.ask({
-                        title: `Deshabilitar la salida de las ${time}`,
-                        message: `Hay ${used} asiento(s) usados en este horario.\nSe cancelarán las reservas sin pagar de ese día.`,
-                        confirmText: "Deshabilitar",
-                        tone: "danger"
-                    });
-                    if (!ok) {
-                        tripToggle.checked = true;
-                        return;
-                    }
-                }
+            const res = await fetch(url, body === undefined
+                ? {credentials: "same-origin"}
+                : {method: "POST", credentials: "same-origin", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+            if ((res.redirected && /\/login/.test(res.url)) || res.status === 401 || res.status === 403) {
+                return {ok: false, message: "Tu sesión expiró. Vuelve a iniciar sesión."};
             }
+            const data = await res.json().catch(() => null);
+            return data || {ok: false, message: `Respuesta inesperada del servidor (${res.status}).`};
+        } catch {
+            return {ok: false, message: "Sin conexión con el servidor."};
+        }
+    }
 
-            tripToggle.disabled = true;
-            rowEl.classList.add("is-saving");
-            statusText.textContent = enabled ? "Habilitando…" : "Deshabilitando…";
+    // Si notify.js no cargó, el guardado no debe romperse.
+    function say(message, variant) {
+        if (typeof window.notify === "function") window.notify(message, {variant, delay: variant === "danger" ? 3500 : 2200});
+    }
 
-            const resp = await apiPost("/admin/api/horarios/trip", {
-                trip_date: date,
-                template_id: templateId,
-                enabled
+    function setBusy(button, busy) {
+        button.disabled = busy;
+        button.classList.toggle("is-busy", busy);
+    }
+
+    function column(direction, headers, rowsId) {
+        return `
+            <section class="hr-box" aria-label="${direction.from} a ${direction.to}">
+                <div class="hr-col-head">
+                    <h4>${direction.from} ${icon("arrow-right")} ${direction.to}</h4>
+                    <span class="hr-count"></span>
+                </div>
+                ${headers}
+                <div id="${rowsId}" data-direction="${direction.key}"></div>
+                <p class="hr-empty" hidden>Sin horarios en este rumbo.</p>
+            </section>`;
+    }
+
+    /* ---------- Salidas del día ---------- */
+    let opsRequest = 0;
+    let opsData = {};
+
+    function occupancy(row) {
+        const cap = Math.max(0, Number(row.capacity) || 0);
+        const used = Math.min(cap, Number(row.used) || 0);
+        const left = cap - used;
+        let tone = "empty";
+        if (cap > 0 && used >= cap) tone = "full";
+        else if (used > 0) tone = left <= 2 ? "tight" : "ok";
+        const text = tone === "full" ? "Llena" : (used ? plural(left, "libre") : "Vacía");
+        return {cap, used, tone, text, pct: cap ? Math.round((used / cap) * 100) : 0};
+    }
+
+    function makeOpsRow(data, date) {
+        const baseOff = !data.template_active;
+        const enabled = String(data.trip_status || "OPEN").toUpperCase() === "OPEN";
+        const occ = occupancy(data);
+        const time = hhmm(data.depart_time);
+        const status = baseOff ? "Horario base inactivo" : (enabled ? occ.text : "Deshabilitada este día");
+
+        const row = document.createElement("div");
+        row.className = `hr-row hr-op is-${occ.tone}${baseOff || !enabled ? " is-off" : ""}`;
+        row.dataset.id = data.template_id;
+        row.innerHTML = `
+            <span class="hr-time">${escapeHtml(time)}</span>
+            <div class="hr-load">
+                <span class="hr-status">${status}</span>
+                <span class="hr-meter" style="--w:${occ.pct}%"><span></span></span>
+            </div>
+            <span class="hr-cap" title="Asientos ocupados">${occ.used}/${occ.cap}</span>
+            <label class="hr-check" title="Solo afecta la fecha elegida">
+                <input type="checkbox" ${enabled && !baseOff ? "checked" : ""} ${baseOff ? "disabled" : ""}
+                       aria-label="Salida de las ${escapeHtml(time)}, ${routeName(data.direction)}, habilitada este día">
+                <span>Habilitada</span>
+            </label>
+            <button type="button" class="hr-icon-btn" title="Editar horario base" aria-label="Editar el horario base de las ${escapeHtml(time)}, ${routeName(data.direction)}">${icon("wrench")}</button>`;
+
+        row.querySelector("button").addEventListener("click", () => editBase(data.template_id));
+        const toggle = row.querySelector("input");
+        toggle.addEventListener("change", () => toggleTrip(row, toggle, data, date));
+        return row;
+    }
+
+    async function toggleTrip(row, toggle, data, date) {
+        const enabled = toggle.checked;
+        const time = hhmm(data.depart_time);
+        if (!enabled && Number(data.used) > 0) {
+            const ok = await Confirm.ask({
+                title: `Deshabilitar la salida de las ${time}`,
+                message: `Tiene ${plural(Number(data.used), "asiento")} en uso.\nSe cancelarán las reservas sin pagar de ese día.`,
+                confirmText: "Deshabilitar",
+                tone: "danger",
             });
-
-            tripToggle.disabled = false;
-            rowEl.classList.remove("is-saving");
-
-            if (!resp?.ok) {
-                tripToggle.checked = !enabled;
-                statusText.textContent = "No se guardó";
-                safeNotify(resp?.message || "No pude actualizar el horario del día.", {variant: "danger", delay: 3500});
+            if (!ok) {
+                toggle.checked = true;
                 return;
             }
+        }
 
-            // Primero el estado real en pantalla; el aviso emergente nunca debe poder bloquearlo.
-            statusText.textContent = enabled ? `Habilitada ${time}` : `Deshabilitada ${time}`;
+        toggle.disabled = true;
+        row.classList.add("is-saving");
+        const r = await api("/admin/api/horarios/trip", {trip_date: date, template_id: Number(data.template_id), enabled});
+        if (!r.ok) {
+            toggle.checked = !enabled;
+            toggle.disabled = false;
+            row.classList.remove("is-saving");
+            return say(r.message || "No pude actualizar la salida.", "danger");
+        }
 
-            // refresco la fila y el resumen de deshabilitadas
-            await refreshOpsRow(templateId, date, rowDir);
-            await refreshDisabledSummary();
+        const fresh = await api(`/admin/api/horarios?date=${encodeURIComponent(date)}&direction=${data.direction}`);
+        const updated = fresh.ok
+            ? (fresh.rows || []).find((x) => Number(x.template_id) === Number(data.template_id))
+            : null;
+        const next = updated || {...data, trip_status: enabled ? "OPEN" : "CANCELLED"};
+        if (date === dateInput.value && row.isConnected) {
+            opsData[data.direction] = opsData[data.direction].map((x) => (x === data ? next : x));
+            row.replaceWith(makeOpsRow(next, date));
+            paintOpsSummary();
+        }
+        loadDisabled();
 
-            const c = Number(resp.cancelledReservations || 0);
-            const p = Number(resp.rejectedPayments || 0);
-            const msg = enabled
-                ? `Salida de las ${time} habilitada para ese día.`
-                : (c || p
-                    ? `Salida de las ${time} deshabilitada. Cancelé ${c} reserva(s) y rechacé ${p} pago(s) pendiente(s).`
-                    : `Salida de las ${time} deshabilitada para ese día.`);
-            safeNotify(msg, {variant: "success", delay: 3000});
-        });
+        const cancelled = Number(r.cancelledReservations || 0);
+        const rejected = Number(r.rejectedPayments || 0);
+        let message = `Salida de las ${time} ${enabled ? "habilitada" : "deshabilitada"}.`;
+        if (!enabled && (cancelled || rejected)) {
+            message += ` Reservas canceladas: ${cancelled}. Pagos pendientes rechazados: ${rejected}.`;
+        }
+        say(message, "success");
     }
 
-    async function refreshOpsRow(templateId, date, direction) {
-        const data = await apiGet(`/admin/api/horarios?date=${encodeURIComponent(date)}&direction=${encodeURIComponent(direction)}`);
-        if (!data?.ok) return;
-
-        const rowData = (data.rows || []).find(x => Number(x.template_id) === Number(templateId));
-        if (!rowData) return;
-
-        const old = listEl.querySelector(`.ops-grid .slot-row[data-templateid="${templateId}"]`);
-        if (!old) return;
-
-        const tmp = document.createElement("div");
-        tmp.innerHTML = opsRowTemplate(rowData);
-        const fresh = tmp.firstElementChild;
-
-        old.replaceWith(fresh);
-        bindOpsRow(fresh, date);
-    }
-
-    async function refreshDisabledSummary(){
-        const from = todayISO();
-        const to = addDaysISO(from, 60);
-        const url = (dir) => `/admin/api/horarios/disabled-days?direction=${encodeURIComponent(dir)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
-        const [x, y] = await Promise.all([apiGet(url("VIC_TO_LLE")), apiGet(url("LLE_TO_VIC"))]);
-        if (!x?.ok || !y?.ok) return;
-
-        const rows = [...(x.rows || []), ...(y.rows || [])]
-            .sort((p, q) => String(p.trip_date).localeCompare(String(q.trip_date)) || String(p.depart_time).localeCompare(String(q.depart_time)));
-
-        const old = listEl.querySelector(".ops-disabled");
-        const wasOpen = !!old?.open;
-        const html = disabledSummaryHtml(rows);
-
-        if (!html) { old?.remove(); return; }
-
-        const tmp = document.createElement("div");
-        tmp.innerHTML = html;
-        const fresh = tmp.firstElementChild;
-        fresh.open = wasOpen;
-
-        if (old) old.replaceWith(fresh);
-        else listEl.prepend(fresh);
-        bindDisabledSummary();
+    function paintOpsSummary() {
+        const rows = DIRECTIONS.flatMap((d) => opsData[d.key] || []);
+        const open = rows.filter((r) => r.template_active && String(r.trip_status || "OPEN").toUpperCase() === "OPEN").length;
+        const seats = rows.reduce((n, r) => n + Number(r.used || 0), 0);
+        const past = dateInput.value < todayISO() ? " Fecha pasada." : "";
+        $("opsSummary").textContent = `${open} de ${plural(rows.length, "salida")} habilitadas, ${plural(seats, "asiento")} en uso.${past}`;
     }
 
     async function loadOps() {
-        const date = tripDateEl.value;
+        const date = dateInput.value;
+        const request = ++opsRequest;
+        $("todayBtn").hidden = date === todayISO();
+        $("opsTitle").textContent = prettyDate(date);
+        $("opsSummary").textContent = "Cargando salidas…";
+        $("opsRetry").hidden = true;
+        $("opsCols").classList.add("is-loading");
 
-        // ops: uso ambas direcciones; oculto selector dirección
-        directionWrap.hidden = true;
-        dateWrap.hidden = false;
+        const results = await Promise.all(DIRECTIONS.map((d) =>
+            api(`/admin/api/horarios?date=${encodeURIComponent(date)}&direction=${d.key}`)));
+        // Si ya se pidió otra fecha, esta respuesta llegó tarde y se ignora.
+        if (request !== opsRequest) return;
+        $("opsCols").classList.remove("is-loading");
 
-        kDir.textContent = "Ambas direcciones";
-        setDateHeading(date, date === todayISO() ? "Hoy" : "Operación");
-
-        if (!date) {
-            hint.textContent = "Selecciona una fecha.";
-            listEl.innerHTML = "";
+        const failed = results.find((r) => !r.ok);
+        if (failed) {
+            $("opsCols").innerHTML = "";
+            $("opsSummary").textContent = failed.message || "No pude cargar las salidas.";
+            $("opsRetry").hidden = false;
             return;
         }
 
-        hint.textContent = "Cargando…";
-        statusText.textContent = "";
+        $("opsCols").innerHTML = DIRECTIONS.map((d) => column(d, "", `ops-${d.key}`)).join("");
+        DIRECTIONS.forEach((d, i) => {
+            const rows = results[i].rows || [];
+            opsData[d.key] = rows;
+            const body = $(`ops-${d.key}`);
+            body.append(...rows.map((row) => makeOpsRow(row, date)));
+            const box = body.closest(".hr-box");
+            box.querySelector(".hr-count").textContent = plural(rows.length, "salida");
+            box.querySelector(".hr-empty").hidden = rows.length > 0;
+        });
+        paintOpsSummary();
+    }
 
+    async function loadDisabled() {
         const from = todayISO();
         const to = addDaysISO(from, 60);
-        const disabledUrl = (dir) => `/admin/api/horarios/disabled-days?direction=${encodeURIComponent(dir)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+        const results = await Promise.all(DIRECTIONS.map((d) =>
+            api(`/admin/api/horarios/disabled-days?direction=${d.key}&from=${from}&to=${to}`)));
+        if (results.some((r) => !r.ok)) return;
 
-        const [a, b, offA, offB] = await Promise.all([
-            apiGet(`/admin/api/horarios?date=${encodeURIComponent(date)}&direction=${encodeURIComponent("VIC_TO_LLE")}`),
-            apiGet(`/admin/api/horarios?date=${encodeURIComponent(date)}&direction=${encodeURIComponent("LLE_TO_VIC")}`),
-            apiGet(disabledUrl("VIC_TO_LLE")).catch(() => null),
-            apiGet(disabledUrl("LLE_TO_VIC")).catch(() => null)
-        ]);
-
-        const disabledRows = [...(offA?.rows || []), ...(offB?.rows || [])]
-            .sort((x, y) => String(x.trip_date).localeCompare(String(y.trip_date)) || String(x.depart_time).localeCompare(String(y.depart_time)));
-
-        if (!a?.ok || !b?.ok) {
-            hint.textContent = "Error al cargar.";
-            statusText.textContent = "—";
-            listEl.innerHTML = "";
-            return;
-        }
-
-        const left = a.rows || [];
-        const right = b.rows || [];
-
-        bOps.textContent = String(left.length + right.length);
-
-        listEl.innerHTML = disabledSummaryHtml(disabledRows) + `
-            <div class="ops-grid">
-                <section class="ops-col" aria-label="Victoria a Llera">
-                    <div class="ops-col-head">
-                        <div class="ops-col-route">
-                            <span>Victoria</span>
-                            <span class="ops-col-mid">${ico("arrow-left-right", 16)}</span>
-                            <span>Llera</span>
-                        </div>
-                        <span class="ops-col-count">${left.length}</span>
-                    </div>
-                    <div class="ops-list" id="opsLeft">
-                        ${left.length ? left.map(opsRowTemplate).join("") : `<div class="horarios-empty-col">Sin horarios en este rumbo.</div>`}
-                    </div>
-                </section>
-                <section class="ops-col" aria-label="Llera a Victoria">
-                    <div class="ops-col-head">
-                        <div class="ops-col-route">
-                            <span>Llera</span>
-                            <span class="ops-col-mid">${ico("arrow-left-right", 16)}</span>
-                            <span>Victoria</span>
-                        </div>
-                        <span class="ops-col-count">${right.length}</span>
-                    </div>
-                    <div class="ops-list" id="opsRight">
-                        ${right.length ? right.map(opsRowTemplate).join("") : `<div class="horarios-empty-col">Sin horarios en este rumbo.</div>`}
-                    </div>
-                </section>
-            </div>
-        `;
-
-        hint.textContent = "Listo.";
-        statusText.textContent = `${left.length + right.length} horario(s)`;
-
-        // bind events
-        listEl.querySelectorAll(".ops-grid .slot-row").forEach(row => bindOpsRow(row, date));
-        bindDisabledSummary();
-    }
-
-    /* -----------------------------
-       Filas de salidas deshabilitadas (resumen dentro de Salidas)
-    ----------------------------- */
-    function disabledDayRowTemplate(r){
-        const occ = occupancyMeta(r.used, r.capacity);
-        return `
-            <div class="slot-row day-cancelled is-${occ.tone}" data-templateid="${r.template_id}" data-tripdate="${escapeHtml(r.trip_date)}">
-                <div class="slot-time mono">${escapeHtml(hhmm(r.depart_time))}</div>
-                <div class="slot-body">
-                    <div class="slot-top">
-                        <span class="slot-status">${escapeHtml(dirLabel(r.direction))}</span>
-                        <span class="slot-cap mono"><strong>${occ.u}</strong>/${occ.c}</span>
-                    </div>
-                    <div class="slot-meter" role="meter" aria-valuemin="0" aria-valuemax="${occ.c}" aria-valuenow="${occ.u}" style="--w:${occ.pct}%"><span></span></div>
-                </div>
-                <div class="slot-actions">
-                    <button class="btn-mini btn-mini-primary enableBtn" type="button">${ico("check", 14)} Habilitar</button>
-                </div>
-            </div>
-        `;
-    }
-
-    function disabledSummaryHtml(rows){
-        if (!rows.length) return "";
-
-        const byDate = new Map();
-        rows.forEach(r => {
-            if (!byDate.has(r.trip_date)) byDate.set(r.trip_date, []);
-            byDate.get(r.trip_date).push(r);
-        });
-
-        const blocks = [];
-        for (const [d, items] of byDate.entries()){
-            blocks.push(`
-                <div class="group-date">
-                    <div class="group-title">
-                        <span class="group-date-label">${escapeHtml(formatPrettyDate(d) || d)}</span>
-                        <span class="ops-col-count">${items.length}</span>
-                    </div>
-                    ${items.map(disabledDayRowTemplate).join("")}
-                </div>
-            `);
-        }
-
-        return `
-            <details class="ops-disabled">
-                <summary>
-                    ${ico("ban", 14)}
-                    <strong>${rows.length}</strong> salida${rows.length === 1 ? "" : "s"} deshabilitada${rows.length === 1 ? "" : "s"} en los próximos 60 días
-                    <span class="ops-disabled-hint">Ver y habilitar</span>
-                </summary>
-                <div class="ops-disabled-body">${blocks.join("")}</div>
-            </details>
-        `;
-    }
-
-    function bindDisabledSummary(){
-        listEl.querySelectorAll(".ops-disabled .slot-row").forEach(row => {
-            const templateId = Number(row.dataset.templateid);
-            const tripDate = String(row.dataset.tripdate || "");
-            const enableBtn = row.querySelector(".enableBtn");
-
-            enableBtn?.addEventListener("click", async () => {
-                enableBtn.disabled = true;
-                statusText.textContent = "Habilitando…";
-
-                const r = await apiPost("/admin/api/horarios/trip", {
-                    trip_date: tripDate,
-                    template_id: templateId,
-                    enabled: true
-                });
-
-                enableBtn.disabled = false;
-
-                if (!r?.ok){
-                    statusText.textContent = "—";
-                    safeNotify("No pude habilitar.", {variant:"danger", delay:2200});
-                    return;
-                }
-
-                statusText.textContent = "Actualizado.";
-                safeNotify("Salida habilitada.", {variant:"success", delay:1400});
-                load();
+        const rows = results.flatMap((r) => r.rows || [])
+            .sort((a, b) => `${a.trip_date} ${a.depart_time}`.localeCompare(`${b.trip_date} ${b.depart_time}`));
+        $("offBox").hidden = !rows.length;
+        $("offLabel").textContent = `${plural(rows.length, "salida")} deshabilitada${rows.length === 1 ? "" : "s"} en los próximos 60 días`;
+        $("offList").replaceChildren(...rows.map((data) => {
+            const row = document.createElement("div");
+            row.className = "hr-row hr-off-row";
+            row.innerHTML = `
+                <button type="button" class="hr-link">${escapeHtml(prettyDate(data.trip_date))}</button>
+                <span class="hr-time">${escapeHtml(hhmm(data.depart_time))}</span>
+                <span>${routeName(data.direction)}</span>
+                <button type="button" class="btn-mini">${icon("check")} Habilitar</button>`;
+            row.querySelector(".hr-link").addEventListener("click", () => setDate(data.trip_date));
+            const enable = row.querySelector(".btn-mini");
+            enable.addEventListener("click", async () => {
+                setBusy(enable, true);
+                const r = await api("/admin/api/horarios/trip", {trip_date: data.trip_date, template_id: Number(data.template_id), enabled: true});
+                setBusy(enable, false);
+                if (!r.ok) return say(r.message || "No pude habilitar la salida.", "danger");
+                say(`Salida de las ${hhmm(data.depart_time)} habilitada.`, "success");
+                loadDisabled();
+                loadOps();
             });
+            return row;
+        }));
+    }
+
+    function setDate(iso) {
+        dateInput.value = iso || todayISO();
+        loadOps();
+    }
+
+    /* ---------- Horarios base ---------- */
+    let baseLoaded = false;
+    let baseLoading = null;
+    const baseRows = () => Array.from($("baseCols").querySelectorAll(".hr-tpl"));
+    const validCap = (value) => value.trim() !== "" && Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= MAX_CAP;
+    const field = (row, name) => row.querySelector(`[name="${name}"]`);
+
+    function paintTemplate(row) {
+        const s = row.saved;
+        const time = field(row, "depart_time");
+        const cap = field(row, "capacity");
+        const active = field(row, "active").checked;
+        const dirty = time.value !== hhmm(s.depart_time) || cap.value !== String(s.capacity_passengers) || active !== !!Number(s.active);
+        time.setAttribute("aria-invalid", time.value ? "false" : "true");
+        cap.setAttribute("aria-invalid", validCap(cap.value) ? "false" : "true");
+        row.classList.toggle("is-dirty", dirty);
+        row.classList.toggle("is-off", !active);
+        row.querySelector(".hr-dirty-actions").hidden = !dirty;
+        row.querySelector(".hr-delete").hidden = dirty;
+        const save = row.querySelector(".hr-save");
+        if (!save.classList.contains("is-busy")) save.disabled = !time.value || !validCap(cap.value);
+    }
+
+    function fillTemplate(row) {
+        field(row, "depart_time").value = hhmm(row.saved.depart_time);
+        field(row, "capacity").value = String(row.saved.capacity_passengers);
+        field(row, "active").checked = !!Number(row.saved.active);
+        const label = `${hhmm(row.saved.depart_time)}, ${routeName(row.saved.direction)}`;
+        field(row, "depart_time").setAttribute("aria-label", `Hora del horario de las ${label}`);
+        field(row, "capacity").setAttribute("aria-label", `Cupo del horario de las ${label}`);
+        field(row, "active").setAttribute("aria-label", `Horario de las ${label} activo`);
+        row.querySelector(".hr-delete").setAttribute("aria-label", `Eliminar el horario de las ${label}`);
+        paintTemplate(row);
+    }
+
+    function makeTemplateRow(data) {
+        const row = document.createElement("form");
+        row.className = "hr-row hr-tpl";
+        row.noValidate = true;
+        row.dataset.id = data.id;
+        row.saved = {...data};
+        row.innerHTML = `
+            <input class="hr-input" name="depart_time" type="time">
+            <input class="hr-input" name="capacity" type="number" inputmode="numeric" min="0" max="${MAX_CAP}" step="1">
+            <label class="hr-check"><input name="active" type="checkbox"> <span>Activo</span></label>
+            <div class="hr-actions">
+                <span class="hr-dirty-actions" hidden>
+                    <button type="button" class="btn-mini btn-mini-ghost hr-undo">Deshacer</button>
+                    <button type="submit" class="btn-mini btn-mini-primary hr-save">${icon("check")} Guardar</button>
+                </span>
+                <button type="button" class="hr-icon-btn hr-delete" title="Eliminar horario">${icon("trash-2")}</button>
+            </div>`;
+        fillTemplate(row);
+        row.addEventListener("input", () => paintTemplate(row));
+        row.addEventListener("change", () => paintTemplate(row));
+        row.addEventListener("submit", (ev) => {
+            ev.preventDefault();
+            saveTemplate(row);
         });
+        row.querySelector(".hr-undo").addEventListener("click", () => fillTemplate(row));
+        row.querySelector(".hr-delete").addEventListener("click", () => deleteTemplate(row));
+        return row;
     }
 
-    /* -----------------------------
-       TAB: Horarios base (CRUD)
-    ----------------------------- */
-    function templateRowTemplate(t){
-        const active = Number(t.active) === 1;
-
-        return `
-            <div class="slot-row tpl-row ${active ? "" : "disabled-row"}" data-id="${t.id}">
-                <div class="slot-time mono">${escapeHtml(hhmm(t.depart_time))}</div>
-                <div class="slot-body">
-                    <div class="tpl-fields">
-                        <label class="tpl-field">
-                            <span>Hora</span>
-                            <input class="t-time" type="time" value="${escapeHtml(t.depart_time)}" aria-label="Hora plantilla ${t.id}">
-                        </label>
-                        <label class="tpl-field tpl-field-cap">
-                            <span>Cupo <em>asientos</em></span>
-                            <input class="t-cap" type="number" inputmode="numeric" min="0" max="${TEMPLATE_MAX_CAP}" step="1" value="${Number(t.capacity_passengers || 0)}" aria-label="Capacidad plantilla ${t.id}">
-                        </label>
-                    </div>
-                </div>
-                <div class="slot-actions">
-                    <label class="switch" title="Activa o desactiva esta plantilla (se aplica al guardar)">
-                        <span class="switch-text">Activa</span>
-                        <input class="t-active" type="checkbox" ${active ? "checked" : ""}>
-                    </label>
-                    <button class="btn-mini btn-mini-primary t-save" type="button" disabled>${ico("check", 14)} Guardar</button>
-                    <button class="btn-mini btn-mini-danger t-delete" type="button" title="Eliminar horario">${ico("trash-2", 14)} Eliminar</button>
-                </div>
-            </div>
-        `;
-    }
-
-    async function loadTemplates(){
-        const direction = directionEl.value;
-
-        directionWrap.hidden = false;
-        dateWrap.hidden = true;
-
-        kDir.textContent = dirLabel(direction);
-        setDateHeading("", "Plantillas");
-        if (kDatePretty) kDatePretty.textContent = "Horarios base";
-
-        hint.textContent = "Cargando horarios base…";
-        statusText.textContent = "";
-
-        const data = await apiGet(`/admin/api/templates?direction=${encodeURIComponent(direction)}&includeInactive=1`);
-        if (!data?.ok){
-            hint.textContent = "Error al cargar.";
-            statusText.textContent = "—";
-            listEl.innerHTML = "";
-            return;
+    async function saveTemplate(row) {
+        const button = row.querySelector(".hr-save");
+        if (button.disabled || !row.classList.contains("is-dirty")) return;
+        const body = {
+            id: Number(row.saved.id),
+            direction: row.saved.direction,
+            depart_time: field(row, "depart_time").value,
+            capacity_passengers: Number(field(row, "capacity").value),
+            active: field(row, "active").checked ? 1 : 0,
+        };
+        if (Number(row.saved.active) && !body.active) {
+            const ok = await Confirm.ask({
+                title: `Desactivar el horario de las ${body.depart_time}`,
+                message: "Dejará de ofrecerse en todas las fechas. Las reservas existentes no se modifican.",
+                confirmText: "Desactivar",
+                tone: "danger",
+            });
+            if (!ok) return;
         }
 
-        const rows = data.rows || [];
-        bTemplates.textContent = String(rows.length);
+        setBusy(button, true);
+        const r = await api("/admin/api/templates/update", body);
+        setBusy(button, false);
+        if (!r.ok) {
+            paintTemplate(row);
+            return say(r.message || "No pude guardar el horario.", "danger");
+        }
+        // Solo cambia esta fila: lo pendiente en las demás se conserva.
+        row.saved = body;
+        fillTemplate(row);
+        placeTemplate(row);
+        paintBase();
+        say(`Horario de las ${body.depart_time} guardado.`, "success");
+    }
 
-        const addForm = `
-            <div class="tpl-add" id="addForm">
-                <div class="tpl-add-head">
-                    <div>
-                        <p class="tpl-add-title">${ico("plus", 14)} Nueva plantilla</p>
-                        <p class="tpl-add-sub">Crea un horario base para la dirección elegida.</p>
-                    </div>
-                </div>
-                <div class="row-form">
-                    <div class="field">
-                        <div class="mini">Dirección</div>
-                        <select id="addDirection">
-                            <option value="VIC_TO_LLE" ${direction==="VIC_TO_LLE"?"selected":""}>Victoria → Llera</option>
-                            <option value="LLE_TO_VIC" ${direction==="LLE_TO_VIC"?"selected":""}>Llera → Victoria</option>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <div class="mini">Hora</div>
-                        <input id="addTime" type="time" value="06:30">
-                    </div>
-                    <div class="field field-cap">
-                        <div class="mini">Cupo <em>asientos</em></div>
-                        <input id="addCap" type="number" inputmode="numeric" min="0" max="${TEMPLATE_MAX_CAP}" step="1" value="14">
-                    </div>
-                    <div class="field field-active">
-                        <div class="mini">Estado</div>
-                        <select id="addActive">
-                            <option value="1" selected>Activa</option>
-                            <option value="0">Inactiva</option>
-                        </select>
-                    </div>
-                    <button class="btn btn-wine" type="button" id="addBtn">${ico("plus", 16)} Agregar</button>
-                </div>
-            </div>
-        `;
+    async function deleteTemplate(row) {
+        const time = hhmm(row.saved.depart_time);
+        const deleted = await Confirm.ask({
+            title: `Eliminar el horario de las ${time}`,
+            message: "Se borrará el horario base y sus salidas ya creadas. Esta acción no se puede deshacer. Si ya tiene reservas, no se podrá eliminar: desactívalo en su lugar.",
+            confirmText: "Eliminar",
+            tone: "danger",
+            action: async () => {
+                const r = await api("/admin/api/templates/delete", {id: Number(row.saved.id)});
+                return r.ok ? {ok: true} : {ok: false, message: r.message || "No pude eliminar el horario."};
+            },
+        });
+        if (!deleted) return;
+        row.remove();
+        paintBase();
+        say(`Horario de las ${time} eliminado.`, "success");
+    }
 
-        const listBlock = rows.length
-            ? `<div class="tpl-list">${rows.map(templateRowTemplate).join("")}</div>`
-            : `<div class="horarios-empty-col">Aún no hay horarios base.</div>`;
+    // Acomoda la fila por hora dentro de su columna.
+    function placeTemplate(row) {
+        const body = $(`base-${row.saved.direction}`);
+        const time = hhmm(row.saved.depart_time);
+        const after = Array.from(body.children).find((other) => other !== row && hhmm(other.saved.depart_time) > time);
+        const wanted = after || null;
+        if (row.parentNode !== body || row.nextElementSibling !== wanted) body.insertBefore(row, wanted);
+    }
 
-        listEl.innerHTML = addForm + listBlock;
+    function paintBase() {
+        const rows = baseRows();
+        const active = rows.filter((row) => Number(row.saved.active)).length;
+        $("baseSummary").textContent = `${active} de ${plural(rows.length, "horario")} activos. Aplican a todas las fechas.`;
+        for (const direction of DIRECTIONS) {
+            const box = $(`base-${direction.key}`).closest(".hr-box");
+            const count = $(`base-${direction.key}`).children.length;
+            box.querySelector(".hr-count").textContent = plural(count, "horario");
+            box.querySelector(".hr-empty").hidden = count > 0;
+        }
+    }
 
-        hint.textContent = "Listo.";
-        statusText.textContent = `${rows.length} base`;
-
-        const addBtn = document.getElementById("addBtn");
-        addBtn?.addEventListener("click", async () => {
-            const dir = document.getElementById("addDirection").value;
-            const time = document.getElementById("addTime").value;
-            const cap = Number(document.getElementById("addCap").value || 0);
-            const active = Number(document.getElementById("addActive").value || 1);
-
-            if (!time) { safeNotify("Indica la hora.", {variant:"danger", delay:2300}); return; }
-            if (!Number.isInteger(cap) || cap < 0 || cap > TEMPLATE_MAX_CAP) {
-                safeNotify(`El cupo debe ser un entero entre 0 y ${TEMPLATE_MAX_CAP}.`, {variant:"danger", delay:2800});
-                return;
+    function loadBase() {
+        if (baseLoaded) return Promise.resolve(true);
+        if (baseLoading) return baseLoading;
+        $("baseRetry").hidden = true;
+        $("baseSummary").textContent = "Cargando horarios…";
+        baseLoading = api("/admin/api/templates?includeInactive=1").then((r) => {
+            baseLoading = null;
+            if (!r.ok) {
+                $("baseSummary").textContent = r.message || "No pude cargar los horarios.";
+                $("baseRetry").hidden = false;
+                return false;
             }
-
-            addBtn.disabled = true;
-            addBtn.classList.add("is-busy");
-            statusText.textContent = "Agregando…";
-
-            const r = await apiPost("/admin/api/templates/create", {
-                direction: dir,
-                depart_time: time,
-                capacity_passengers: cap,
-                active
-            });
-
-            addBtn.disabled = false;
-            addBtn.classList.remove("is-busy");
-
-            if (!r?.ok){
-                statusText.textContent = "No se agregó";
-                safeNotify(r?.message || "No pude agregar el horario.", {variant:"danger", delay:3500});
-                return;
+            const headers = `<div class="hr-labels" aria-hidden="true"><span>Hora</span><span>Cupo</span></div>`;
+            $("baseCols").innerHTML = DIRECTIONS.map((d) => column(d, headers, `base-${d.key}`)).join("");
+            for (const data of r.rows || []) {
+                $(`base-${data.direction}`)?.appendChild(makeTemplateRow(data));
             }
-
-            statusText.textContent = "Agregado.";
-            safeNotify("Horario base agregado.", {variant:"success", delay:1500});
-            load();
+            $("baseCols").hidden = false;
+            baseLoaded = true;
+            paintBase();
+            return true;
         });
-
-        listEl.querySelectorAll(".slot-row[data-id]").forEach(row => {
-            const id = Number(row.dataset.id);
-            const timeEl = row.querySelector(".t-time");
-            const capEl = row.querySelector(".t-cap");
-            const activeEl = row.querySelector(".t-active");
-            const saveBtn = row.querySelector(".t-save");
-
-            // Guardar solo se habilita cuando hay cambios.
-            const initial = { time: timeEl.value, cap: capEl.value, active: activeEl.checked };
-            const syncDirty = () => {
-                const dirty = timeEl.value !== initial.time || capEl.value !== initial.cap || activeEl.checked !== initial.active;
-                row.classList.toggle("is-dirty", dirty);
-                saveBtn.disabled = !dirty;
-            };
-            [timeEl, capEl].forEach((el) => el.addEventListener("input", syncDirty));
-            activeEl.addEventListener("change", syncDirty);
-            [timeEl, capEl].forEach((el) => el.addEventListener("keydown", (ev) => {
-                if (ev.key === "Enter" && !saveBtn.disabled) saveBtn.click();
-            }));
-
-            saveBtn?.addEventListener("click", async () => {
-                const capValue = Number(capEl.value);
-                if (!timeEl.value) { safeNotify("Indica la hora.", {variant:"danger", delay:2300}); return; }
-                if (!Number.isInteger(capValue) || capValue < 0 || capValue > TEMPLATE_MAX_CAP) {
-                    safeNotify(`El cupo debe ser un entero entre 0 y ${TEMPLATE_MAX_CAP}.`, {variant:"danger", delay:2800});
-                    return;
-                }
-
-                if (initial.active && !activeEl.checked) {
-                    const okOff = await Confirm.ask({
-                        title: `Desactivar el horario de las ${hhmm(timeEl.value)}`,
-                        message: "Dejará de ofrecerse en todas las fechas. Las reservas existentes no se modifican.",
-                        confirmText: "Desactivar",
-                        tone: "danger"
-                    });
-                    if (!okOff) return;
-                }
-
-                saveBtn.disabled = true;
-                saveBtn.classList.add("is-busy");
-                statusText.textContent = "Guardando…";
-
-                const r = await apiPost("/admin/api/templates/update", {
-                    id,
-                    direction: directionEl.value,
-                    depart_time: timeEl.value,
-                    capacity_passengers: Number(capEl.value || 0),
-                    active: activeEl.checked ? 1 : 0
-                });
-
-                saveBtn.classList.remove("is-busy");
-
-                if (!r?.ok){
-                    saveBtn.disabled = false;
-                    statusText.textContent = "No se guardó";
-                    safeNotify(r?.message || "No pude guardar.", {variant:"danger", delay:3500});
-                    return;
-                }
-
-                statusText.textContent = "Guardado";
-                safeNotify(`Horario de las ${hhmm(timeEl.value)} guardado.`, {variant:"success", delay:2200});
-                load();
-            });
-
-            row.querySelector(".t-delete")?.addEventListener("click", async () => {
-                const label = hhmm(initial.time);
-                const deleted = await Confirm.ask({
-                    title: `Eliminar el horario de las ${label}`,
-                    message: "Se borrará el horario base y sus salidas ya creadas. Esta acción no se puede deshacer. Si ya tiene reservas, no se podrá eliminar: desactívalo en su lugar.",
-                    confirmText: "Eliminar",
-                    tone: "danger",
-                    action: async () => {
-                        statusText.textContent = "Eliminando…";
-                        const r = await apiPost("/admin/api/templates/delete", { id });
-                        if (!r?.ok) {
-                            statusText.textContent = "No se eliminó";
-                            return { ok: false, message: r?.message || "No pude eliminar el horario." };
-                        }
-                        return { ok: true };
-                    }
-                });
-
-                if (!deleted) return;
-                statusText.textContent = "Eliminado.";
-                safeNotify(`Horario de las ${label} eliminado.`, {variant:"success", delay:2200});
-                load();
-            });
-        });
+        return baseLoading;
     }
 
-    /* -----------------------------
-       Router UI
-    ----------------------------- */
-    function setActiveTab(tab){
-        currentTab = tab || "ops";
-        tabsEl?.querySelectorAll(".tabbtn").forEach(btn => {
-            const on = btn.dataset.tab === currentTab;
-            btn.classList.toggle("is-active", on);
-            btn.setAttribute("aria-selected", on ? "true" : "false");
-        });
-        load();
+    async function editBase(id) {
+        showTab("base");
+        if (!(await loadBase())) return;
+        const row = baseRows().find((x) => Number(x.dataset.id) === Number(id));
+        if (!row) return;
+        row.scrollIntoView({block: "center"});
+        field(row, "depart_time").focus();
     }
 
-    async function load(){
-        if (currentTab === "ops") return loadOps();
-        if (currentTab === "templates") return loadTemplates();
-        return loadOps();
+    /* ---------- Nuevo horario ---------- */
+    const addForm = $("addForm");
+
+    function toggleAdd(open) {
+        addForm.hidden = !open;
+        $("addToggle").setAttribute("aria-expanded", String(open));
+        $("addError").hidden = true;
+        if (!open) return;
+        addForm.reset();
+        addForm.elements.capacity.value = 14;
+        addForm.elements.depart_time.focus();
     }
 
-    tabsEl?.addEventListener("click", (e) => {
-        const btn = e.target.closest(".tabbtn");
-        if (!btn) return;
-        setActiveTab(btn.dataset.tab);
+    $("addToggle").addEventListener("click", () => toggleAdd(addForm.hidden));
+    $("addCancel").addEventListener("click", () => toggleAdd(false));
+    addForm.addEventListener("input", () => { $("addError").hidden = true; });
+    addForm.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const f = addForm.elements;
+        const showError = (text) => {
+            $("addError").textContent = text;
+            $("addError").hidden = false;
+        };
+        if (!(await loadBase())) return showError("Primero deben cargar los horarios.");
+        if (!f.depart_time.value) return showError("Escribe la hora.");
+        if (!validCap(f.capacity.value)) return showError(`El cupo debe ser un número entero entre 0 y ${MAX_CAP}.`);
+
+        const body = {
+            direction: f.direction.value,
+            depart_time: f.depart_time.value,
+            capacity_passengers: Number(f.capacity.value),
+            active: f.active.checked ? 1 : 0,
+        };
+        if (baseRows().some((row) => row.saved.direction === body.direction && hhmm(row.saved.depart_time) === body.depart_time)) {
+            return showError("Ya existe un horario a esa hora en ese rumbo.");
+        }
+
+        setBusy($("addSave"), true);
+        const r = await api("/admin/api/templates/create", body);
+        setBusy($("addSave"), false);
+        if (!r.ok) return showError(r.message || "No pude agregar el horario.");
+
+        const row = makeTemplateRow({...body, id: r.id});
+        placeTemplate(row);
+        paintBase();
+        toggleAdd(false);
+        say(`Horario de las ${body.depart_time} agregado.`, "success");
     });
 
-    // cambio de fecha => refresca ops
-    tripDateEl?.addEventListener("change", () => {
-        setDateHeading(tripDateEl.value, tripDateEl.value === todayISO() ? "Hoy" : "Operación");
-        if (currentTab === "ops") load();
+    /* ---------- Pestañas y fecha ---------- */
+    function showTab(tab) {
+        const ops = tab === "ops";
+        // Se ocultan en lugar de volver a dibujarse: así no se pierden cambios sin guardar.
+        $("panelOps").hidden = !ops;
+        $("panelBase").hidden = ops;
+        $("dateNav").hidden = !ops;
+        $("addToggle").hidden = ops;
+        document.title = ops ? "Horarios de salida" : "Horarios base";
+        for (const button of document.querySelectorAll(".hr-tab")) {
+            const on = button.dataset.tab === tab;
+            button.classList.toggle("is-on", on);
+            button.setAttribute("aria-selected", String(on));
+        }
+    }
+
+    $("tabOps").addEventListener("click", () => {
+        if (!$("panelOps").hidden) return;
+        showTab("ops");
+        loadOps();
+        loadDisabled();
+    });
+    $("tabBase").addEventListener("click", () => {
+        showTab("base");
+        loadBase();
+    });
+    dateInput.addEventListener("change", () => setDate(dateInput.value));
+    $("prevDay").addEventListener("click", () => setDate(addDaysISO(dateInput.value || todayISO(), -1)));
+    $("nextDay").addEventListener("click", () => setDate(addDaysISO(dateInput.value || todayISO(), 1)));
+    $("todayBtn").addEventListener("click", () => setDate(todayISO()));
+    $("opsRetry").addEventListener("click", loadOps);
+    $("baseRetry").addEventListener("click", loadBase);
+    window.addEventListener("beforeunload", (ev) => {
+        if ($("baseCols").querySelector(".hr-tpl.is-dirty")) ev.preventDefault();
     });
 
-    // dirección solo afecta tabs que la usan
-    directionEl?.addEventListener("change", () => {
-        if (currentTab !== "ops") load();
-    });
-
-    loadBtn?.addEventListener("click", load);
-
-    prevDay?.addEventListener("click", () => {
-        const current = tripDateEl.value || todayISO();
-        tripDateEl.value = addDaysISO(current, -1);
-        setDateHeading(tripDateEl.value, tripDateEl.value === todayISO() ? "Hoy" : "Operación");
-        if (currentTab === "ops") load();
-    });
-
-    nextDay?.addEventListener("click", () => {
-        const current = tripDateEl.value || todayISO();
-        tripDateEl.value = addDaysISO(current, 1);
-        setDateHeading(tripDateEl.value, tripDateEl.value === todayISO() ? "Hoy" : "Operación");
-        if (currentTab === "ops") load();
-    });
-
-    document.querySelectorAll("#directionWrap [data-dir]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            if (!directionEl) return;
-            directionEl.value = btn.dataset.dir;
-            syncDirectionChips();
-            if (currentTab !== "ops") load();
-        });
-    });
-
-    if (!tripDateEl.value) tripDateEl.value = todayISO();
-    setDateHeading(tripDateEl.value, "Hoy");
-    kDir.textContent = "Ambas direcciones";
-    syncDirectionChips();
-
-    load();
+    setDate(todayISO());
+    loadDisabled();
 </script>
 </body>
 </html>

@@ -2056,9 +2056,13 @@ html[data-theme="dark"] .page-reserve .price-breakdown-item .mini-tag {
 /* ---------- Paso 2: Datos ---------- */
 .page-reserve .rv-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
 .page-reserve .rv-field { min-width: 0; }
-.page-reserve .rv-input { position: relative; }
+/* Iconos y campo comparten la primera fila: así el mensaje de error, que cae debajo, no los descuadra. */
+.page-reserve .rv-input { display: grid; grid-template-columns: minmax(0, 1fr); }
+.page-reserve .rv-input > .form-control,
+.page-reserve .rv-input > .rv-input-ico,
+.page-reserve .rv-input > .rv-input-ok { grid-area: 1 / 1; }
 .page-reserve .rv-input .form-control { min-height: 48px; padding-left: 2.8rem; font-size: 1rem; border-radius: 12px; }
-.page-reserve .rv-input-ico { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); display: inline-flex; color: var(--muted); pointer-events: none; }
+.page-reserve .rv-input-ico { position: relative; z-index: 6; align-self: center; justify-self: start; margin-left: 0.9rem; display: inline-flex; color: var(--muted); pointer-events: none; }
 .page-reserve .rv-input:focus-within .rv-input-ico { color: var(--wine); }
 
 .page-reserve .rv-names { padding: 0.9rem 1rem; border-radius: 14px; background: color-mix(in srgb, var(--wine) 5%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent); }
@@ -2154,7 +2158,7 @@ html[data-theme="dark"] .page-reserve .price-breakdown-item .mini-tag {
 .page-reserve .rv-card-title { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.8rem; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .page-reserve .rv-card-title svg { color: var(--wine); }
 .page-reserve .rv-names.rv-card { background: var(--card); }
-.page-reserve .rv-input .rv-input-ok { position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%); display: none; color: #1e8e4e; pointer-events: none; }
+.page-reserve .rv-input .rv-input-ok { position: relative; z-index: 6; align-self: center; justify-self: end; margin-right: 0.85rem; display: none; color: #1e8e4e; pointer-events: none; }
 .page-reserve .rv-input.is-valid .rv-input-ok { display: inline-flex; }
 .page-reserve .rv-input.is-valid .form-control { border-color: color-mix(in srgb, #1e8e4e 55%, var(--border)); padding-right: 2.6rem; }
 .page-reserve .rv-privacy { display: flex; align-items: center; gap: 0.4rem; margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--muted); }

@@ -2,7 +2,7 @@
 <html lang="es" data-theme="light">
 <head>
     <%- include('partials/head', {
-    title: 'Agenda ' + (() => { try { return new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(String(date) + 'T12:00:00')).replace(' de ', ' ').replace('.', ''); } catch (e) { return String(date || ''); } })() + ' | Admin',
+    title: String(date) === new Date().toLocaleDateString('en-CA', { timeZone: 'America/Monterrey' }) ? 'Agenda de hoy' : 'Agenda: ' + (() => { try { return new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(String(date) + 'T12:00:00')).replace(' de ', ' ').replace('.', ''); } catch (e) { return String(date || ''); } })(),
     description: 'Agenda administrativa de salidas y reservas.',
     noindex: true
     }) %>
@@ -125,7 +125,7 @@
             </p>
             <p class="agenda-date-meta">
                 <% if (isToday) { %><span class="agenda-today-dot">Hoy</span><% } %>
-                <%= shownTrips.length %> salida<%= shownTrips.length === 1 ? '' : 's' %><% if (onlyWithTrip) { %> con viaje<% } %>
+                <%= shownTrips.length %> salida<%= shownTrips.length === 1 ? '' : 's' %><% if (onlyWithTrip) { %> con reservas<% } %>
             </p>
         </div>
 
@@ -157,7 +157,7 @@
                    <%= onlyWithTrip ? '' : 'aria-current="true"' %>>Todas</a>
                 <a class="agenda-seg-btn <%= onlyWithTrip ? 'is-on' : '' %>"
                    href="/admin/agenda?date=<%= encodeURIComponent(date || '') %>&onlyWithTrip=1"
-                   <%= onlyWithTrip ? 'aria-current="true"' : '' %>>Con viaje</a>
+                   <%= onlyWithTrip ? 'aria-current="true"' : '' %>>Con reservas</a>
             </div>
         </form>
     </div>
@@ -177,7 +177,7 @@
                aria-label="<%= formatAgendaDate(day.date) %><%= day.date === todayISO ? ', hoy' : '' %>: <%= day.passengers %> pasajeros, <%= day.packages %> paquetes"
                <%- isSelected ? 'aria-current="date"' : '' %>>
                 <span class="agenda-week-name"><%= weekday.charAt(0).toUpperCase() + weekday.slice(1) %> <strong><%= dayObj.getUTCDate() %></strong></span>
-                <span class="agenda-week-load"><%= load.length ? load.join(', ') : 'Sin viajes' %></span>
+                <span class="agenda-week-load"><%= load.length ? load.join(', ') : 'Sin reservas' %></span>
             </a>
         <% }) %>
     </nav>
@@ -213,7 +213,7 @@
     <% if (!shownTrips.length) { %>
         <div class="agenda-empty">
             <div class="agenda-empty-ico" aria-hidden="true"><%- include('partials/icon', { name: 'bus', size: 22 }) %></div>
-            <div class="h6 mb-1"><%= onlyWithTrip ? 'Sin salidas con viaje' : 'Sin salidas' %></div>
+            <div class="h6 mb-1"><%= onlyWithTrip ? 'Sin salidas con reservas' : 'Sin salidas' %></div>
             <div class="subtle"><%= onlyWithTrip
                 ? 'No hay pasajeros ni paquetería en este día. Quita el filtro para ver el tablero completo.'
                 : 'Cambia la fecha para ver otras salidas.' %></div>

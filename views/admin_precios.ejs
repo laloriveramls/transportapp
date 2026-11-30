@@ -2,7 +2,7 @@
 <html lang="es" data-theme="light">
 <head>
     <%- include('partials/head', {
-    title: 'Precios y paradas | Admin',
+    title: 'Precios y paradas',
     description: 'Tarifas base, ciudades y paradas.',
     noindex: true
     }) %>
@@ -25,21 +25,103 @@
             </div>
         </div>
         <div class="home-tabs-body">
-            <div class="horarios-toolbar">
-                <div class="horarios-tabs-bar">
-                    <div class="horarios-date-block">
-                        <p class="horarios-date-label">Tarifas base, ciudades y paradas</p>
-                        <p class="horarios-date-meta">Catálogo</p>
-                    </div>
-                    <div class="horarios-status">
-                        <span class="status-pill" id="statusText">—</span>
-                    </div>
-                </div>
-            </div>
+            <p class="prc-sub" id="loadState" role="status">Cargando precios…</p>
+            <button type="button" class="btn-mini" id="retryBtn" hidden><%- include('partials/icon', { name: 'refresh-cw', size: 14 }) %> Reintentar</button>
 
-            <div class="slots-wrap">
-                <p class="hint visually-hidden" id="hint">Cargando…</p>
-                <div id="list"></div>
+            <div id="content" hidden>
+                <section class="prc-section" aria-labelledby="faresTitle">
+                    <div class="prc-head">
+                        <div class="prc-head-text">
+                            <h3 class="prc-title" id="faresTitle">Tarifas generales</h3>
+                            <p class="prc-sub">Viaje entre las dos ciudades y paquetería. <span id="updatedAt"></span></p>
+                        </div>
+                    </div>
+
+                    <form class="prc-box" id="faresForm" novalidate>
+                        <div class="prc-fares">
+                            <label class="prc-fare">
+                                <span class="prc-fare-name">Adulto</span>
+                                <span class="prc-fare-amount">$<input data-fare="passenger_price_mxn" type="number" min="0" step="any" inputmode="decimal"></span>
+                                <span class="prc-fare-note"></span>
+                            </label>
+                            <label class="prc-fare">
+                                <span class="prc-fare-name">Niño de 6 a 10 años</span>
+                                <span class="prc-fare-amount">$<input data-fare="child_price_mxn" type="number" min="0" step="any" inputmode="decimal"></span>
+                                <span class="prc-fare-note"></span>
+                            </label>
+                            <label class="prc-fare">
+                                <span class="prc-fare-name">Paquete</span>
+                                <span class="prc-fare-amount">$<input data-fare="package_price_mxn" type="number" min="0" step="any" inputmode="decimal"></span>
+                                <span class="prc-fare-note"></span>
+                            </label>
+                            <label class="prc-fare">
+                                <span class="prc-fare-name">Paquete local en <span data-city="lle">Llera</span></span>
+                                <span class="prc-fare-amount">$<input data-fare="local_package_price_mxn" type="number" min="0" step="any" inputmode="decimal"></span>
+                                <span class="prc-fare-note"></span>
+                            </label>
+                        </div>
+                        <div class="prc-savebar">
+                            <label class="prc-city">Ciudad 1
+                                <input class="prc-input" data-fare="vic_label" type="text" maxlength="80" aria-label="Nombre de la primera ciudad (Victoria)">
+                            </label>
+                            <label class="prc-city">Ciudad 2
+                                <input class="prc-input" data-fare="lle_label" type="text" maxlength="80" aria-label="Nombre de la segunda ciudad (Llera)">
+                            </label>
+                            <span class="prc-state" id="faresState" role="status">Sin cambios</span>
+                            <div class="prc-savebar-actions">
+                                <button type="button" class="btn-mini btn-mini-ghost" id="faresReset" hidden>Deshacer</button>
+                                <button type="submit" class="btn-mini btn-mini-primary" id="faresSave" disabled><%- include('partials/icon', { name: 'check', size: 14 }) %> Guardar tarifas</button>
+                            </div>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="prc-section" aria-labelledby="stopsTitle">
+                    <div class="prc-head">
+                        <div class="prc-head-text">
+                            <h3 class="prc-title" id="stopsTitle">Paradas y ejidos</h3>
+                            <p class="prc-sub"><span id="stopsCount"></span> El niño paga la mitad.</p>
+                        </div>
+                        <div class="prc-tools">
+                            <input class="prc-input prc-search" id="stopSearch" type="search" placeholder="Buscar parada" aria-label="Buscar parada">
+                            <button type="button" class="btn-mini btn-mini-primary" id="addToggle" aria-expanded="false" aria-controls="addForm"><%- include('partials/icon', { name: 'plus', size: 14 }) %> Nueva parada</button>
+                        </div>
+                    </div>
+
+                    <form class="prc-box prc-add" id="addForm" novalidate hidden>
+                        <div class="prc-add-grid">
+                            <label>Nombre <input class="prc-input" name="label" maxlength="120" placeholder="Ej. La Laguna" autocomplete="off"></label>
+                            <label>Código (se llena solo) <input class="prc-input" name="code" maxlength="40" autocomplete="off"></label>
+                            <label><span>A <span data-city="vic">Ciudad Victoria</span></span> <input class="prc-input" name="price_to_victoria_mxn" type="number" min="0" step="any" inputmode="decimal" placeholder="$"></label>
+                            <label><span>A <span data-city="lle">Llera</span></span> <input class="prc-input" name="price_to_llera_mxn" type="number" min="0" step="any" inputmode="decimal" placeholder="$"></label>
+                        </div>
+                        <div class="prc-add-foot">
+                            <p class="prc-error" id="addError" role="alert" hidden></p>
+                            <button type="button" class="btn-mini btn-mini-ghost" id="addCancel">Cancelar</button>
+                            <button type="submit" class="btn-mini btn-mini-primary" id="addSave">Agregar parada</button>
+                        </div>
+                    </form>
+
+                    <div class="prc-box">
+                        <div class="prc-orderbar" id="orderBar" hidden>
+                            <span role="status">Cambiaste el orden y falta guardarlo.</span>
+                            <div class="prc-savebar-actions">
+                                <button type="button" class="btn-mini btn-mini-ghost" id="orderUndo">Deshacer</button>
+                                <button type="button" class="btn-mini btn-mini-primary" id="orderSave"><%- include('partials/icon', { name: 'check', size: 14 }) %> Guardar orden</button>
+                            </div>
+                        </div>
+                        <div class="prc-cols" aria-hidden="true">
+                            <span>Orden</span>
+                            <span>Parada</span>
+                            <span>A <span data-city="vic">Ciudad Victoria</span></span>
+                            <span>A <span data-city="lle">Llera</span></span>
+                            <span>Al reservar</span>
+                            <span></span>
+                        </div>
+                        <div id="stopRows"></div>
+                        <p class="prc-empty" id="stopsEmpty" hidden></p>
+                    </div>
+                </section>
             </div>
         </div>
     </div>
@@ -51,364 +133,437 @@
 <script src="/js/theme.js"></script>
 
 <script>
-    const listEl = document.getElementById("list");
-    const hint = document.getElementById("hint");
-    const statusText = document.getElementById("statusText");
+    const $ = (id) => document.getElementById(id);
+    const rowsEl = $("stopRows");
+    const fareInputs = Array.from(document.querySelectorAll("[data-fare]"));
+    const TEXT_FARES = ["vic_label", "lle_label"];
+    const FARE_NAMES = {
+        passenger_price_mxn: "Adulto",
+        child_price_mxn: "Niño",
+        package_price_mxn: "Paquete",
+        local_package_price_mxn: "Paquete local",
+        vic_label: "Primera ciudad",
+        lle_label: "Segunda ciudad",
+    };
+    let fares = {};
+    let cities = {vic: "Ciudad Victoria", lle: "Llera"};
 
-    function ico(name, size) {
-        return (window.Icons && typeof window.Icons.svg === "function")
-            ? window.Icons.svg(name, { size: size || 14 })
-            : "";
-    }
+    const icon = (name) => (window.Icons ? window.Icons.svg(name, {size: 14}) : "");
+    const num = (n) => String(Math.round(Number(n || 0) * 100) / 100);
+    const money = (n) => "$" + Number(n || 0).toLocaleString("es-MX", {maximumFractionDigits: 2});
+    // Un precio vacío o negativo no se guarda: antes se convertía en $0 sin avisar.
+    const validAmount = (input) => input.value.trim() !== "" && Number(input.value) >= 0;
+    const same = (input, saved) => input.type === "number"
+        ? input.value.trim() !== "" && Number(input.value) === Number(saved)
+        : input.value.trim() === String(saved);
 
-    function escapeHtml(s){
-        return String(s || "").replace(/[&<>"']/g, m => ({
-            "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"
-        }[m]));
-    }
-
-    // Nunca lanza: devuelve {ok:false, message} si falla la red, la sesión expiró o la respuesta no es JSON.
-    async function parseResponse(res){
-        const type = String(res.headers.get("content-type") || "");
-        if (res.redirected && /\/login/.test(res.url)) {
-            return {ok: false, error: "Tu sesión expiró. Vuelve a iniciar sesión.", message: "Tu sesión expiró. Vuelve a iniciar sesión."};
-        }
-        if (!type.includes("application/json")) {
-            const msg = res.status === 401 || res.status === 403
-                ? "Tu sesión expiró. Vuelve a iniciar sesión."
-                : `Respuesta inesperada del servidor (${res.status}).`;
-            return {ok: false, error: msg, message: msg};
-        }
+    // Nunca lanza: devuelve {ok:false, error} si falla la red, la sesión expiró o la respuesta no es JSON.
+    async function api(url, body) {
         try {
-            return await res.json();
+            const res = await fetch(url, body === undefined
+                ? {credentials: "same-origin"}
+                : {method: "POST", credentials: "same-origin", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+            if ((res.redirected && /\/login/.test(res.url)) || res.status === 401 || res.status === 403) {
+                return {ok: false, error: "Tu sesión expiró. Vuelve a iniciar sesión."};
+            }
+            const data = await res.json().catch(() => null);
+            if (!data) return {ok: false, error: `Respuesta inesperada del servidor (${res.status}).`};
+            return {...data, error: data.error || data.message};
         } catch {
-            return {ok: false, error: "No pude leer la respuesta del servidor.", message: "No pude leer la respuesta del servidor."};
+            return {ok: false, error: "Sin conexión con el servidor."};
         }
     }
 
-    async function apiGet(url){
-        try {
-            return await parseResponse(await fetch(url, {credentials: "same-origin"}));
-        } catch {
-            return {ok: false, error: "Sin conexión con el servidor.", message: "Sin conexión con el servidor."};
-        }
+    const fail = (text) => notify(text, {variant: "danger", delay: 3500});
+    const done = (text) => notify(text, {variant: "success", delay: 1600});
+
+    function setBusy(button, busy) {
+        button.disabled = busy;
+        button.classList.toggle("is-busy", busy);
     }
 
-    async function apiPost(url, body){
-        try {
-            return await parseResponse(await fetch(url, {
-                method: "POST",
-                credentials: "same-origin",
-                headers: {"Content-Type":"application/json"},
-                body: JSON.stringify(body)
-            }));
-        } catch {
-            return {ok: false, error: "Sin conexión con el servidor.", message: "Sin conexión con el servidor."};
-        }
+    function setCities(vic, lle) {
+        cities = {vic, lle};
+        document.querySelectorAll("[data-city]").forEach((el) => { el.textContent = cities[el.dataset.city]; });
+        rowsEl.querySelectorAll(".prc-row").forEach(labelRow);
     }
 
-    /* -----------------------------
-       TAB: Precios
-    ----------------------------- */
-    async function loadPricing(){
+    /* ---------- Tarifas generales ---------- */
+    const changedFares = () => fareInputs.filter((input) => !same(input, fares[input.dataset.fare]));
 
-        hint.textContent = "Cargando catálogo…";
-        statusText.textContent = "";
+    function paintFares() {
+        const changed = changedFares();
+        let invalid = false;
+        for (const input of fareInputs) {
+            const key = input.dataset.fare;
+            const text = TEXT_FARES.includes(key);
+            const bad = text ? !input.value.trim() : !validAmount(input);
+            const dirty = changed.includes(input);
+            invalid = invalid || bad;
+            input.setAttribute("aria-invalid", bad ? "true" : "false");
+            input.closest(".prc-fare, .prc-city").classList.toggle("is-dirty", dirty);
+            const note = input.closest(".prc-fare")?.querySelector(".prc-fare-note");
+            if (!note) continue;
+            if (bad) note.textContent = "Escribe un precio de $0 o más.";
+            else if (dirty) note.textContent = "Antes " + money(fares[key]);
+            else note.textContent = "";
+        }
+        const n = changed.length;
+        $("faresState").textContent = n ? `${n} cambio${n === 1 ? "" : "s"} sin guardar` : "Sin cambios";
+        $("faresSave").disabled = !n || invalid;
+        $("faresReset").hidden = !n;
+    }
 
-        const data = await apiGet("/admin/api/pricing");
-        if (!data?.ok){
-            hint.textContent = "Error al cargar precios y lugares.";
-            statusText.textContent = "—";
-            listEl.innerHTML = "";
+    function fillFares() {
+        for (const input of fareInputs) input.value = fares[input.dataset.fare];
+        paintFares();
+    }
+
+    $("faresForm").addEventListener("input", paintFares);
+    $("faresReset").addEventListener("click", fillFares);
+    $("faresForm").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const btn = $("faresSave");
+        if (btn.disabled) return;
+
+        const changes = changedFares().map((input) => {
+            const key = input.dataset.fare;
+            const show = (v) => (TEXT_FARES.includes(key) ? v : money(v));
+            return `${FARE_NAMES[key]}: ${show(fares[key])} a ${show(input.value.trim())}`;
+        });
+        const ok = await Confirm.ask({
+            title: "Guardar tarifas",
+            message: `${changes.join(". ")}.\nAplican a las reservas nuevas; las existentes conservan su precio.`,
+            confirmText: "Guardar tarifas",
+        });
+        if (!ok) return;
+
+        const body = {};
+        for (const input of fareInputs) {
+            const key = input.dataset.fare;
+            body[key] = TEXT_FARES.includes(key) ? input.value.trim() : Number(input.value);
+        }
+        setBusy(btn, true);
+        const r = await api("/admin/api/pricing", body);
+        setBusy(btn, false);
+        if (!r.ok) {
+            paintFares();
+            return fail(r.error || "No pude guardar las tarifas.");
+        }
+        // No se recarga la página: así no se pierden cambios pendientes en las paradas.
+        fares = body;
+        setCities(body.vic_label, body.lle_label);
+        fillFares();
+        $("updatedAt").textContent = "";
+        done("Tarifas guardadas.");
+    });
+
+    /* ---------- Paradas ---------- */
+    const FIELDS = ["label", "price_to_victoria_mxn", "price_to_llera_mxn", "active"];
+    let savedOrder = [];
+    const field = (row, name) => row.querySelector(`[name="${name}"]`);
+    const allRows = () => Array.from(rowsEl.querySelectorAll(".prc-row"));
+
+    function labelRow(row) {
+        const name = row.saved.label;
+        row.querySelectorAll("[data-to]").forEach((el) => { el.textContent = "A " + cities[el.dataset.to]; });
+        field(row, "price_to_victoria_mxn").setAttribute("aria-label", `${name}: precio a ${cities.vic}`);
+        field(row, "price_to_llera_mxn").setAttribute("aria-label", `${name}: precio a ${cities.lle}`);
+        field(row, "label").setAttribute("aria-label", `Nombre de ${name}`);
+        field(row, "label").title = "Código: " + row.saved.code;
+        row.querySelector(".prc-up").setAttribute("aria-label", `Subir ${name}`);
+        row.querySelector(".prc-down").setAttribute("aria-label", `Bajar ${name}`);
+    }
+
+    function paintRow(row) {
+        let dirty = false;
+        let invalid = false;
+        for (const name of FIELDS) {
+            const input = field(row, name);
+            if (name === "active") {
+                dirty = dirty || Number(input.checked) !== Number(row.saved.active);
+                continue;
+            }
+            const bad = name === "label" ? !input.value.trim() : !validAmount(input);
+            input.setAttribute("aria-invalid", bad ? "true" : "false");
+            invalid = invalid || bad;
+            dirty = dirty || !same(input, row.saved[name]);
+        }
+        const active = field(row, "active").checked;
+        row.querySelector(".prc-vis-text").textContent = active ? "Visible" : "Oculta";
+        row.classList.toggle("is-off", !active);
+        row.classList.toggle("is-dirty", dirty);
+        row.querySelector(".prc-actions").hidden = !dirty;
+        const save = row.querySelector(".prc-save");
+        if (!save.classList.contains("is-busy")) save.disabled = invalid;
+    }
+
+    function fillRow(row) {
+        const s = row.saved;
+        field(row, "label").value = s.label;
+        field(row, "price_to_victoria_mxn").value = num(s.price_to_victoria_mxn);
+        field(row, "price_to_llera_mxn").value = num(s.price_to_llera_mxn);
+        field(row, "active").checked = Number(s.active) !== 0;
+        paintRow(row);
+    }
+
+    function makeRow(loc) {
+        const row = document.createElement("form");
+        row.className = "prc-row";
+        row.noValidate = true;
+        row.saved = {...loc, active: Number(loc.active) !== 0 ? 1 : 0};
+        const price = (name, to) => `
+            <div>
+                <span class="prc-cell-label" data-to="${to}"></span>
+                <span class="prc-money">$<input class="prc-input" name="${name}" type="number" min="0" step="any" inputmode="decimal"></span>
+            </div>`;
+        row.innerHTML = `
+            <div class="prc-order">
+                <span class="prc-pos"></span>
+                <button type="button" class="prc-move prc-up">${icon("chevron-up")}</button>
+                <button type="button" class="prc-move prc-down">${icon("chevron-down")}</button>
+            </div>
+            <div class="prc-name">
+                <input class="prc-input" name="label" type="text" maxlength="120">
+            </div>
+            ${price("price_to_victoria_mxn", "vic")}
+            ${price("price_to_llera_mxn", "lle")}
+            <div>
+                <span class="prc-cell-label">Al reservar</span>
+                <label class="prc-vis"><input name="active" type="checkbox"> <span class="prc-vis-text"></span></label>
+            </div>
+            <div class="prc-actions" hidden>
+                <button type="button" class="btn-mini btn-mini-ghost prc-undo">Deshacer</button>
+                <button type="submit" class="btn-mini btn-mini-primary prc-save">${icon("check")} Guardar</button>
+            </div>`;
+        labelRow(row);
+        fillRow(row);
+        row.addEventListener("input", () => paintRow(row));
+        row.addEventListener("change", () => paintRow(row));
+        row.querySelector(".prc-undo").addEventListener("click", () => fillRow(row));
+        row.querySelector(".prc-up").addEventListener("click", () => moveRow(row, -1));
+        row.querySelector(".prc-down").addEventListener("click", () => moveRow(row, 1));
+        row.addEventListener("submit", (ev) => {
+            ev.preventDefault();
+            saveRow(row);
+        });
+        return row;
+    }
+
+    async function saveRow(row) {
+        const btn = row.querySelector(".prc-save");
+        if (btn.disabled || !row.classList.contains("is-dirty")) return;
+
+        const body = {
+            code: row.saved.code,
+            label: field(row, "label").value.trim(),
+            price_to_victoria_mxn: Number(field(row, "price_to_victoria_mxn").value),
+            price_to_llera_mxn: Number(field(row, "price_to_llera_mxn").value),
+            sort_order: row.saved.sort_order,
+            active: field(row, "active").checked ? 1 : 0,
+        };
+        if (row.saved.active && !body.active) {
+            const ok = await Confirm.ask({
+                title: `Ocultar "${body.label}"`,
+                message: "Dejará de aparecer al reservar. Las reservas existentes no cambian y puedes mostrarla de nuevo cuando quieras.",
+                confirmText: "Ocultar parada",
+                tone: "danger",
+            });
+            if (!ok) return;
+        }
+
+        setBusy(btn, true);
+        const r = await api("/admin/api/locations/upsert", body);
+        setBusy(btn, false);
+        if (!r.ok) {
+            paintRow(row);
+            return fail(r.error || "No pude guardar la parada.");
+        }
+        row.saved = body;
+        labelRow(row);
+        fillRow(row);
+        paintStops();
+        done(`Parada "${body.label}" guardada.`);
+    }
+
+    const currentOrder = () => allRows().map((row) => row.saved.code);
+    const orderChanged = () => currentOrder().join() !== savedOrder.join();
+
+    function paintOrder() {
+        const rows = allRows();
+        // Con la búsqueda activa no se ve la lista completa, así que no se puede reordenar.
+        const searching = !!$("stopSearch").value.trim();
+        rows.forEach((row, i) => {
+            row.querySelector(".prc-pos").textContent = i + 1;
+            row.querySelector(".prc-pos").classList.toggle("is-moved", savedOrder[i] !== row.saved.code);
+            const up = row.querySelector(".prc-up");
+            const down = row.querySelector(".prc-down");
+            up.disabled = searching || i === 0;
+            down.disabled = searching || i === rows.length - 1;
+            up.title = searching ? "Borra la búsqueda para ordenar" : "Subir";
+            down.title = searching ? "Borra la búsqueda para ordenar" : "Bajar";
+        });
+        $("orderBar").hidden = !orderChanged();
+    }
+
+    function moveRow(row, step) {
+        const other = step < 0 ? row.previousElementSibling : row.nextElementSibling;
+        if (!other) return;
+        // Se mueve la otra fila para que el botón presionado no pierda el foco.
+        if (step < 0) row.after(other);
+        else row.before(other);
+        paintOrder();
+        const button = row.querySelector(step < 0 ? ".prc-up" : ".prc-down");
+        if (button.disabled) row.querySelector(step < 0 ? ".prc-down" : ".prc-up").focus();
+    }
+
+    $("orderUndo").addEventListener("click", () => {
+        const byCode = new Map(allRows().map((row) => [row.saved.code, row]));
+        savedOrder.forEach((code) => rowsEl.appendChild(byCode.get(code)));
+        paintOrder();
+    });
+
+    $("orderSave").addEventListener("click", async () => {
+        const codes = currentOrder();
+        setBusy($("orderSave"), true);
+        const r = await api("/admin/api/locations/reorder", {codes});
+        setBusy($("orderSave"), false);
+        if (!r.ok) return fail(r.error || "No pude guardar el orden.");
+        savedOrder = codes;
+        // Mismos números que asigna el servidor, para que guardar una fila no regrese el orden anterior.
+        allRows().forEach((row) => { row.saved.sort_order = (codes.indexOf(row.saved.code) + 1) * 10; });
+        paintOrder();
+        done("Orden guardado.");
+    });
+
+    const plain = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+    function paintStops() {
+        const query = plain($("stopSearch").value.trim());
+        const rows = allRows();
+        let shown = 0;
+        for (const row of rows) {
+            row.hidden = !!query && !plain(`${row.saved.label} ${row.saved.code}`).includes(query);
+            if (!row.hidden) shown += 1;
+        }
+        paintOrder();
+        const visible = rows.filter((row) => row.saved.active).length;
+        $("stopsCount").textContent = `${visible} de ${rows.length} visibles al reservar.`;
+        $("stopsEmpty").hidden = shown > 0;
+        $("stopsEmpty").textContent = rows.length
+            ? "Ninguna parada coincide con la búsqueda."
+            : "Aún no hay paradas. Usa \"Nueva parada\" para agregar la primera.";
+    }
+
+    $("stopSearch").addEventListener("input", paintStops);
+
+    /* ---------- Nueva parada ---------- */
+    const addForm = $("addForm");
+    const toCode = (s) => plain(s).toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+    let codeEdited = false;
+
+    function toggleAdd(open) {
+        addForm.hidden = !open;
+        $("addToggle").setAttribute("aria-expanded", String(open));
+        $("addError").hidden = true;
+        if (!open) return;
+        addForm.reset();
+        codeEdited = false;
+        addForm.elements.label.focus();
+    }
+
+    $("addToggle").addEventListener("click", () => toggleAdd(addForm.hidden));
+    $("addCancel").addEventListener("click", () => toggleAdd(false));
+    addForm.addEventListener("input", (ev) => {
+        if (ev.target.name === "code") codeEdited = !!ev.target.value;
+        if (ev.target.name === "label" && !codeEdited) addForm.elements.code.value = toCode(ev.target.value);
+        $("addError").hidden = true;
+    });
+
+    addForm.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const f = addForm.elements;
+        const body = {
+            create: 1,
+            code: toCode(f.code.value || f.label.value),
+            label: f.label.value.trim(),
+            price_to_victoria_mxn: Number(f.price_to_victoria_mxn.value),
+            price_to_llera_mxn: Number(f.price_to_llera_mxn.value),
+            sort_order: Math.max(0, ...allRows().map((row) => Number(row.saved.sort_order || 0))) + 10,
+            active: 1,
+        };
+        const showError = (text) => {
+            $("addError").textContent = text;
+            $("addError").hidden = false;
+        };
+        if (!body.label) return showError("Escribe el nombre de la parada.");
+        if (!validAmount(f.price_to_victoria_mxn) || !validAmount(f.price_to_llera_mxn)) {
+            return showError("Escribe los dos precios.");
+        }
+        if (allRows().some((row) => row.saved.code === body.code)) {
+            return showError(`Ya existe una parada con el código ${body.code}. Cámbialo o edita esa parada en la lista.`);
+        }
+
+        setBusy($("addSave"), true);
+        const r = await api("/admin/api/locations/upsert", body);
+        setBusy($("addSave"), false);
+        if (!r.ok) return showError(r.error || "No pude agregar la parada.");
+
+        const {create, ...loc} = body;
+        const added = makeRow({...loc, code: r.location?.code || loc.code});
+        rowsEl.appendChild(added);
+        savedOrder.push(added.saved.code);
+        $("stopSearch").value = "";
+        paintStops();
+        toggleAdd(false);
+        done(`Parada "${loc.label}" agregada.`);
+    });
+
+    window.addEventListener("beforeunload", (ev) => {
+        if (!loaded) return;
+        if (changedFares().length || orderChanged() || rowsEl.querySelector(".prc-row.is-dirty")) ev.preventDefault();
+    });
+
+    /* ---------- Carga ---------- */
+    let loaded = false;
+
+    async function load() {
+        $("loadState").hidden = false;
+        $("loadState").textContent = "Cargando precios…";
+        $("retryBtn").hidden = true;
+
+        const data = await api("/admin/api/pricing");
+        if (!data.ok) {
+            $("loadState").textContent = data.error || "No pude cargar los precios.";
+            $("retryBtn").hidden = false;
             return;
         }
 
-        const locations = Array.isArray(data.locations) ? data.locations : [];
+        fares = {
+            passenger_price_mxn: num(data.passenger_price_mxn),
+            child_price_mxn: num(data.child_price_mxn ?? Number(data.passenger_price_mxn || 0) / 2),
+            package_price_mxn: num(data.package_price_mxn),
+            local_package_price_mxn: num(data.local_package_price_mxn ?? 30),
+            vic_label: data.vic_label || cities.vic,
+            lle_label: data.lle_label || cities.lle,
+        };
+        setCities(fares.vic_label, fares.lle_label);
+        fillFares();
 
-        const priceValue = (n) => String(Math.round(Number(n || 0) * 100) / 100);
-        const passenger = priceValue(data.passenger_price_mxn);
-        const pkg = priceValue(data.package_price_mxn);
-        const localPkg = priceValue(data.local_package_price_mxn ?? 30);
-        const child = priceValue(data.child_price_mxn ?? (Number(data.passenger_price_mxn || 0) / 2));
-        const updated = data.updated_at ? String(data.updated_at) : "—";
-        const vicLabel = escapeHtml(data.vic_label || data.city_labels?.VIC || "Ciudad Victoria");
-        const lleLabel = escapeHtml(data.lle_label || data.city_labels?.LLE || "Llera");
+        const updated = new Date(String(data.updated_at || "").replace(" ", "T"));
+        $("updatedAt").textContent = data.updated_at && !Number.isNaN(updated.getTime())
+            ? `Último cambio: ${updated.toLocaleDateString("es-MX", {day: "numeric", month: "long", year: "numeric"})}.`
+            : "";
 
-        const moneyIco = ico("dollar-sign", 14);
-        const mapIco = ico("map", 14);
-        const userIco = ico("user", 14);
-        const childIco = ico("users", 14);
-        const pkgIco = ico("package", 14);
-        const listIco = ico("list", 14);
-        const pricePrefix = `<span class="price-input-prefix" aria-hidden="true">$</span>`;
-
-        const locationRows = locations.map((loc) => {
-            const active = Number(loc.active) !== 0;
-            const code = escapeHtml(loc.code || "");
-            return `
-            <article class="loc-card ${active ? "" : "is-disabled"}" data-code="${code}">
-                <div class="loc-card-head">
-                    <div class="loc-card-id">
-                        <span class="loc-code mono">${code}</span>
-                        <label class="switch loc-switch" title="Visible en reserva">
-                            <input class="l-active" type="checkbox" ${active ? "checked" : ""}>
-                            <span class="switch-text">Activa</span>
-                        </label>
-                    </div>
-                    <div class="loc-card-actions">
-                        <button type="button" class="btn-mini btn-mini-primary l-save">${ico("check", 14)} Guardar</button>
-                        <button type="button" class="btn-mini btn-mini-ghost l-disable" ${active ? "" : "disabled"}>${ico("ban", 14)} Desactivar</button>
-                    </div>
-                </div>
-                <div class="loc-card-grid">
-                    <label class="loc-field loc-field-name">
-                        <span class="loc-field-label">${mapIco} Nombre</span>
-                        <input class="l-label" type="text" maxlength="120" value="${escapeHtml(loc.label || "")}">
-                    </label>
-                    <label class="loc-field loc-field-price">
-                        <span class="loc-field-label">→ Victoria</span>
-                        <span class="price-input">
-                            ${pricePrefix}
-                            <input class="l-price-vic" type="number" min="0" step="any" inputmode="decimal" value="${priceValue(loc.price_to_victoria_mxn)}">
-                        </span>
-                    </label>
-                    <label class="loc-field loc-field-price">
-                        <span class="loc-field-label">→ Llera</span>
-                        <span class="price-input">
-                            ${pricePrefix}
-                            <input class="l-price-lle" type="number" min="0" step="any" inputmode="decimal" value="${priceValue(loc.price_to_llera_mxn)}">
-                        </span>
-                    </label>
-                    <label class="loc-field loc-field-order">
-                        <span class="loc-field-label">${listIco} Orden</span>
-                        <input class="l-order" type="number" min="0" step="1" inputmode="numeric" value="${Number(loc.sort_order || 0)}">
-                    </label>
-                </div>
-            </article>`;
-        }).join("");
-
-        listEl.innerHTML = `
-            <div class="pricing-desk">
-                <section class="pricing-panel">
-                    <div class="pricing-panel-head">
-                        <div>
-                            <h3 class="pricing-panel-title">${moneyIco} Tarifas base</h3>
-                            <p class="pricing-panel-sub">Pasaje ciudad ↔ ciudad y nombres de origen/destino.</p>
-                        </div>
-                        <span class="pricing-updated">${updated !== "—" ? "Actualizado " + escapeHtml(updated) : "Sin fecha de actualización"}</span>
-                    </div>
-
-                    <div class="pricing-base-grid">
-                        <label class="pricing-field pricing-field-price">
-                            <span class="pricing-field-label">${userIco} Adulto</span>
-                            <span class="price-input">
-                                ${pricePrefix}
-                                <input id="pPassenger" type="number" step="any" min="0" inputmode="decimal" value="${passenger}">
-                            </span>
-                        </label>
-                        <label class="pricing-field pricing-field-price">
-                            <span class="pricing-field-label">${childIco} Niño 6–10</span>
-                            <span class="price-input">
-                                ${pricePrefix}
-                                <input id="pChild" type="number" step="any" min="0" inputmode="decimal" value="${child}">
-                            </span>
-                        </label>
-                        <label class="pricing-field pricing-field-price">
-                            <span class="pricing-field-label">${pkgIco} Paquete</span>
-                            <span class="price-input">
-                                ${pricePrefix}
-                                <input id="pPackage" type="number" step="any" min="0" inputmode="decimal" value="${pkg}">
-                            </span>
-                        </label>
-                        <label class="pricing-field pricing-field-price">
-                            <span class="pricing-field-label">${pkgIco} Paquete local en ${lleLabel}</span>
-                            <span class="price-input">
-                                ${pricePrefix}
-                                <input id="pLocalPackage" type="number" step="any" min="0" inputmode="decimal" value="${localPkg}">
-                            </span>
-                        </label>
-                        <label class="pricing-field">
-                            <span class="pricing-field-label">${mapIco} Origen (Victoria)</span>
-                            <input id="pVicLabel" type="text" maxlength="80" value="${vicLabel}">
-                        </label>
-                        <label class="pricing-field">
-                            <span class="pricing-field-label">${mapIco} Destino (Llera)</span>
-                            <input id="pLleLabel" type="text" maxlength="80" value="${lleLabel}">
-                        </label>
-                        <div class="pricing-base-actions">
-                            <button class="btn btn-wine" type="button" id="savePricingBtn">${ico("check", 16)} Guardar tarifas</button>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="pricing-panel">
-                    <div class="pricing-panel-head">
-                        <div>
-                            <h3 class="pricing-panel-title">${mapIco} Paradas y ejidos</h3>
-                            <p class="pricing-panel-sub">Tarifa del niño = mitad del ejido. Visible al reservar.</p>
-                        </div>
-                    </div>
-
-                    <div class="loc-add-card" id="addLocationForm">
-                        <div class="loc-add-title">${ico("plus", 14)} Nueva parada</div>
-                        <div class="loc-add-grid">
-                            <label class="loc-field">
-                                <span class="loc-field-label">Código</span>
-                                <input id="addLocCode" type="text" maxlength="40" placeholder="EJ_NUEVO" autocomplete="off">
-                            </label>
-                            <label class="loc-field loc-field-name">
-                                <span class="loc-field-label">${mapIco} Nombre</span>
-                                <input id="addLocLabel" type="text" maxlength="120" placeholder="Ej. Nueva parada">
-                            </label>
-                            <label class="loc-field loc-field-price">
-                                <span class="loc-field-label">→ Victoria</span>
-                                <span class="price-input">
-                                    ${pricePrefix}
-                                    <input id="addLocVic" type="number" min="0" step="any" inputmode="decimal" value="60">
-                                </span>
-                            </label>
-                            <label class="loc-field loc-field-price">
-                                <span class="loc-field-label">→ Llera</span>
-                                <span class="price-input">
-                                    ${pricePrefix}
-                                    <input id="addLocLle" type="number" min="0" step="any" inputmode="decimal" value="60">
-                                </span>
-                            </label>
-                            <label class="loc-field loc-field-order">
-                                <span class="loc-field-label">${listIco} Orden</span>
-                                <input id="addLocOrder" type="number" min="0" step="1" inputmode="numeric" value="${(locations.length + 1) * 10}">
-                            </label>
-                            <div class="loc-add-actions">
-                                <button class="btn btn-wine" type="button" id="addLocBtn">${ico("plus", 14)} Agregar</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="loc-list">
-                        ${locationRows || `<div class="pricing-empty muted">Aún no hay paradas configuradas.</div>`}
-                    </div>
-                </section>
-            </div>
-        `;
-
-        hint.textContent = "Listo.";
-        statusText.textContent = `${locations.length} lugares`;
-
-        document.getElementById("savePricingBtn")?.addEventListener("click", async (ev) => {
-            const btn = ev.currentTarget;
-            const mxn = (id) => "$" + Number(document.getElementById(id).value || 0).toLocaleString("es-MX", {maximumFractionDigits: 2});
-            const okSave = await Confirm.ask({
-                title: "Guardar tarifas",
-                message: `Adulto ${mxn("pPassenger")}, Niño ${mxn("pChild")}, Paquete ${mxn("pPackage")}, Paquete local ${mxn("pLocalPackage")}\nAplican a las nuevas reservas; las existentes conservan su precio.`,
-                confirmText: "Guardar tarifas"
-            });
-            if (!okSave) return;
-
-            btn.disabled = true;
-            btn.classList.add("is-busy");
-            statusText.textContent = "Guardando tarifas…";
-
-            const r = await apiPost("/admin/api/pricing", {
-                passenger_price_mxn: Number(document.getElementById("pPassenger").value || 0),
-                child_price_mxn: Number(document.getElementById("pChild").value || 0),
-                package_price_mxn: Number(document.getElementById("pPackage").value || 0),
-                local_package_price_mxn: Number(document.getElementById("pLocalPackage").value || 0),
-                vic_label: document.getElementById("pVicLabel").value || "",
-                lle_label: document.getElementById("pLleLabel").value || "",
-            });
-
-            btn.disabled = false;
-            btn.classList.remove("is-busy");
-            if (!r?.ok){
-                statusText.textContent = "No se guardó";
-                notify(r?.message || r?.error || "No pude guardar tarifas.", {variant:"danger", delay:3500});
-                return;
-            }
-
-            statusText.textContent = "Tarifas guardadas.";
-            notify("Tarifas y nombres de ciudad guardados.", {variant:"success", delay:1600});
-            load();
-        });
-
-        document.getElementById("addLocBtn")?.addEventListener("click", async (ev) => {
-            const btn = ev.currentTarget;
-            btn.disabled = true;
-            statusText.textContent = "Agregando parada…";
-
-            const r = await apiPost("/admin/api/locations/upsert", {
-                code: document.getElementById("addLocCode").value || "",
-                label: document.getElementById("addLocLabel").value || "",
-                price_to_victoria_mxn: Number(document.getElementById("addLocVic").value || 0),
-                price_to_llera_mxn: Number(document.getElementById("addLocLle").value || 0),
-                sort_order: Number(document.getElementById("addLocOrder").value || 0),
-                active: 1,
-            });
-
-            btn.disabled = false;
-            if (!r?.ok){
-                statusText.textContent = "—";
-                notify(r?.error || "No pude agregar la parada.", {variant:"danger", delay:2200});
-                return;
-            }
-
-            notify("Parada agregada.", {variant:"success", delay:1500});
-            load();
-        });
-
-        listEl.querySelectorAll(".loc-card[data-code]").forEach((row) => {
-            const code = row.dataset.code;
-            const saveBtn = row.querySelector(".l-save");
-            const disableBtn = row.querySelector(".l-disable");
-
-            saveBtn?.addEventListener("click", async () => {
-                saveBtn.disabled = true;
-                statusText.textContent = "Guardando parada…";
-                const r = await apiPost("/admin/api/locations/upsert", {
-                    code,
-                    label: row.querySelector(".l-label").value || "",
-                    price_to_victoria_mxn: Number(row.querySelector(".l-price-vic").value || 0),
-                    price_to_llera_mxn: Number(row.querySelector(".l-price-lle").value || 0),
-                    sort_order: Number(row.querySelector(".l-order").value || 0),
-                    active: row.querySelector(".l-active").checked ? 1 : 0,
-                });
-                saveBtn.disabled = false;
-                if (!r?.ok){
-                    statusText.textContent = "—";
-                    notify(r?.error || "No pude guardar la parada.", {variant:"danger", delay:2200});
-                    return;
-                }
-                statusText.textContent = "Parada actualizada.";
-                notify("Parada guardada.", {variant:"success", delay:1400});
-                load();
-            });
-
-            disableBtn?.addEventListener("click", async () => {
-                const name = row.querySelector(".l-label")?.value || code;
-                const ok = await Confirm.ask({
-                    title: `Desactivar "${name}"`,
-                    message: "Dejará de aparecer al reservar. Las reservas existentes no se modifican y puedes volver a activarla cuando quieras.",
-                    confirmText: "Desactivar",
-                    tone: "danger"
-                });
-                if (!ok) return;
-
-                disableBtn.disabled = true;
-                statusText.textContent = "Desactivando…";
-                const r = await apiPost("/admin/api/locations/disable", { code });
-                disableBtn.disabled = false;
-                if (!r?.ok){
-                    statusText.textContent = "—";
-                    notify("No pude desactivar la parada.", {variant:"danger", delay:2200});
-                    return;
-                }
-                notify("Parada desactivada.", {variant:"success", delay:1400});
-                load();
-            });
-        });
+        rowsEl.replaceChildren(...(data.locations || []).map(makeRow));
+        savedOrder = currentOrder();
+        paintStops();
+        $("loadState").hidden = true;
+        $("content").hidden = false;
+        loaded = true;
     }
 
-
-    const load = loadPricing;
+    $("retryBtn").addEventListener("click", load);
     load();
 </script>
 </body>

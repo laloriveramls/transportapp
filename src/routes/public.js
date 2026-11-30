@@ -75,7 +75,7 @@ function safe(handler) {
             console.error(e);
             if (res.headersSent) return next(e);
             return res.status(500).render("maintenance", {
-                title: "Error",
+                title: "Algo salió mal",
                 message: "Ocurrió un error temporal. Intenta más tarde.",
             });
         }

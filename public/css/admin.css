@@ -1800,8 +1800,7 @@ body.page-recent .recent-status-tab:hover {
 }
 
 body.page-recent .recent-status-tab.is-on {
-    background: color-mix(in srgb, var(--tone) 10%, var(--card));
-    box-shadow: inset 0 -3px 0 var(--tone);
+    background: color-mix(in srgb, var(--tone) 18%, var(--card));
 }
 
 body.page-recent .recent-status-tab:focus-visible {
@@ -2134,436 +2133,385 @@ body.page-recent .recent-page-dots {
     font-weight: 700;
 }
 
-/* ---- page-horarios ---- */
-body.page-horarios .horarios-toolbar {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 0.2rem 0 0.9rem;
-    margin-bottom: 0.55rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-    background: transparent;
-    box-shadow: none;
-    border-radius: 0;
-}
+/* ---- horarios: salidas del día y horarios base ---- */
+body.page-salidas [hidden] { display: none !important; }
 
-body.page-horarios .horarios-toolbar-top {
+body.page-salidas .hr-toolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0.75rem 1.1rem;
-}
-
-body.page-horarios .horarios-date-block {
-    min-width: min(100%, 200px);
-}
-
-body.page-horarios .horarios-date-label {
-    margin: 0;
-    font-weight: 750;
-    font-size: 1.22rem;
-    letter-spacing: -0.035em;
-    line-height: 1.2;
-    color: var(--text);
-}
-
-body.page-horarios .horarios-date-meta {
-    margin: 0.22rem 0 0;
-    font-size: 0.82rem;
-    color: var(--muted);
-}
-
-body.page-horarios .horarios-toolbar-form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
     align-items: center;
-    justify-content: flex-end;
-    min-width: 0;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.25rem;
 }
 
-body.page-horarios .horarios-day-nav {
-    display: grid;
-    grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem;
-    align-items: stretch;
-    gap: 0.35rem;
-    min-width: min(16.5rem, 100%);
+body.page-salidas .hr-tabs {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--muted) 12%, var(--card));
 }
 
-body.page-horarios .horarios-date-input {
-    position: relative;
-    display: block;
-    min-width: 0;
-    overflow: hidden;
-    border-radius: 12px;
+body.page-salidas .hr-tab {
+    min-height: 36px;
+    padding: 0.3rem 1.15rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+body.page-salidas .hr-tab.is-on {
     background: var(--card);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
-body.page-horarios .horarios-date-fake {
+body.page-salidas .hr-datenav {
     display: flex;
     align-items: center;
-    justify-content: center;
-    min-height: 40px;
-    padding: 0 0.45rem;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
+    gap: 0.35rem;
 }
 
-body.page-horarios .horarios-day-nav .form-control[type="date"] {
-    position: absolute;
-    inset: 0;
+body.page-salidas .hr-datenav .hr-input { width: 11.5rem; }
+
+body.page-salidas .hr-datenav .btn-mini,
+body.page-salidas .hr-toolbar > .btn-mini {
+    min-height: 38px;
+    padding: 0.3rem 1.05rem;
+}
+
+body.page-salidas .hr-input {
     width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    opacity: 0;
-    cursor: pointer;
-    border: 0;
-    box-shadow: none;
-    background: transparent;
-}
-
-body.page-horarios .horarios-day-arrow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 2.4rem;
-    border: 0;
-    border-radius: 12px;
-    color: var(--text);
-    background: color-mix(in srgb, var(--muted) 8%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
-    transition: background 0.15s ease, box-shadow 0.15s ease;
-}
-
-body.page-horarios .horarios-day-arrow:hover {
-    background: color-mix(in srgb, var(--wine) 8%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wine) 30%, var(--border));
-}
-
-body.page-horarios .horarios-dir {
-    flex: 0 1 auto;
-}
-
-body.page-horarios .horarios-dir[hidden],
-body.page-horarios .horarios-day-nav[hidden] {
-    display: none !important;
-}
-
-body.page-horarios #loadBtn {
-    min-height: 32px;
-}
-
-body.page-horarios .horarios-tabs-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.55rem 0.75rem;
-}
-
-body.page-horarios .tabs-panel {
-    flex: 1 1 280px;
     min-width: 0;
-    padding: 4px;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--muted) 9%, var(--card));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
-}
-
-body.page-horarios .tabs {
-    display: flex;
-    gap: 3px;
-    flex-wrap: wrap;
-    align-items: center;
-}
-
-body.page-horarios .tabbtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    border: 0;
-    border-radius: 11px;
-    padding: 0.42rem 0.78rem;
-    font-weight: 650;
-    font-size: 0.86rem;
-    color: var(--muted);
-    background: transparent;
-    transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
-}
-
-body.page-horarios .tabbtn:hover {
+    height: 40px;
+    padding: 0.2rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--muted) 28%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--muted) 5%, var(--card));
     color: var(--text);
-    background: color-mix(in srgb, var(--card) 78%, transparent);
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
 }
 
-body.page-horarios .tabbtn.is-active {
-    color: #fff;
-    background: var(--wine);
-    box-shadow: 0 3px 10px color-mix(in srgb, var(--wine) 28%, transparent);
-}
+/* El icono nativo de fecha y hora sigue el tema del sitio, no el de Windows (head.ejs admite "light dark"). */
+body.page-salidas .hr-input { color-scheme: light; }
+html[data-theme="dark"] body.page-salidas .hr-input { color-scheme: dark; }
+body.page-salidas .hr-input[aria-invalid="true"] { border-color: #dc3545; }
+body.page-salidas .hr-input::-webkit-calendar-picker-indicator { filter: none; opacity: 0.75; cursor: pointer; }
 
-body.page-horarios .tabbtn .badge {
+body.page-salidas .hr-icon-btn {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    min-width: 1.35rem;
-    height: 1.2rem;
-    padding: 0 0.35rem;
-    border-radius: 999px;
-    font-size: 0.72rem;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--muted) 28%, transparent);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+}
+
+body.page-salidas .hr-icon-btn:hover { background: color-mix(in srgb, var(--muted) 14%, transparent); }
+
+body.page-salidas .hr-input:focus-visible,
+body.page-salidas .hr-icon-btn:focus-visible,
+body.page-salidas .hr-tab:focus-visible,
+body.page-salidas .hr-link:focus-visible,
+body.page-salidas .hr-check input:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+}
+
+body.page-salidas .hr-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.7rem;
+    margin-bottom: 0.85rem;
+}
+
+body.page-salidas .hr-title {
+    margin: 0;
+    font-size: 1.35rem;
     font-weight: 750;
-    color: var(--muted);
-    background: color-mix(in srgb, var(--card) 88%, transparent);
+    letter-spacing: -0.02em;
+    color: var(--text);
 }
 
-body.page-horarios .tabbtn.is-active .badge {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.22);
-}
-
-body.page-horarios .status-pill {
-    display: inline-flex;
-    align-items: center;
-    max-width: min(320px, 92vw);
-    padding: 0.38rem 0.75rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--muted) 10%, var(--card));
-    color: var(--muted);
-    font-size: 0.82rem;
-    font-weight: 600;
-}
-
-body.page-horarios .slots-wrap {
-    border-radius: 16px;
-    padding: 0.1rem 0 0.2rem;
-}
-
-body.page-horarios .hint {
-    margin: 0 0.15rem 0.7rem;
-    font-size: 0.84rem;
+body.page-salidas .hr-sub {
+    margin: 0;
+    font-size: 0.9rem;
     color: var(--muted);
 }
 
-body.page-horarios .ops-grid {
+/* Bloques de datos: rectangulares. Los controles siguen redondeados. */
+body.page-salidas .hr-box {
+    min-width: 0;
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    background: var(--card);
+}
+
+body.page-salidas .hr-cols {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.85rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1rem;
     align-items: start;
 }
 
-body.page-horarios .ops-col {
-    min-width: 0;
-    padding: 0.75rem;
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--muted) 4.5%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 50%, transparent);
-}
+body.page-salidas .hr-cols.is-loading { opacity: 0.55; pointer-events: none; }
 
-body.page-horarios .ops-col-head {
+body.page-salidas .hr-col-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 0.45rem;
-    padding: 0.05rem 0.1rem 0.5rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    gap: 0.6rem;
+    padding: 0.75rem 1rem;
+    background: color-mix(in srgb, var(--muted) 9%, var(--card));
 }
 
-body.page-horarios .ops-col-route {
+body.page-salidas .hr-col-head h4 {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 0.28rem 0.4rem;
+    gap: 0.35rem;
+    margin: 0;
+    font-size: 1.02rem;
     font-weight: 750;
-    letter-spacing: -0.025em;
-}
-
-body.page-horarios .ops-col-mid {
-    display: inline-flex;
-    color: var(--wine);
-    line-height: 1;
-}
-
-body.page-horarios .ops-col-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.5rem;
-    height: 1.5rem;
-    padding: 0 0.4rem;
-    border-radius: 999px;
-    font-size: 0.76rem;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-    color: var(--muted);
-    background: color-mix(in srgb, var(--card) 88%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
-}
-
-body.page-horarios .horarios-empty-col {
-    padding: 0.95rem 0.45rem 0.55rem;
-    color: var(--muted);
-    font-size: 0.88rem;
-}
-
-body.page-horarios .slot-row {
-    position: relative;
-    display: grid;
-    grid-template-columns: 4.35rem minmax(0, 1fr) auto;
-    gap: 0.7rem;
-    align-items: center;
-    margin-top: 0.45rem;
-    padding: 0.68rem 0.72rem 0.68rem 0.9rem;
-    overflow: hidden;
-    border-radius: 14px;
-    background: var(--card);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
-    transition: box-shadow 0.15s ease, background 0.15s ease;
-}
-
-body.page-horarios .slot-row:hover {
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wine) 22%, var(--border));
-}
-
-body.page-horarios .slot-row::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 3px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--muted) 45%, transparent);
-}
-
-body.page-horarios .slot-row.is-ok::before { background: #10d88f; }
-body.page-horarios .slot-row.is-tight::before { background: #e9c40e; }
-body.page-horarios .slot-row.is-full::before { background: var(--wine); }
-
-body.page-horarios .slot-time {
-    font-size: 1.14rem;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.04em;
-    color: var(--wine);
-}
-
-body.page-horarios .slot-body {
-    min-width: 0;
-}
-
-body.page-horarios .slot-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.45rem;
-    margin-bottom: 0.35rem;
-}
-
-body.page-horarios .slot-status {
-    font-size: 0.8rem;
-    font-weight: 650;
-    color: var(--muted);
-}
-
-body.page-horarios .slot-row.is-full .slot-status { color: var(--wine); }
-body.page-horarios .slot-row.is-tight .slot-status {
-    color: color-mix(in srgb, #b45309 70%, var(--text));
-}
-body.page-horarios .slot-row.is-ok .slot-status {
-    color: color-mix(in srgb, #0f9f6e 55%, var(--text));
-}
-
-body.page-horarios .slot-cap {
-    font-size: 0.84rem;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    color: var(--muted);
-}
-
-body.page-horarios .slot-cap strong {
-    font-weight: 800;
     color: var(--text);
 }
 
-body.page-horarios .slot-meter {
-    height: 7px;
-    border-radius: 999px;
-    overflow: hidden;
-    background: color-mix(in srgb, var(--muted) 14%, transparent);
+body.page-salidas .hr-count {
+    font-size: 0.84rem;
+    color: var(--muted);
 }
 
-body.page-horarios .slot-meter > span {
-    display: block;
-    height: 100%;
-    width: var(--w, 0%);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--muted) 40%, transparent);
-    transition: width 0.25s ease;
-}
-
-body.page-horarios .slot-row.is-ok .slot-meter > span {
-    background: linear-gradient(90deg, #10d88f, color-mix(in srgb, #10d88f 70%, var(--wine)));
-}
-body.page-horarios .slot-row.is-tight .slot-meter > span {
-    background: linear-gradient(90deg, #e9c40e, color-mix(in srgb, #e9c40e 55%, var(--wine)));
-}
-body.page-horarios .slot-row.is-full .slot-meter > span {
-    background: linear-gradient(90deg, var(--wine), var(--wine-2));
-}
-
-body.page-horarios .slot-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
+body.page-salidas .hr-row {
+    display: grid;
     align-items: center;
-    justify-content: flex-end;
+    gap: 0.9rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 
-body.page-horarios .switch {
+body.page-salidas .hr-op { grid-template-columns: 4rem minmax(0, 1fr) 3.2rem auto 38px; }
+body.page-salidas .hr-op.is-saving { opacity: 0.6; pointer-events: none; }
+
+body.page-salidas .hr-time {
+    font-size: 1.25rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
+body.page-salidas .hr-load {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+body.page-salidas .hr-status {
+    overflow: hidden;
+    font-size: 0.86rem;
+    font-weight: 650;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+body.page-salidas .hr-meter {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--muted) 18%, transparent);
+}
+
+body.page-salidas .hr-meter > span {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    border-radius: inherit;
+    background: #10b981;
+}
+
+body.page-salidas .hr-op.is-tight .hr-meter > span { background: #e9b10e; }
+body.page-salidas .hr-op.is-full .hr-meter > span { background: #dc3545; }
+
+body.page-salidas .hr-cap {
+    font-size: 0.95rem;
+    font-weight: 650;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
+body.page-salidas .hr-check {
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
-    min-height: 34px;
-    padding: 0.28rem 0.58rem;
-    border-radius: 999px;
-    font-size: 0.76rem;
+    gap: 0.35rem;
+    min-height: 30px;
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text);
+    cursor: pointer;
+}
+
+body.page-salidas .hr-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--wine);
+}
+
+body.page-salidas .hr-op.is-off .hr-time,
+body.page-salidas .hr-op.is-off .hr-cap,
+body.page-salidas .hr-op.is-off .hr-meter { opacity: 0.45; }
+
+body.page-salidas .hr-empty {
+    margin: 0;
+    padding: 0.9rem 0.7rem;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--muted);
+}
+
+/* Salidas deshabilitadas */
+body.page-salidas .hr-off { margin-bottom: 1rem; }
+
+body.page-salidas .hr-off > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.65rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 650;
+    color: var(--text);
+    cursor: pointer;
+}
+
+body.page-salidas #offList { max-height: 12rem; overflow-y: auto; }
+body.page-salidas .hr-off-row { grid-template-columns: 13rem 3.5rem minmax(0, 1fr) auto; font-size: 0.84rem; }
+
+body.page-salidas .hr-off-row .btn-mini {
+    min-height: 30px;
+    padding: 0.15rem 0.7rem;
+}
+
+body.page-salidas .hr-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Horarios base */
+body.page-salidas .hr-labels,
+body.page-salidas .hr-tpl { grid-template-columns: 9.5rem 5rem 5.25rem minmax(0, 1fr); }
+
+body.page-salidas .hr-labels {
+    display: grid;
+    gap: 0.9rem;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    font-size: 0.74rem;
     font-weight: 650;
     color: var(--muted);
-    background: color-mix(in srgb, var(--muted) 7%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
-    user-select: none;
-    cursor: pointer;
 }
 
-body.page-horarios .switch .switch-text {
-    line-height: 1;
+body.page-salidas .hr-tpl.is-dirty { background: color-mix(in srgb, #e9b10e 13%, var(--card)); }
+body.page-salidas .hr-tpl.is-off .hr-input { opacity: 0.55; }
+
+body.page-salidas .hr-actions,
+body.page-salidas .hr-dirty-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.3rem;
 }
 
-body.page-horarios .switch input {
-    width: 36px;
-    height: 20px;
+body.page-salidas .hr-actions .btn-mini {
+    min-height: 36px;
+    padding: 0.25rem 0.8rem;
+}
+
+body.page-salidas .hr-delete { color: #d6455a; }
+
+body.page-salidas .hr-add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.6rem;
+    margin-bottom: 0.65rem;
+    padding: 0.55rem 0.7rem;
+}
+
+body.page-salidas .hr-add > label:not(.hr-check) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 9rem;
     margin: 0;
-    accent-color: var(--wine);
-    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--muted);
 }
 
-body.page-horarios .switch:has(input:disabled) {
-    opacity: 0.55;
-    cursor: not-allowed;
+body.page-salidas .hr-add-actions {
+    display: flex;
+    gap: 0.4rem;
+    margin-left: auto;
 }
 
-body.page-horarios .disabled-row { opacity: 0.62; }
-
-body.page-horarios .day-cancelled {
-    background: color-mix(in srgb, var(--card) 90%, rgba(220, 53, 69, 0.06));
-    box-shadow: 0 0 0 1px color-mix(in srgb, #dc3545 32%, transparent);
+body.page-salidas .hr-add-actions .btn-mini {
+    min-height: 32px;
+    padding: 0.2rem 0.85rem;
 }
 
+body.page-salidas .hr-error {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.82rem;
+    color: #dc3545;
+}
+
+@media (max-width: 1100px) {
+    body.page-salidas .hr-cols { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 576px) {
+    body.page-salidas .hr-tabs { width: 100%; }
+    body.page-salidas .hr-tab { flex: 1; }
+    body.page-salidas .hr-datenav { width: 100%; }
+    body.page-salidas .hr-datenav .hr-input { flex: 1; width: auto; }
+    body.page-salidas .hr-datenav .btn-mini { flex: 0 0 auto; }
+    body.page-salidas .hr-toolbar > .btn-mini { flex: 1 1 100%; }
+    body.page-salidas .hr-input { height: 40px; padding-inline: 0.55rem; font-size: 1rem; }
+    body.page-salidas .hr-row { gap: 0.5rem; padding: 0.65rem 0.6rem; }
+    body.page-salidas .hr-time { font-size: 1.08rem; }
+    body.page-salidas .hr-icon-btn { width: 36px; height: 36px; }
+    body.page-salidas .hr-op { grid-template-columns: 3.2rem minmax(0, 1fr) 2.6rem auto 36px; }
+    body.page-salidas .hr-op .hr-check span { display: none; }
+    body.page-salidas .hr-off-row { grid-template-columns: minmax(0, 1fr) auto; }
+    body.page-salidas .hr-labels { display: none; }
+    body.page-salidas .hr-tpl { grid-template-columns: minmax(0, 1fr) 4rem auto auto; padding-block: 0.4rem; }
+    body.page-salidas .hr-tpl .hr-check span { display: none; }
+    body.page-salidas .hr-tpl .hr-actions .btn-mini { flex: 0 0 auto; }
+    body.page-salidas .hr-tpl.is-dirty .hr-actions { grid-column: 1 / -1; }
+    body.page-salidas .hr-add > label:not(.hr-check) { width: calc(50% - 0.3rem); }
+    body.page-salidas .hr-add-actions { width: 100%; justify-content: flex-end; }
+    body.page-salidas .hr-add-actions .btn-mini { flex: 0 0 auto; }
+}
+
+/* ---- botones compactos del panel (Horarios, Precios y Especiales) ---- */
 body.page-horarios .btn-mini {
     display: inline-flex;
     align-items: center;
@@ -2625,561 +2573,293 @@ body.page-horarios .btn-mini-danger:hover {
 html[data-theme="dark"] body.page-horarios .btn-mini-danger { color: #ff8a93; }
 html[data-theme="dark"] body.page-horarios .btn-mini-danger:hover { color: #fff; }
 
-/* Plantilla con cambios sin guardar */
-body.page-horarios .tpl-row.is-dirty {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--wine) 38%, transparent);
-}
-
-body.page-horarios .tpl-field input[type="number"] { width: 100%; }
-
-body.page-horarios .slot-tag-off {
-    display: inline-flex;
-    align-items: center;
-    min-height: 1.4rem;
-    padding: 0 0.55rem;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--muted);
-    background: color-mix(in srgb, var(--muted) 12%, var(--card));
-}
-
-body.page-horarios .slot-tag-off.is-day {
-    color: #b42318;
-    background: color-mix(in srgb, #dc3545 12%, var(--card));
-}
-
-html[data-theme="dark"] body.page-horarios .slot-tag-off.is-day { color: #ff8a93; }
-
-body.page-horarios .slot-row.is-saving { opacity: 0.75; pointer-events: none; }
-
-/* Resumen de salidas deshabilitadas dentro de Salidas */
-body.page-horarios .ops-disabled {
-    margin-bottom: 0.9rem;
-    border-radius: 14px;
-    background: color-mix(in srgb, #dc3545 5%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, #dc3545 24%, transparent);
-}
-
-body.page-horarios .ops-disabled > summary {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    padding: 0.7rem 0.9rem;
-    font-size: 0.86rem;
-    cursor: pointer;
-    list-style: none;
-}
-
-body.page-horarios .ops-disabled > summary::-webkit-details-marker { display: none; }
-
-body.page-horarios .ops-disabled-hint {
-    margin-left: auto;
-    color: var(--wine);
-    font-size: 0.78rem;
-    font-weight: 700;
-}
-
-body.page-horarios .ops-disabled[open] .ops-disabled-hint::after { content: " ▴"; }
-body.page-horarios .ops-disabled:not([open]) .ops-disabled-hint::after { content: " ▾"; }
-
-body.page-horarios .ops-disabled-body {
-    padding: 0 0.9rem 0.9rem;
-    display: grid;
-    gap: 0.5rem;
-}
-
-body.page-horarios .group-date { margin-top: 0.85rem; }
-body.page-horarios .group-date:first-child { margin-top: 0; }
-
-body.page-horarios .group-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin: 0 0.1rem 0.35rem;
-}
-
-body.page-horarios .group-date-label {
-    font-weight: 750;
-    letter-spacing: -0.02em;
-}
-
-body.page-horarios .tpl-add {
-    margin-bottom: 0.85rem;
-    padding: 0.95rem 1rem;
-    border-radius: 16px;
-    background:
-        linear-gradient(160deg, color-mix(in srgb, var(--wine) 5%, var(--card)), var(--card) 52%);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wine) 14%, var(--border));
-}
-
-body.page-horarios .tpl-add-head {
-    margin-bottom: 0.7rem;
-}
-
-body.page-horarios .tpl-add-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 750;
-    letter-spacing: -0.02em;
-    color: var(--text);
-}
-
-body.page-horarios .tpl-add-sub {
-    margin: 0.22rem 0 0;
-    font-size: 0.8rem;
-    color: var(--muted);
-}
-
-body.page-horarios .tpl-add .row-form {
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    box-shadow: none;
-    border-radius: 0;
-}
-
-body.page-horarios .tpl-list {
-    display: grid;
-    gap: 0.45rem;
-}
-
-body.page-horarios .tpl-row.slot-row {
-    grid-template-columns: 4.35rem minmax(0, 1fr) auto;
-    padding: 0.62rem 0.72rem 0.62rem 0.9rem;
-}
-
-body.page-horarios .tpl-fields {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0;
-}
-
-body.page-horarios .tpl-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.22rem;
-    min-width: 7.2rem;
-    font-size: 0.72rem;
-    font-weight: 650;
-    color: var(--muted);
-}
-
-body.page-horarios .tpl-field em,
-body.page-horarios .row-form .mini em {
-    font-style: normal;
-    font-weight: 600;
-    opacity: 0.75;
-}
-
-body.page-horarios .tpl-field-cap {
-    min-width: 5.5rem;
-    max-width: 6.5rem;
-}
-
-body.page-horarios .tpl-field input {
-    min-height: 38px;
-    border: 0;
-    border-radius: 10px;
-    padding: 0.4rem 0.6rem;
-    background: color-mix(in srgb, var(--muted) 5%, var(--card));
-    color: var(--text);
-    font-weight: 650;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
-}
-
-body.page-horarios .tpl-field input:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--wine) 28%, transparent);
-}
-
-body.page-horarios .row-form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-    align-items: flex-end;
-    margin-bottom: 0.85rem;
-    padding: 0.85rem;
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--muted) 4%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 50%, transparent);
-}
-
-body.page-horarios .row-form .field { min-width: 140px; flex: 1 1 140px; }
-body.page-horarios .row-form .field-cap { flex: 0 1 7rem; min-width: 6rem; }
-body.page-horarios .row-form .field-active { flex: 0 1 8rem; min-width: 7rem; }
-
-body.page-horarios .row-form .mini {
-    display: block;
-    margin-bottom: 0.28rem;
-    font-size: 0.72rem;
-    font-weight: 650;
-    color: var(--muted);
-}
-
-body.page-horarios .row-form input,
-body.page-horarios .row-form select {
-    min-height: 40px;
-    width: 100%;
-    border: 0;
-    border-radius: 10px;
-    padding: 0.45rem 0.7rem;
-    background: var(--card);
-    color: var(--text);
-    font-weight: 650;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
-}
-
-body.page-horarios .row-form .btn-wine {
-    flex: 0 0 auto;
-    min-height: 40px;
-    border-radius: 12px;
-}
-
 body.page-horarios .muted {
     color: var(--muted);
     font-size: 0.88rem;
 }
 
-@media (max-width: 900px) {
-    body.page-horarios .ops-grid { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 768px) {
-    body.page-horarios .horarios-toolbar-form,
-    body.page-horarios .horarios-day-nav,
-    body.page-horarios .horarios-dir {
-        width: 100%;
-    }
-
-    body.page-horarios .horarios-dir.admin-filter-seg a,
-    body.page-horarios .horarios-dir.admin-filter-seg button {
-        flex: 1 1 0;
-    }
-
-    body.page-horarios .tabs {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    body.page-horarios .tabs::-webkit-scrollbar { display: none; }
-
-    body.page-horarios .tabbtn { flex: 0 0 auto; white-space: nowrap; }
-
-    body.page-horarios .slot-row,
-    body.page-horarios .tpl-row.slot-row {
-        grid-template-columns: 1fr auto;
-    }
-
-    body.page-horarios .slot-time { grid-column: 1; }
-    body.page-horarios .slot-actions { grid-column: 2; grid-row: 1; }
-    body.page-horarios .slot-body { grid-column: 1 / -1; }
-}
-
 @media (max-width: 576px) {
-    body.page-horarios .horarios-date-label { font-size: 1.08rem; }
-
-    body.page-horarios .slot-actions {
-        grid-column: 1 / -1;
-        grid-row: auto;
-        width: 100%;
-    }
-
-    body.page-horarios .switch {
-        flex: 1 1 calc(50% - 0.4rem);
-        justify-content: space-between;
-    }
-
     body.page-horarios .btn-mini { flex: 1 1 calc(50% - 0.4rem); }
-
-    body.page-horarios .row-form,
-    body.page-horarios .tpl-fields { display: grid; grid-template-columns: 1fr; }
-    body.page-horarios .row-form .field,
-    body.page-horarios .row-form .field-cap,
-    body.page-horarios .row-form .field-active,
-    body.page-horarios .tpl-field,
-    body.page-horarios .tpl-field-cap { min-width: 0; max-width: none; }
-    body.page-horarios .row-form .btn-wine { width: 100%; border-radius: 14px; }
 }
 
+/* ---- precios: tarifas y paradas ---- */
+body.page-precios [hidden] { display: none !important; }
 
-/* ---- horarios: precios y lugares ---- */
-body.page-horarios .pricing-desk {
-    display: grid;
-    gap: 1rem;
-}
+body.page-precios .prc-section + .prc-section { margin-top: 1.1rem; }
 
-body.page-horarios .pricing-panel {
-    padding: 1.05rem 1.1rem 1.2rem;
-    border-radius: 16px;
-    background: var(--card);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
-}
+body.page-precios .prc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin-bottom: 0.45rem; }
 
-body.page-horarios .pricing-panel-head {
+body.page-precios .prc-title { margin: 0; font-size: 1.02rem; font-weight: 750; letter-spacing: -0.02em; color: var(--text); }
+
+body.page-precios .prc-sub { margin: 0; font-size: 0.8rem; color: var(--muted); }
+
+body.page-precios .prc-head-text {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.55rem 1rem;
-    margin-bottom: 1rem;
-    padding-bottom: 0.8rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    align-items: baseline;
+    gap: 0.15rem 0.7rem;
 }
 
-body.page-horarios .pricing-panel-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.42rem;
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 750;
-    letter-spacing: -0.02em;
-    color: var(--text);
+body.page-precios .prc-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }
 
-body.page-horarios .pricing-panel-title .ico {
-    color: var(--wine);
+/* Bloques de datos: rectangulares. Los controles siguen redondeados. */
+body.page-precios .prc-box {
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    background: var(--card);
 }
 
-body.page-horarios .pricing-panel-sub {
-    margin: 0.3rem 0 0;
-    color: var(--muted);
-    font-size: 0.84rem;
-    line-height: 1.4;
+body.page-precios .prc-fares {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    background: color-mix(in srgb, var(--border) 80%, transparent);
 }
 
-body.page-horarios .pricing-updated {
-    color: var(--muted);
-    font-size: 0.76rem;
+body.page-precios .prc-fare { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: baseline; column-gap: 0.5rem; min-width: 0; margin: 0; padding: 0.45rem 0.8rem 0.5rem; background: var(--card); cursor: text; }
+
+body.page-precios .prc-fare-name { font-size: 0.8rem; font-weight: 650; color: var(--muted); }
+
+body.page-precios .prc-fare-amount { display: flex; grid-column: 1 / -1; grid-row: 2; align-items: baseline; gap: 0.1rem; font-size: 1.3rem; font-weight: 750; line-height: 1.3; color: var(--text); border-bottom: 1px dashed color-mix(in srgb, var(--muted) 50%, transparent); }
+
+body.page-precios .prc-fare-amount:focus-within { border-bottom: 1px solid var(--text); }
+
+body.page-precios .prc-fare-amount input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
     font-variant-numeric: tabular-nums;
 }
 
-body.page-horarios .pricing-base-grid {
+body.page-precios input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+body.page-precios input[type="number"]::-webkit-outer-spin-button,
+body.page-precios input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+body.page-precios .prc-fare-note { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; font-size: 0.74rem; color: var(--muted); }
+
+/* Cambios sin guardar: mismo tono en tarifas, ciudades y paradas */
+body.page-precios .prc-fare.is-dirty,
+body.page-precios .prc-row.is-dirty {
+    background: color-mix(in srgb, #e9b10e 13%, var(--card));
+}
+
+body.page-precios .prc-city {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: 0 1 15rem;
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 650;
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+body.page-precios .prc-city.is-dirty .prc-input { background: color-mix(in srgb, #e9b10e 18%, var(--card)); }
+
+body.page-precios .prc-input { width: 100%; min-width: 0; height: 30px; padding: 0.1rem 0.6rem; border: 1px solid color-mix(in srgb, var(--muted) 28%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--muted) 5%, var(--card)); color: var(--text); font-size: 0.88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+body.page-precios .prc-input:focus-visible,
+body.page-precios .prc-vis input:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+}
+
+body.page-precios input[aria-invalid="true"] { border-color: #dc3545; }
+body.page-precios .prc-fare-amount input[aria-invalid="true"] { color: #dc3545; }
+
+body.page-precios .prc-savebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.45rem 0.8rem; border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent); }
+
+body.page-precios .prc-state { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
+
+body.page-precios .prc-savebar-actions {
+    display: flex;
+    gap: 0.45rem;
+}
+
+body.page-precios .prc-savebar .btn-mini,
+body.page-precios .prc-orderbar .btn-mini,
+body.page-precios .prc-tools .btn-mini {
+    min-height: 32px;
+    padding: 0.2rem 0.85rem;
+}
+
+body.page-precios .prc-search { width: 13rem; border-radius: 999px; }
+
+body.page-precios .prc-add { margin-bottom: 0.5rem; padding: 0.6rem 0.8rem; }
+
+body.page-precios .prc-add-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.8rem;
+    grid-template-columns: minmax(12rem, 2fr) minmax(9rem, 1.2fr) repeat(2, minmax(6.5rem, 1fr));
+    gap: 0.65rem;
     align-items: end;
 }
 
-body.page-horarios .pricing-field,
-body.page-horarios .loc-field {
+body.page-precios .prc-add label {
     display: flex;
     flex-direction: column;
-    gap: 0.34rem;
-    min-width: 0;
-}
-
-body.page-horarios .pricing-field-label,
-body.page-horarios .loc-field-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.32rem;
-    font-size: 0.73rem;
+    gap: 0.3rem;
+    font-size: 0.8rem;
     font-weight: 650;
     color: var(--muted);
 }
 
-body.page-horarios .pricing-field-label .ico,
-body.page-horarios .loc-field-label .ico {
-    width: 14px;
-    height: 14px;
-    color: color-mix(in srgb, var(--wine) 80%, var(--muted));
-    flex: 0 0 auto;
+body.page-precios .prc-add-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+
+body.page-precios .prc-error {
+    margin: 0 auto 0 0;
+    font-size: 0.84rem;
+    color: #dc3545;
 }
 
-body.page-horarios .pricing-field > input,
-body.page-horarios .loc-field > input {
-    min-height: 44px;
-    width: 100%;
-    border: 0;
-    border-radius: 12px;
-    padding: 0.55rem 0.75rem;
-    background: color-mix(in srgb, var(--muted) 5%, var(--card));
-    color: var(--text);
-    font-weight: 650;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
-}
-
-body.page-horarios .price-input {
+/* Tabla de paradas */
+body.page-precios .prc-cols,
+body.page-precios .prc-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: stretch;
-    min-height: 44px;
-    border-radius: 12px;
-    overflow: hidden;
-    background: color-mix(in srgb, var(--muted) 5%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
+    grid-template-columns: 6.25rem minmax(11rem, 2.2fr) repeat(2, minmax(6rem, 1fr)) 6rem 11rem;
+    gap: 0.6rem;
+    align-items: center;
+    margin: 0;
+    padding: 0.18rem 0.8rem;
 }
 
-body.page-horarios .price-input-prefix {
+body.page-precios .prc-cols { font-size: 0.76rem; font-weight: 650; color: var(--muted); background: color-mix(in srgb, var(--muted) 8%, var(--card)); }
+
+body.page-precios .prc-row {
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+body.page-precios .prc-name { min-width: 0; }
+
+body.page-precios .prc-order {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+body.page-precios .prc-pos {
+    min-width: 1.6rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+body.page-precios .prc-pos.is-moved {
+    border-radius: 999px;
+    color: #1d1600;
+    background: #e9b10e;
+}
+
+body.page-precios .prc-move {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.55rem;
-    padding: 0 0.05rem 0 0.55rem;
-    font-weight: 780;
-    font-size: 0.95rem;
-    color: var(--wine);
-    background: color-mix(in srgb, var(--wine) 9%, transparent);
-}
-
-body.page-horarios .price-input-prefix .ico {
-    display: none;
-}
-
-body.page-horarios .price-input input {
-    min-height: 44px;
-    width: 100%;
-    border: 0;
-    border-radius: 0;
-    padding: 0.55rem 0.75rem 0.55rem 0.4rem;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--muted) 28%, transparent);
+    border-radius: 8px;
     background: transparent;
     color: var(--text);
-    font-weight: 720;
-    font-variant-numeric: tabular-nums;
-    box-shadow: none;
 }
 
-body.page-horarios .price-input:focus-within,
-body.page-horarios .pricing-field > input:focus,
-body.page-horarios .loc-field > input:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--wine) 30%, transparent);
-}
+body.page-precios .prc-move:hover:not(:disabled) { background: color-mix(in srgb, var(--muted) 14%, transparent); }
+body.page-precios .prc-move:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+body.page-precios .prc-move:disabled { opacity: 0.3; cursor: default; }
 
-body.page-horarios .pricing-field-price .price-input,
-body.page-horarios .loc-field-price .price-input {
-    background: color-mix(in srgb, var(--wine) 3%, var(--card));
-}
-
-body.page-horarios .pricing-base-actions,
-body.page-horarios .loc-add-actions {
-    display: flex;
-    align-items: end;
-}
-
-body.page-horarios .pricing-base-actions .btn,
-body.page-horarios .loc-add-actions .btn {
-    width: 100%;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-}
-
-body.page-horarios .loc-add-card {
-    margin-bottom: 1rem;
-    padding: 0.9rem 0.95rem;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--wine) 4.5%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--wine) 16%, var(--border));
-}
-
-body.page-horarios .loc-add-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin-bottom: 0.75rem;
-    font-size: 0.88rem;
-    font-weight: 720;
-    color: var(--text);
-}
-
-body.page-horarios .loc-add-grid {
-    display: grid;
-    grid-template-columns: minmax(7rem, 0.9fr) minmax(10rem, 1.4fr) repeat(2, minmax(7.5rem, 1fr)) minmax(4.5rem, 5.5rem) auto;
-    gap: 0.7rem;
-    align-items: end;
-}
-
-body.page-horarios .loc-list {
-    display: grid;
-    gap: 0.75rem;
-}
-
-body.page-horarios .pricing-empty {
-    padding: 1.1rem 0.35rem;
-    text-align: center;
-}
-
-body.page-horarios .loc-card {
-    display: grid;
-    gap: 0.8rem;
-    padding: 0.95rem;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--muted) 3.5%, var(--card));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
-}
-
-body.page-horarios .loc-card.is-disabled {
-    opacity: 0.68;
-}
-
-body.page-horarios .loc-card-head {
+body.page-precios .prc-orderbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.55rem 0.8rem;
+    gap: 0.4rem 1rem;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.82rem;
+    font-weight: 650;
+    background: color-mix(in srgb, #e9b10e 18%, var(--card));
 }
 
-body.page-horarios .loc-card-id {
+body.page-precios .prc-money {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.55rem 0.8rem;
-    min-width: 0;
+    gap: 0.35rem;
+    color: var(--muted);
 }
 
-body.page-horarios .loc-code {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.22rem 0.58rem;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 750;
-    letter-spacing: 0.03em;
-    color: var(--wine);
-    background: color-mix(in srgb, var(--wine) 10%, transparent);
+body.page-precios .prc-cell-label {
+    display: none;
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--muted);
 }
 
-body.page-horarios .loc-switch {
+body.page-precios .prc-vis { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 30px; margin: 0; font-size: 0.8rem; cursor: pointer; }
+
+body.page-precios .prc-vis input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--wine);
+}
+
+body.page-precios .prc-row.is-off .prc-name,
+body.page-precios .prc-row.is-off .prc-money { opacity: 0.55; }
+
+body.page-precios .prc-actions .btn-mini {
+    min-height: 30px;
+    padding: 0.15rem 0.65rem;
+}
+
+body.page-precios .prc-actions {
+    display: flex;
+    justify-content: flex-end;
     gap: 0.35rem;
 }
 
-body.page-horarios .loc-card-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
+body.page-precios .prc-empty { margin: 0; padding: 0.9rem 1rem; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); text-align: center; color: var(--muted); }
+
+@media (max-width: 960px) {
+    body.page-precios .prc-fares { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.page-precios .prc-add-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.page-precios .prc-cols { display: none; }
+    body.page-precios .prc-row { grid-template-columns: 6.25rem repeat(3, minmax(0, 1fr)); gap: 0.35rem 0.5rem; padding-block: 0.5rem; }
+    body.page-precios .prc-row:first-child { border-top: 0; }
+    body.page-precios .prc-order { grid-column: 1; }
+    body.page-precios .prc-name { grid-column: 2 / -1; }
+    body.page-precios .prc-cell-label { display: block; font-size: 0.72rem; }
+    body.page-precios .prc-actions { grid-column: 1 / -1; }
 }
 
-body.page-horarios .loc-card-actions .btn-mini {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.28rem;
-    min-height: 38px;
-    padding: 0.4rem 0.75rem;
-}
-
-body.page-horarios .loc-card-grid {
-    display: grid;
-    grid-template-columns: minmax(11rem, 1.45fr) repeat(2, minmax(8rem, 1fr)) minmax(5rem, 6rem);
-    gap: 0.7rem;
-}
-
-body.page-horarios .loc-field-order input {
-    font-variant-numeric: tabular-nums;
+@media (max-width: 560px) {
+    body.page-precios .prc-add-grid { grid-template-columns: 1fr; }
+    body.page-precios .prc-city { flex-basis: 100%; }
+    body.page-precios .prc-city .prc-input { flex: 1; }
+    body.page-precios .prc-state { margin-left: 0; margin-right: auto; }
+    body.page-precios .prc-row { grid-template-columns: 6.25rem repeat(2, minmax(0, 1fr)) auto; }
+    body.page-precios .prc-vis-text { display: none; }
+    body.page-precios .prc-tools { width: 100%; flex-wrap: nowrap; }
+    body.page-precios .prc-search { flex: 1; width: auto; }
+    body.page-precios .prc-tools .btn-mini { flex: 0 0 auto; }
+    body.page-precios .prc-row .prc-cell-label { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.page-precios .prc-money { font-size: 0; }
+    body.page-precios .prc-row .btn-mini { min-height: 34px; }
+    body.page-precios .prc-input { height: 36px; font-size: 1rem; }
 }
 
 /* Admin chrome: better mobile tabs/toolbar across /admin/* */
@@ -3189,43 +2869,6 @@ body.admin-app .admin-shell > .home-tabs-head {
 
 body.admin-app .admin-seg {
     flex-wrap: wrap;
-}
-
-body.page-horarios .price-input input[type="number"] {
-    -moz-appearance: textfield;
-    appearance: textfield;
-}
-
-body.page-horarios .price-input input[type="number"]::-webkit-outer-spin-button,
-body.page-horarios .price-input input[type="number"]::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-}
-
-@media (max-width: 1100px) {
-    body.page-horarios .pricing-base-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    body.page-horarios .pricing-base-actions {
-        grid-column: 1 / -1;
-    }
-
-    body.page-horarios .loc-add-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    body.page-horarios .loc-add-actions {
-        grid-column: 1 / -1;
-    }
-
-    body.page-horarios .loc-card-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    body.page-horarios .loc-field-name {
-        grid-column: 1 / -1;
-    }
 }
 
 @media (max-width: 700px) {
@@ -3255,70 +2898,6 @@ body.page-horarios .price-input input[type="number"]::-webkit-inner-spin-button 
 
     body.admin-app .admin-shell > .home-tabs-body {
         padding: 0.7rem 0.75rem 0.95rem;
-    }
-
-    body.page-horarios .pricing-panel {
-        padding: 0.85rem 0.8rem 1rem;
-        border-radius: 14px;
-    }
-
-    body.page-horarios .pricing-panel-head {
-        margin-bottom: 0.85rem;
-        padding-bottom: 0.7rem;
-    }
-
-    body.page-horarios .pricing-base-grid,
-    body.page-horarios .loc-add-grid,
-    body.page-horarios .loc-card-grid {
-        grid-template-columns: 1fr;
-        gap: 0.65rem;
-    }
-
-    body.page-horarios .pricing-base-actions,
-    body.page-horarios .loc-add-actions,
-    body.page-horarios .loc-field-name {
-        grid-column: auto;
-    }
-
-    body.page-horarios .loc-card {
-        padding: 0.8rem;
-    }
-
-    body.page-horarios .loc-card-head {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    body.page-horarios .loc-card-actions {
-        width: 100%;
-    }
-
-    body.page-horarios .loc-card-actions .btn-mini {
-        flex: 1 1 calc(50% - 0.4rem);
-    }
-
-    body.page-horarios .pricing-field > input,
-    body.page-horarios .loc-field > input,
-    body.page-horarios .price-input,
-    body.page-horarios .price-input input,
-    body.page-horarios .pricing-base-actions .btn,
-    body.page-horarios .loc-add-actions .btn {
-        min-height: 46px;
-        font-size: 1rem;
-    }
-
-    body.page-horarios .tabs {
-        gap: 0.35rem;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        padding-bottom: 0.15rem;
-    }
-
-    body.page-horarios .tabbtn {
-        flex: 0 0 auto;
-        white-space: nowrap;
-        font-size: 0.84rem;
-        padding: 0.55rem 0.8rem;
     }
 
     body.page-agenda .agenda-toolbar {
@@ -3916,22 +3495,11 @@ body.page-especiales .esp-day {
     position: relative;
     display: grid;
     gap: 0.5rem;
-    padding: 0.65rem 0.7rem 0.65rem 0.85rem;
+    padding: 0.65rem 0.7rem;
     overflow: hidden;
     border-radius: 12px;
     background: var(--card);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
-}
-
-body.page-especiales .esp-day::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 3px;
-    border-radius: 999px;
-    background: var(--tone);
 }
 
 body.page-especiales .esp-day.is-ok { --tone: #10b981; }
@@ -4108,7 +3676,7 @@ html[data-theme="dark"] body.page-especiales .esp-day.is-tight .esp-day-status {
         gap: 0.45rem;
     }
 
-    body.page-especiales .esp-day { padding: 0.55rem 0.55rem 0.55rem 0.75rem; }
+    body.page-especiales .esp-day { padding: 0.55rem; }
 
     body.page-especiales .esp-day-top { flex-direction: column; gap: 0.3rem; }
 

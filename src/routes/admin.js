@@ -77,6 +77,13 @@ function regenSession(req) {
     });
 }
 
+// Las salidas regulares solo se crean de hoy en adelante (en fechas pasadas inventaría historial)
+// y con una fecha real, porque llega en la URL.
+function canCreateTrips(date) {
+    const today = new Date().toLocaleDateString("en-CA", {timeZone: "America/Monterrey"});
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) && shiftISODate(date, 0) === date && date >= today;
+}
+
 async function ensureTripsForDate(tripDate) {
     // I create missing trips for all ACTIVE regular templates.
     await pool.query(
@@ -199,7 +206,7 @@ router.post("/login", requireDb, async (req, res) => {
     const pass = String(req.body.pass || "");
 
     if (!username || !pass) {
-        return res.render("admin_login", {error: "Captura usuario y contraseña."});
+        return res.render("admin_login", {error: "Captura usuario y contraseña.", lastUser: username});
     }
 
     const [[u]] = await pool.query(
@@ -212,12 +219,12 @@ router.post("/login", requireDb, async (req, res) => {
     );
 
     if (!u || Number(u.active) !== 1) {
-        return res.render("admin_login", {error: "Usuario o contraseña incorrectos."});
+        return res.render("admin_login", {error: "Usuario o contraseña incorrectos.", lastUser: username});
     }
 
     const ok = await bcrypt.compare(pass, u.pass_hash);
     if (!ok) {
-        return res.render("admin_login", {error: "Usuario o contraseña incorrectos."});
+        return res.render("admin_login", {error: "Usuario o contraseña incorrectos.", lastUser: username});
     }
 
     await regenSession(req);
@@ -268,6 +275,7 @@ router.get("/agenda", requireAdmin, requireDb, async (req, res) => {
     }
 
     try {
+        if (canCreateTrips(date)) await ensureTripsForDate(date);
         await ensureSpecialTripsForDate(date);
     } catch (e) {
         console.error(e);
@@ -768,7 +776,7 @@ router.get("/api/horarios", requireAdmin, requireDb, async (req, res) => {
             return res.json({ok: true, rows: previewHorariosRows(direction)});
         }
 
-        await ensureTripsForDate(date);
+        if (canCreateTrips(date)) await ensureTripsForDate(date);
 
         const [rows] = await pool.query(
             `
@@ -1035,7 +1043,7 @@ router.post("/api/templates/create", requireAdmin, requireDb, async (req, res) =
             return res.status(400).json({ok: false, message: `El cupo debe ser un entero entre 0 y ${MAX_CAP}.`});
         }
 
-        await pool.query(
+        const [result] = await pool.query(
             `
                 INSERT INTO transporte_departure_templates(direction, depart_time, capacity_passengers, active)
                 VALUES (?, ?, ?, ?)
@@ -1043,7 +1051,7 @@ router.post("/api/templates/create", requireAdmin, requireDb, async (req, res) =
             [direction, depart_time, capacity, active]
         );
 
-        return res.json({ok: true});
+        return res.json({ok: true, id: result.insertId});
     } catch (e) {
         console.error(e);
         return res
@@ -1302,6 +1310,10 @@ router.post("/api/locations/upsert", requireAdmin, requireDb, async (req, res) =
         if (!label) {
             return res.status(400).json({ok: false, error: "El nombre es obligatorio."});
         }
+        // "Nueva parada" no debe sobrescribir una que ya existe con el mismo código.
+        if (Number(req.body.create) === 1 && getVicLocations({includeInactive: true}).some((x) => x.code === code)) {
+            return res.status(409).json({ok: false, error: `Ya existe una parada con el código ${code}.`});
+        }
 
         if (isPreviewMode()) {
             const current = getVicLocations({includeInactive: true});
@@ -1337,6 +1349,46 @@ router.post("/api/locations/upsert", requireAdmin, requireDb, async (req, res) =
         await hydrateLocationsFromDb(pool);
         const saved = getVicLocations({includeInactive: true}).find((x) => x.code === code);
         return res.json({ok: true, location: saved ? serializeLocationRow(saved) : null});
+    } catch (e) {
+        console.error(e);
+        return res.status(500).json({ok: false});
+    }
+});
+
+// Guarda el orden de la lista completa de paradas (10, 20, 30…).
+router.post("/api/locations/reorder", requireAdmin, requireDb, async (req, res) => {
+    try {
+        const codes = Array.isArray(req.body.codes) ? req.body.codes.map(normalizeLocationCode) : [];
+        const current = getVicLocations({includeInactive: true});
+        const known = new Set(current.map((loc) => loc.code));
+        const complete = codes.length === known.size
+            && new Set(codes).size === codes.length
+            && codes.every((code) => known.has(code));
+        if (!complete) {
+            return res.status(409).json({ok: false, error: "La lista de paradas cambió. Recarga la página e intenta de nuevo."});
+        }
+        const position = (code) => (codes.indexOf(code) + 1) * 10;
+
+        if (isPreviewMode()) {
+            setVicLocationsCache(current.map((loc) => ({...loc, sort_order: position(loc.code)})));
+            return res.json({ok: true});
+        }
+
+        const conn = await pool.getConnection();
+        try {
+            await conn.beginTransaction();
+            for (const code of codes) {
+                await conn.query("UPDATE transporte_vic_locations SET sort_order = ? WHERE code = ?", [position(code), code]);
+            }
+            await conn.commit();
+        } catch (e) {
+            await conn.rollback();
+            throw e;
+        } finally {
+            conn.release();
+        }
+        await hydrateLocationsFromDb(pool);
+        return res.json({ok: true});
     } catch (e) {
         console.error(e);
         return res.status(500).json({ok: false});

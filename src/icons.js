@@ -97,6 +97,8 @@ function renderIcon(name, opts = {}) {
 }
 
 const CLIENT_ICONS = [
+    "chevron-down",
+    "chevron-up",
     "arrow-left",
     "arrow-left-right",
     "arrow-right",

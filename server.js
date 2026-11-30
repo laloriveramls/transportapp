@@ -81,13 +81,18 @@ app.use(
     })
 );
 
+// En localhost las cookies no se separan por puerto: otro servidor local con el mismo nombre cerraría la sesión.
+// El sitio publicado conserva "ta.sid".
+const isLocalSite = /\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.BASE_URL || "");
+const sessionCookieName = isLocalSite ? `ta.sid.${process.env.PORT || 3000}` : "ta.sid";
+
 // Sessions (before routes that might need req.session)
 app.use(
     session({
         secret: process.env.SESSION_SECRET || "dev_secret_change_me",
         resave: false,
         saveUninitialized: false,
-        name: "ta.sid",
+        name: sessionCookieName,
         cookie: {
             httpOnly: true,
             sameSite: "lax",
@@ -238,7 +243,7 @@ app.use((req, res) => {
     // browser-like HTML requests
     if (req.method === "GET" && wantsHtml) {
         return res.status(404).render("404", {
-            title: "Página no encontrada | Servicio de Transporte",
+            title: "Página no encontrada",
             path: req.originalUrl,
             noindex: true
         });

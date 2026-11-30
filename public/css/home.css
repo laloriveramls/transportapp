@@ -413,21 +413,10 @@ html[data-theme="dark"] .home-tabs .nav-tabs .nav-link.active {
     position: relative;
     background: var(--card);
     border-radius: 12px;
-    padding: 0.6rem 0.7rem 0.65rem 0.85rem;
+    padding: 0.6rem 0.7rem 0.65rem;
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
     overflow: hidden;
     max-width: 100%;
-}
-
-.schedule-row::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 3px;
-    border-radius: 999px;
-    background: var(--wine);
 }
 
 
@@ -682,24 +671,13 @@ html[data-theme="dark"] .home-tabs .nav-tabs .nav-link.active {
     justify-content: space-between;
     gap: 0.75rem;
     flex-wrap: wrap;
-    padding: 0.8rem 0.9rem 0.8rem 1rem;
+    padding: 0.8rem 0.9rem;
     border-radius: 12px;
     overflow: hidden;
     background:
         radial-gradient(420px 160px at 100% 0%, color-mix(in srgb, var(--wine) 16%, transparent), transparent 70%),
         color-mix(in srgb, var(--wine) 6%, var(--card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--wine) 22%, var(--border));
-}
-
-.special-head::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 3px;
-    border-radius: 999px;
-    background: var(--wine);
 }
 
 .special-head-copy {
@@ -879,7 +857,7 @@ html[data-theme="dark"] .special-day.is-tight .special-day-seats {
     }
 
     .special-head {
-        padding: 0.7rem 0.75rem 0.75rem 0.9rem;
+        padding: 0.7rem 0.75rem 0.75rem;
     }
 
     .special-cta {
@@ -1280,7 +1258,7 @@ html[data-theme="dark"] .home-faq {
     }
 
     .schedule-row {
-        padding: 0.55rem 0.55rem 0.6rem 0.75rem;
+        padding: 0.55rem 0.55rem 0.6rem;
     }
 
 
@@ -1666,12 +1644,7 @@ body.home-index .schedule-board {
 }
 
 body.home-index .schedule-row {
-    padding: 1.05rem 1.2rem 1.15rem 1.4rem;
-}
-
-body.home-index .schedule-row::before {
-    top: 14px;
-    bottom: 14px;
+    padding: 1.05rem 1.2rem 1.15rem;
 }
 
 body.home-index .schedule-route {
@@ -2081,7 +2054,7 @@ html[data-theme="dark"] body.home-index .home-stop-group-price {
     }
 
     body.home-index .schedule-row {
-        padding: 0.9rem 0.9rem 1rem 1.1rem;
+        padding: 0.9rem 0.9rem 1rem;
     }
 
     body.home-index .map-frame {
@@ -2220,10 +2193,6 @@ body.home-index .schedule-board {
 
 body.home-index .schedule-row {
     padding: 1.15rem 1.25rem 1.3rem;
-}
-
-body.home-index .schedule-row::before {
-    display: none;
 }
 
 body.home-index .schedule-row-head {

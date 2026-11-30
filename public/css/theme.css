@@ -360,18 +360,6 @@ a:active {
     align-self: start;
 }
 
-.toast.app-toast::before{
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 4px;
-    border-radius: 999px;
-    background: var(--toast-accent);
-    z-index: 1;
-}
-
 html[data-theme="dark"] .toast.app-toast{
     background: color-mix(in srgb, var(--card) 88%, #000 12%);
     box-shadow:
@@ -413,7 +401,7 @@ html[data-theme="dark"] .toast.app-toast{
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 14px 14px 18px;
+    padding: 14px;
 }
 
 .app-toast-icon{
@@ -454,7 +442,7 @@ html[data-theme="dark"] .toast.app-toast{
 }
 
 @media (max-width:576px){
-    .app-toast-inner{ padding: 14px 14px 14px 18px; gap: 12px; }
+    .app-toast-inner{ padding: 14px; gap: 12px; }
     .app-toast-title{ font-size: .97rem; }
     .app-toast-body{ font-size: .9rem; }
 }

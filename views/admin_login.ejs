@@ -2,7 +2,7 @@
 <html lang="es" data-theme="light">
 <head>
     <%- include('partials/head', {
-    title: 'Acceso administrador | Servicio de Transporte',
+    title: 'Entrar al panel',
     description: 'Acceso al panel de administración.',
     noindex: true
     }) %>
@@ -16,93 +16,63 @@
 <body class="page-login">
 <%- include('partials/body-open') %>
 
-<main class="login-split">
-    <aside class="login-brand">
-        <a class="login-brand-link" href="/" aria-label="Ir al inicio">
-            <img class="login-logo-img" src="/assets/logo-hero.png" alt="Servicio de Transporte" width="308" height="348" decoding="async">
-            <span class="login-brand-name">Servicio de Transporte</span>
+<% const savedUser = (typeof lastUser !== 'undefined' && lastUser) ? lastUser : ''; %>
+<main class="login-stage">
+    <div class="login-scene" aria-hidden="true"></div>
+
+    <section class="login-column" aria-labelledby="admin-login-title">
+        <a class="login-logo" href="/" aria-label="Ir al inicio">
+            <img src="/assets/logo-wide.png" alt="Servicio de Transporte, Victoria y Llera" width="2172" height="724" decoding="async">
         </a>
-        <div class="login-brand-copy">
-            <h2>Administra salidas, reservas y paquetería.</h2>
-            <p>Panel interno para gestionar tu operación de transporte.</p>
-            <ul class="login-features" aria-label="Qué puedes administrar">
-                <li><%- include('partials/icon', { name: 'calendar', size: 16 }) %> Salidas</li>
-                <li><%- include('partials/icon', { name: 'ticket', size: 16 }) %> Reservas</li>
-                <li><%- include('partials/icon', { name: 'package', size: 16 }) %> Paquetería</li>
-            </ul>
-        </div>
-        <p class="login-brand-meta">Contacto · <a href="tel:+528344756376">834 475 6376</a></p>
-    </aside>
 
-    <section class="login-pane" aria-labelledby="admin-login-title">
-        <div class="login-card">
-            <header class="login-card-head">
-                <p class="login-eyebrow">Acceso administrador</p>
-                <h1 id="admin-login-title" class="login-title">Iniciar sesión</h1>
-            </header>
+        <h1 id="admin-login-title" class="login-title">Entra al panel</h1>
+        <p class="login-sub">Acceso solo para administradores.</p>
 
-            <% if (error) { %>
-                <div class="login-alert" role="alert">
-                    <span class="login-alert-ico" aria-hidden="true"><%- include('partials/icon', { name: 'triangle-alert', size: 18 }) %></span>
-                    <span><%= error %></span>
+        <% if (error) { %>
+            <div class="login-alert" id="loginError" role="alert">
+                <%- include('partials/icon', { name: 'triangle-alert', size: 18 }) %>
+                <span><%= error %></span>
+            </div>
+        <% } %>
+
+        <form method="POST" action="/admin/login" class="login-form" autocomplete="on">
+            <div class="login-field">
+                <label for="user" class="form-label">Usuario</label>
+                <div class="field-ico-wrap">
+                    <span class="field-ico" aria-hidden="true"><%- include('partials/icon', { name: 'user', size: 18 }) %></span>
+                    <input id="user" name="user" class="form-control" required value="<%= savedUser %>"
+                           autocomplete="username" inputmode="text" enterkeyhint="next"
+                           autocapitalize="none" spellcheck="false"
+                           <% if (error) { %>aria-invalid="true" aria-describedby="loginError"<% } %>>
                 </div>
-            <% } %>
+            </div>
 
-            <form method="POST" action="/admin/login" class="login-form" autocomplete="on">
-                <div class="login-field">
-                    <label for="user" class="form-label">Usuario</label>
-                    <div class="field-ico-wrap">
-                        <span class="field-ico" aria-hidden="true"><%- include('partials/icon', { name: 'user', size: 18 }) %></span>
-                        <input
-                                id="user"
-                                name="user"
-                                class="form-control"
-                                placeholder="Usuario"
-                                required
-                                autocomplete="username"
-                                inputmode="text"
-                                enterkeyhint="next"
-                                autocapitalize="none"
-                                spellcheck="false"
-                        />
-                    </div>
+            <div class="login-field">
+                <label for="pass" class="form-label">Contraseña</label>
+                <div class="field-ico-wrap">
+                    <span class="field-ico" aria-hidden="true"><%- include('partials/icon', { name: 'lock', size: 18 }) %></span>
+                    <input id="pass" name="pass" type="password" class="form-control has-toggle" required
+                           autocomplete="current-password" enterkeyhint="go"
+                           <% if (error) { %>aria-invalid="true" aria-describedby="loginError"<% } %>>
+                    <button type="button" class="pass-toggle" id="togglePass" aria-label="Mostrar contraseña"
+                            aria-pressed="false">
+                        <%- include('partials/icon', { name: 'eye', size: 18, iconId: 'eyeOn' }) %>
+                        <%- include('partials/icon', { name: 'eye-off', size: 18, iconId: 'eyeOff' }) %>
+                    </button>
                 </div>
+                <p class="login-caps" id="capsWarn" hidden role="status">
+                    <%- include('partials/icon', { name: 'triangle-alert', size: 14 }) %> Bloq Mayús activado
+                </p>
+            </div>
 
-                <div class="login-field">
-                    <label for="pass" class="form-label">Contraseña</label>
-                    <div class="field-ico-wrap">
-                        <span class="field-ico" aria-hidden="true"><%- include('partials/icon', { name: 'lock', size: 18 }) %></span>
-                        <input
-                                id="pass"
-                                name="pass"
-                                type="password"
-                                class="form-control has-toggle"
-                                placeholder="Contraseña"
-                                required
-                                autocomplete="current-password"
-                                enterkeyhint="go"
-                        />
-                        <button type="button" class="pass-toggle" id="togglePass" aria-label="Mostrar contraseña"
-                                aria-pressed="false">
-                            <%- include('partials/icon', { name: 'eye', size: 18, iconId: 'eyeOn' }) %>
-                            <%- include('partials/icon', { name: 'eye-off', size: 18, iconId: 'eyeOff' }) %>
-                        </button>
-                    </div>
-                    <p class="login-caps" id="capsWarn" hidden role="status">
-                        <%- include('partials/icon', { name: 'triangle-alert', size: 14 }) %> Bloq Mayús activado
-                    </p>
-                </div>
+            <button class="btn btn-wine login-submit" type="submit" id="loginSubmit">
+                <%- include('partials/icon', { name: 'log-in', size: 18 }) %>
+                <span id="loginSubmitText">Entrar</span>
+            </button>
+        </form>
 
-                <button class="btn btn-wine login-submit" type="submit" id="loginSubmit">
-                    <span class="btn-ico"><%- include('partials/icon', { name: 'log-in', size: 18 }) %></span>
-                    <span id="loginSubmitText">Entrar</span>
-                </button>
-            </form>
-
-            <p class="login-back">
-                <a href="/">Volver al inicio</a>
-            </p>
-        </div>
+        <a class="login-back" href="/"><%- include('partials/icon', { name: 'arrow-left', size: 16 }) %> Volver al inicio</a>
+        <p class="login-contact">Contacto: <a href="tel:+528344756376">834 475 6376</a></p>
     </section>
 </main>
 
@@ -115,8 +85,11 @@
         const eyeOff = document.getElementById("eyeOff");
         if (!pass || !btn) return;
 
+        // Si el usuario ya está escrito (falló el intento), se sigue en la contraseña
         const user = document.getElementById("user");
-        if (user && window.matchMedia("(hover: hover) and (pointer: fine)").matches) user.focus();
+        if (user && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+            (user.value ? pass : user).focus();
+        }
 
         const caps = document.getElementById("capsWarn");
         const checkCaps = function (e) {

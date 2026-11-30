@@ -591,7 +591,7 @@ router.get("/ticket/:code/pdf/view", requireDb, async (req, res) => {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PDF del ticket</title>
+  <title>Boleto ${String(req.params.code).replace(/[^A-Za-z0-9-]/g, "").slice(0, 40)} en PDF</title>
   <style>
     :root { color-scheme: light; }
     * { box-sizing: border-box; }
@@ -745,7 +745,7 @@ router.get("/ticket/:code/print", requireDb, async (req, res) => {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Imprimir ticket</title>
+  <title>Imprimir boleto ${String(req.params.code).replace(/[^A-Za-z0-9-]/g, "").slice(0, 40)}</title>
   <style>
     html, body { margin: 0; padding: 0; height: 100%; background: #fff; }
     iframe { width: 100%; height: 100%; border: 0; }
