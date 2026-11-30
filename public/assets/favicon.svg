@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+ <linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ee2b34"/><stop offset="1" stop-color="#970a16"/></linearGradient>
+ <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b9fe8"/><stop offset="1" stop-color="#bfe6fb"/></linearGradient>
+ <clipPath id="c"><circle cx="64" cy="49" r="35"/></clipPath>
+</defs>
+<path d="M64 126C52 108 14 82 14 50a50 50 0 0 1 100 0c0 32-38 58-50 76Z" fill="url(#r)"/>
+<circle cx="64" cy="49" r="40" fill="#fff"/>
+<g clip-path="url(#c)">
+ <rect x="29" y="14" width="70" height="70" fill="url(#s)"/>
+ <path d="M60 52c8-16 20-18 26-10l14-6v30H60Z" fill="#1d5c8f"/>
+ <rect x="39" y="30" width="22" height="36" fill="#fff"/>
+ <g fill="#1d5c8f"><path d="M44 36h4v5h-4zM52 36h4v5h-4zM44 46h4v5h-4zM52 46h4v5h-4z"/></g>
+ <path d="M58 52h38v14H58Z" fill="#fff"/>
+ <path d="M63 66v-5a5 5 0 0 1 10 0v5ZM78 66v-5a5 5 0 0 1 10 0v5Z" fill="#1d5c8f"/>
+ <path d="M26 70c16-11 56-11 76 0v20H26Z" fill="#2f9444"/>
+</g>
+<path d="m64 69 5.6 11.6 12.6 1.7-9.2 8.8 2.3 12.6L64 97.6l-11.3 6.1 2.3-12.6-9.2-8.8 12.6-1.7Z" fill="#fff" stroke="#b50f1c" stroke-width="2.5" stroke-linejoin="round"/></svg>
