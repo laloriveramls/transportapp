@@ -15,6 +15,8 @@ const DB_USER = cleanEnv(process.env.DB_USER);
 const DB_PASS = cleanEnv(process.env.DB_PASS);
 const DB_NAME = cleanEnv(process.env.DB_NAME);
 
+const isLoopback = (host) => host === "127.0.0.1" || host === "::1";
+
 const hasDb = !!DB_HOST && !!DB_USER && !!DB_NAME && !!DB_PASS;
 
 function truthyEnv(name) {
@@ -45,6 +47,9 @@ if (hasDb) {
         database: DB_NAME,
         connectionLimit: 10,
         dateStrings: true,
+        // mysql2 >= 3.26 exige TLS o una opcion explicita para pedir la clave RSA del servidor.
+        // La base esta en el mismo servidor (loopback), asi que no hay red que interceptar.
+        ...(isLoopback(DB_HOST) ? {allowPublicKeyRetrieval: true} : {}),
     });
 }
 
