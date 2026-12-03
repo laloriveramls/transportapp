@@ -1,4 +1,23 @@
 {
   "_ayuda": "Formato de la respuesta: **negrita**, líneas que empiezan con \"• \" = lista, \"1. \" = pasos, \"> \" = nota pequeña; las horas y los precios se resaltan solos. Aquí se agregan las respuestas de Bole. Cada entrada: 'keywords' = palabras o frases (sin acentos da igual) y basta con que aparezca UNA; 'require' (opcional) = otra lista de la que también debe aparecer una; 'answer' = lo que responde (puede usar {telefono}); 'pose' = principal, bienvenida, reserva, confirmada, puntos, ayuda, error, sin-resultados, pago, despedida; 'actions' = botones [{label, href}]; 'chips' = sugerencias. Solo escribe políticas reales: Bole repite tal cual lo que pongas aquí.",
-  "entries": []
+  "entries": [
+    {
+      "keywords": [
+        "cuantos pasajeros",
+        "cuantas personas",
+        "cuantos caben",
+        "capacidad",
+        "maximo de pasajeros",
+        "maximo de personas",
+        "pasajeros por reserva",
+        "personas por reserva"
+      ],
+      "answer": "**Pasajeros por reserva**\n• En una misma reserva puedes llevar de **1 a 14 personas**\n> Cada salida tiene un cupo limitado: pregúntame por los lugares disponibles y te digo cuántos quedan.",
+      "pose": "ayuda",
+      "chips": [
+        "¿Hay lugares disponibles?",
+        "¿Cómo reservo?"
+      ]
+    }
+  ]
 }

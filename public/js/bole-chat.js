@@ -266,6 +266,7 @@
 
     function showChips(list, max = 4) {
         chips.textContent = "";
+        chips.classList.toggle("is-wrap", max > 4);   // sugerencias: una fila que se desliza; opciones de reserva: varias filas
         (list || []).slice(0, max).forEach((item) => {
             const b = document.createElement("button");
             b.type = "button";

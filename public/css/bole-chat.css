@@ -127,30 +127,38 @@
 .bole-typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes boleDot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 
-.bole-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 12px 10px; }
+/* Sugerencias: una sola fila compacta que se desliza de lado, para no quitarle espacio a la conversación */
+.bole-chips {
+    display: flex; flex-wrap: nowrap; gap: 6px;
+    padding: 4px 12px 8px;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+}
+.bole-chips::-webkit-scrollbar { display: none; }
 .bole-chips:empty { display: none; }
+/* Opciones de la reserva guiada (muchas a la vez): sí se acomodan en varias filas */
+.bole-chips.is-wrap { flex-wrap: wrap; max-height: 132px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-mask-image: none; mask-image: none; }
+.bole-chips.is-wrap button { white-space: normal; text-align: left; }
 .bole-chips button {
-    max-width: 100%;
-    padding: 8px 14px;
+    flex: 0 0 auto;
+    padding: 6px 12px;
     border: 1px solid color-mix(in srgb, var(--wine) 24%, var(--border));
-    border-radius: 16px;
+    border-radius: 999px;
     background: color-mix(in srgb, var(--wine) 5%, var(--card));
     color: var(--text);
     font: inherit;
-    font-size: .82rem;
+    font-size: .78rem;
     font-weight: 600;
-    line-height: 1.25;
-    text-align: left;
-    text-wrap: balance;
+    line-height: 1.2;
+    white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
     -webkit-tap-highlight-color: transparent;
 }
 .bole-chips button:hover {
     border-color: var(--wine);
     background: color-mix(in srgb, var(--wine) 10%, var(--card));
     color: var(--wine);
-    box-shadow: 0 4px 10px rgba(15, 23, 42, .12);
 }
 .bole-chips button:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
 
@@ -357,7 +365,6 @@
 .bole-msg.is-bot > .bole-msg-avatar { grid-column: 1; grid-row: 1 / span 3; width: 30px; height: 30px; border-radius: 50%; }
 
 /* ---------- Reservar paso a paso ---------- */
-.bole-chips { max-height: 148px; overflow-y: auto; overscroll-behavior: contain; }
 .bole-chips button.is-primary {
     background: var(--wine);
     border-color: var(--wine);
@@ -365,7 +372,7 @@
     font-weight: 700;
 }
 .bole-chips button.is-primary:hover { background: var(--wine-2); color: #fff; }
-.bole-chips button.is-subtle { border-style: dashed; background: var(--card); color: var(--muted); box-shadow: none; }
+.bole-chips button.is-subtle { border-style: dashed; background: var(--card); color: var(--muted); }
 
 .bole-actions button.is-flow {
     padding: 7px 14px;
