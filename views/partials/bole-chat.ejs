@@ -1,0 +1,30 @@
+<%# Asistente Bole: botón flotante + panel de chat. Lo maneja /js/bole-chat.js y responde /bole/chat. %>
+<link rel="stylesheet" href="/css/bole-chat.css">
+<div class="bole-chat" id="boleChat" data-open="false">
+    <button type="button" class="bole-fab" id="boleFab" aria-expanded="false" aria-controls="bolePanel" aria-label="Hablar con Bole, asistente virtual">
+        <img class="bole-fab-img" src="/assets/bole/bole-avatar-192.webp" srcset="/assets/bole/bole-avatar-96.webp 96w, /assets/bole/bole-avatar-192.webp 192w" sizes="86px" width="86" height="86" alt="" decoding="async">
+        <span class="bole-fab-tip" id="boleTip">¿Necesitas ayuda?</span>
+        <span class="bole-badge" id="boleBadge" aria-hidden="true">1</span>
+    </button>
+
+    <section class="bole-panel" id="bolePanel" role="dialog" aria-label="Chat con Bole" hidden>
+        <header class="bole-head">
+            <img class="bole-head-img" src="/assets/bole/bole-pensativo-128.webp" srcset="/assets/bole/bole-pensativo-128.webp 111w, /assets/bole/bole-pensativo-256.webp 222w" sizes="50px" alt="" width="50" height="58" decoding="async">
+            <div class="bole-head-copy">
+                <strong>Bole</strong>
+                <small>Asistente de Transporte Victoria</small>
+            </div>
+            <button type="button" class="bole-close" id="boleClose" aria-label="Cerrar chat"><%- include('icon', { name: 'x', size: 18 }) %></button>
+        </header>
+
+        <div class="bole-log" id="boleLog" role="log" aria-live="polite"></div>
+        <div class="bole-chips" id="boleChips"></div>
+
+        <form class="bole-form" id="boleForm" autocomplete="off">
+            <input type="text" id="boleInput" maxlength="300" placeholder="Escribe tu pregunta…" aria-label="Tu mensaje">
+            <button type="submit" class="bole-send" aria-label="Enviar"><%- include('icon', { name: 'send', size: 18 }) %></button>
+        </form>
+    </section>
+</div>
+<script src="/js/bole-chat.js" defer></script>
+<script src="/js/bole-reserve.js" defer></script>

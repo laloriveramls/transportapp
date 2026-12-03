@@ -1,0 +1,5 @@
+{
+  "_ayuda": "Dirección y referencias de los puntos de salida. Llena 'address' (calle, número, colonia) y 'reference' (cómo reconocer el lugar: frente a..., junto a..., color del local) de cada punto. Lo que dejes vacío no se muestra: Bole no inventa direcciones. El mapa sale de las coordenadas del sitio. Se recarga solo al guardar.",
+  "VIC": { "address": "", "reference": "" },
+  "LLE": { "address": "", "reference": "" }
+}

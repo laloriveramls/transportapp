@@ -1928,4 +1928,8 @@ router.post(
     })
 );
 
+// Los usa el asistente Bole para cotizar con la misma fórmula que la reserva
+router.getPricing = getPricing;
+router.computeTotalsWithPricing = computeTotalsWithPricing;
+
 module.exports = router;

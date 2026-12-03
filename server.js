@@ -144,6 +144,8 @@ app.use(seoRoutes);
 app.use(ticketRoutes);
 app.use(myTicketsRoutes);
 
+app.use(require("./src/routes/bole"));
+
 app.use("/", publicRoutes);
 app.use("/admin", adminRoutes);
 
@@ -276,6 +278,8 @@ async function start() {
         } catch (e) {
             console.error("No pude aplicar migraciones de schema:", e.message || e);
         }
+        // Respuestas que el equipo le enseñó a Bole desde el admin
+        await require("./src/bole/teach").refresh();
     }
 
     app.listen(PORT, "0.0.0.0", () => {

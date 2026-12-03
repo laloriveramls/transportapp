@@ -1,0 +1,4 @@
+{
+  "_ayuda": "Formato de la respuesta: **negrita**, líneas que empiezan con \"• \" = lista, \"1. \" = pasos, \"> \" = nota pequeña; las horas y los precios se resaltan solos. Aquí se agregan las respuestas de Bole. Cada entrada: 'keywords' = palabras o frases (sin acentos da igual) y basta con que aparezca UNA; 'require' (opcional) = otra lista de la que también debe aparecer una; 'answer' = lo que responde (puede usar {telefono}); 'pose' = principal, bienvenida, reserva, confirmada, puntos, ayuda, error, sin-resultados, pago, despedida; 'actions' = botones [{label, href}]; 'chips' = sugerencias. Solo escribe políticas reales: Bole repite tal cual lo que pongas aquí.",
+  "entries": []
+}

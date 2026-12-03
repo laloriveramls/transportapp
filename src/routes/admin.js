@@ -17,6 +17,7 @@ const {
     isReservedStopCode,
 } = require("../locations");
 const {requireDb} = require("../middleware/requireDb");
+const boleLog = require("../bole/log");
 const specialEvents = require("../specialEvents");
 const {renderIcon} = require("../icons");
 const {sendTelegram} = require("../notifications/telegram");
@@ -773,6 +774,47 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
 ========================================================= */
 router.get("/horarios", requireAdmin, requireDb, async (req, res) => {
     res.render("admin_horarios", {title: "Admin horarios"});
+});
+
+// Preguntas que Bole no supo responder: se revisan aquí y se agrega la respuesta en src/bole/knowledge.json
+router.get("/bole", requireAdmin, requireDb, async (req, res) => {
+    const showResolved = req.query.ver === "resueltas";
+    const sort = req.query.orden === "reciente" ? "reciente" : "veces";
+    const rows = await boleLog.listUnanswered({resolved: showResolved});
+    if (sort === "reciente") rows.sort((a, b) => new Date(b.last_seen) - new Date(a.last_seen));
+    const counts = await boleLog.counts();
+    const teach = require("../bole/teach");
+    const taught = await teach.list();
+    const fileKnown = require("../bole/knowledge").list(require("../bole/brain").norm);
+    const flash = {ok: req.query.ok || "", error: req.query.error || ""};
+    res.render("admin_bole", {
+        title: "Preguntas de Bole", rows, showResolved, sort, counts, taught, fileKnown, flash,
+        canTeach: teach.available(),
+        poses: require("../bole/knowledge").POSES,
+    });
+});
+
+// Enseñar a Bole: crea o edita una respuesta propia y, si viene de una pregunta, la marca como resuelta
+router.post("/bole/ensenar", requireAdmin, requireDb, async (req, res) => {
+    const teach = require("../bole/teach");
+    const entryId = Number(req.body.entry_id) || 0;
+    const result = await teach.save(entryId, {
+        keywords: req.body.keywords, require: req.body.require, answer: req.body.answer, pose: req.body.pose,
+    });
+    if (result.error) return res.redirect("/admin/bole?error=" + encodeURIComponent(result.error));
+    const questionId = Number(req.body.question_id) || 0;
+    if (questionId) await boleLog.setResolved(questionId, true);
+    res.redirect("/admin/bole?ok=" + (entryId ? "editada" : "ensenada"));
+});
+
+router.post("/bole/respuesta/:id/borrar", requireAdmin, requireDb, async (req, res) => {
+    await require("../bole/teach").remove(req.params.id);
+    res.redirect("/admin/bole?ok=borrada");
+});
+
+router.post("/bole/:id/resolver", requireAdmin, requireDb, async (req, res) => {
+    await boleLog.setResolved(req.params.id, req.body.resolved !== "0");
+    res.redirect(req.get("referer") || "/admin/bole");
 });
 
 router.get("/precios", requireAdmin, requireDb, async (req, res) => {

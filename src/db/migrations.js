@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const {
     DEFAULT_VIC_LOCATIONS,
     DEFAULT_CITY_LABELS,
@@ -315,6 +317,25 @@ async function ensureSpecialEventsTable(pool) {
     return {applied: true, column: 'transporte_special_events'};
 }
 
+async function ensureBoleTable(pool, table, file) {
+    if (await tableExists(pool, table)) {
+        return {applied: false, table};
+    }
+    const sql = fs.readFileSync(path.join(__dirname, '..', '..', 'sql', file), 'utf8');
+    const create = sql.replace(/^--.*$/gm, '').split(';')
+        .map((statement) => statement.trim())
+        .find((statement) => statement.startsWith('CREATE TABLE IF NOT EXISTS'));
+    await pool.query(create);
+    return {applied: true, table};
+}
+
+// Bole: preguntas sin respuesta y respuestas que el equipo le enseña desde el admin
+async function ensureBoleSchema(pool) {
+    const unanswered = await ensureBoleTable(pool, 'transporte_bole_unanswered', '20261203_bole_unanswered.sql');
+    const taught = await ensureBoleTable(pool, 'transporte_bole_knowledge', '20261204_bole_knowledge.sql');
+    return {applied: unanswered.applied || taught.applied, column: 'tablas de Bole'};
+}
+
 async function ensureSchema(pool) {
     const results = [];
     results.push(await ensureVicLocationColumn(pool));
@@ -325,6 +346,7 @@ async function ensureSchema(pool) {
     results.push(await ensureCapacity14(pool));
     results.push(await ensureTemplateSpecialColumn(pool));
     results.push(await ensureSpecialEventsTable(pool));
+    results.push(await ensureBoleSchema(pool));
 
     try {
         await hydrateLocationsFromDb(pool);
@@ -345,5 +367,6 @@ module.exports = {
     ensureCapacity14,
     ensureTemplateSpecialColumn,
     ensureSpecialEventsTable,
+    ensureBoleSchema,
     DEFAULT_CITY_LABELS,
 };
