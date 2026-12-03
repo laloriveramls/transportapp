@@ -509,6 +509,10 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                                     <div><dt id="sumSeatsLabel">Viajeros</dt><dd><span id="sumSeats">-</span><small id="sumNames" hidden></small></dd></div>
                                     <div><dt>Contacto</dt><dd><span id="sumContact">-</span><small id="sumPhone"></small></dd></div>
                                 </dl>
+                                <div class="rv-next">
+                                    <p class="rv-next-title">Qué sigue</p>
+                                    <ol class="rv-steps" id="sumSteps"></ol>
+                                </div>
                             </div>
                             <div class="rv-due">
                                 <p class="rv-due-when" id="sumPayWhen">-</p>
@@ -1688,14 +1692,17 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         TAQUILLA: {
             when: "Pagas después, en la oficina de Llera",
             note: "Hoy no se te cobra nada. Al confirmar recibes tu folio.",
+            steps: ["Confirma tu reserva y recibe tu folio.", "Paga en la oficina de Llera antes de abordar.", "Presenta tu folio y sube a tu salida."],
         },
         TRANSFERENCIA: {
             when: "Pagas después, por transferencia",
             note: "Al confirmar recibes tu folio. Haz la transferencia y envíanos el comprobante con tu folio por WhatsApp.",
+            steps: ["Confirma tu reserva y recibe tu folio.", "Haz la transferencia por el total.", "Envíanos el comprobante con tu folio por WhatsApp."],
         },
         ONLINE: {
             when: "Pagas en la siguiente página, con tarjeta",
             note: "Después de confirmar, toca Pagar ahora. La reserva queda pendiente hasta que completes el pago.",
+            steps: ["Confirma tu reserva.", "Paga con tarjeta en la página siguiente.", "Recibes tu boleto en cuanto se confirma el pago."],
             submit: "Confirmar e ir a pagar",
         },
     };
@@ -1704,6 +1711,8 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         const plan = PAYMENT_PLANS[paymentMethod.value] || PAYMENT_PLANS.TAQUILLA;
         document.getElementById("sumPayWhen").textContent = plan.when;
         document.getElementById("sumPayNote").textContent = plan.note;
+        const steps = document.getElementById("sumSteps");
+        if (steps) steps.replaceChildren(...(plan.steps || []).map((text) => { const li = document.createElement("li"); li.textContent = text; return li; }));
         const submitLabel = document.getElementById("submitLabel");
         if (submitLabel) submitLabel.textContent = plan.submit || "Confirmar reserva";
     }
