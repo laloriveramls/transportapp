@@ -120,6 +120,24 @@ async function tgReply(chatId, text, opts = {}) {
     }
 }
 
+// Corte diario o mensual: título, periodo y un cuadro alineado con los conteos.
+function statsMessage(title, period, s) {
+    const rows = [
+        ["Reservas", Number(s?.total_reservas || 0)],
+        ["Pagadas", Number(s?.paid_count || 0)],
+        ["Pendientes", Number(s?.pending_count || 0)],
+        ["Canceladas", Number(s?.cancelled_count || 0)],
+    ];
+    const width = Math.max(...rows.map(([, n]) => String(n).length));
+    const table = rows.map(([label, n]) => `${label.padEnd(12)}${String(n).padStart(width + 2)}`).join("\n");
+    return [
+        `<b>${escapeHtml(title)}</b>`,
+        `<code>${escapeHtml(period)}</code>`,
+        `<pre>${table}</pre>`,
+        `Ingreso pagado <b>${escapeHtml(moneyMXN(s?.paid_amount || 0))}</b>`,
+    ].join("\n");
+}
+
 async function tgGetWebhookInfo() {
     const token = readEnvClean("TG_BOT_TOKEN");
     if (!token) return null;
@@ -463,16 +481,7 @@ router.post("/telegram/webhook", async (req, res) => {
 
         try {
             const s = await getReservationStatsByDay(day);
-            const lines = [
-                `📊 <b>Corte diario</b>`,
-                `Fecha: <code>${escapeHtml(day)}</code>`,
-                `Reservas: <b>${escapeHtml(Number(s?.total_reservas || 0))}</b>`,
-                `Pagadas: <code>${escapeHtml(Number(s?.paid_count || 0))}</code>`,
-                `Pendientes: <code>${escapeHtml(Number(s?.pending_count || 0))}</code>`,
-                `Canceladas/expiradas: <code>${escapeHtml(Number(s?.cancelled_count || 0))}</code>`,
-                `Ingreso pagado: <b>${escapeHtml(moneyMXN(s?.paid_amount || 0))}</b>`,
-            ];
-            await tgReply(chatId, lines.join("\n"), replyOpts);
+            await tgReply(chatId, statsMessage("Corte diario", day, s), replyOpts);
             return;
         } catch (e) {
             await tgReply(chatId, `❌ Error leyendo DB: <code>${escapeHtml(e?.code || e?.message || String(e))}</code>`, replyOpts);
@@ -496,16 +505,7 @@ router.post("/telegram/webhook", async (req, res) => {
 
         try {
             const s = await getReservationStatsByMonth(month);
-            const lines = [
-                `📈 <b>Corte mensual</b>`,
-                `Mes: <code>${escapeHtml(month)}</code>`,
-                `Reservas: <b>${escapeHtml(Number(s?.total_reservas || 0))}</b>`,
-                `Pagadas: <code>${escapeHtml(Number(s?.paid_count || 0))}</code>`,
-                `Pendientes: <code>${escapeHtml(Number(s?.pending_count || 0))}</code>`,
-                `Canceladas/expiradas: <code>${escapeHtml(Number(s?.cancelled_count || 0))}</code>`,
-                `Ingreso pagado: <b>${escapeHtml(moneyMXN(s?.paid_amount || 0))}</b>`,
-            ];
-            await tgReply(chatId, lines.join("\n"), replyOpts);
+            await tgReply(chatId, statsMessage("Corte mensual", month, s), replyOpts);
             return;
         } catch (e) {
             await tgReply(chatId, `❌ Error leyendo DB: <code>${escapeHtml(e?.code || e?.message || String(e))}</code>`, replyOpts);

@@ -5,7 +5,6 @@ const {escapeHtml} = require("./telegram");
 const {formatRouteLabel} = require("../locations");
 const specialEvents = require("../specialEvents");
 
-const TYPE_LABELS = {PASSENGER: "Pasaje", PACKAGE: "Paquetería"};
 const PAY_LABELS = {TAQUILLA: "Taquilla", TRANSFERENCIA: "Transferencia", ONLINE: "Pago en línea"};
 const STATUS_LABELS = {
     PAY_AT_BOARDING: "Paga al abordar",
@@ -74,6 +73,21 @@ function isPublicHttpsUrl(u) {
 
 function baseUrl() {
     return String(process.env.BASE_URL || "").trim().replace(/^["']|["']$/g, "").replace(/\/+$/, "");
+}
+
+const PAY_WHERE = {TAQUILLA: "en taquilla", TRANSFERENCIA: "por transferencia", ONLINE: "en línea"};
+const STATUS_DOTS = {PAID: "🟢", PAY_AT_BOARDING: "🟡", PENDING_PAYMENT: "🔴"};
+
+// "Sáb 5 dic 2026" -> "Sáb 5 dic" (para encabezados donde el año sobra).
+function shortDate(iso) {
+    return prettyDate(iso).replace(/ \d{4}$/, "");
+}
+
+function statusText(s) {
+    const st = String(s.status || "").toUpperCase();
+    const pm = String(s.payment_method || "").toUpperCase();
+    if (st === "PAID" && pm === "ONLINE") return "Pagada en línea";
+    return STATUS_LABELS[st] || (st ? st.charAt(0) + st.slice(1).toLowerCase() : "-");
 }
 
 /* =========================
@@ -161,33 +175,44 @@ function line(label, value, emoji = "") {
     return `${emoji ? `${emoji} ` : ""}${label}: ${value}`;
 }
 
+// Bloque destacado del viaje: ruta en negrita, fecha y hora, y los pasajeros.
+// El detalle de un paquete va aparte en una cita expandible para que no ensanche el mensaje.
 function tripLines(s) {
-    const route = routeText(s);
     const time = specialEvents.formatTime12(s.depart_hhmm);
     const roundTrip = s.event?.is_round_trip ? `, regreso ${s.event.return_label}` : "";
+    const isPackage = String(s.type).toUpperCase() === "PACKAGE";
 
-    return [
-        line("Fecha", `<b>${escapeHtml(prettyDate(s.trip_date))}</b>, ${escapeHtml(time)}`, "📅"),
-        line("Ruta", `${escapeHtml(route)}${escapeHtml(roundTrip)}`, "📍"),
+    const block = [
+        `<b>${escapeHtml(routeText(s))}</b>`,
+        `${escapeHtml(prettyDate(s.trip_date))}, ${escapeHtml(time)}${escapeHtml(roundTrip)}`,
     ];
+    if (!isPackage) block.push(passengersText(s));
+
+    const lines = [`<blockquote>${block.join("\n")}</blockquote>`];
+    if (isPackage) {
+        lines.push(`<blockquote expandable>${s.package_details ? escapeHtml(s.package_details) : "<i>Sin descripción</i>"}</blockquote>`);
+    }
+    return lines;
 }
 
-function cargoLines(s) {
-    if (String(s.type).toUpperCase() === "PACKAGE") {
-        return [line("Paquete", s.package_details ? escapeHtml(s.package_details) : "<i>sin descripción</i>", "📦")];
-    }
+function passengersText(s) {
     const seats = Number(s.seats || 1);
     const kids = Number(s.child_seats || 0);
     const kidsText = kids > 0 ? ` (${plural(kids, "niño", "niños")} de 6 a 10)` : "";
-    return [line("Pasajeros", `<b>${seats}</b>${kidsText}`, "👥")];
+    return `${plural(seats, "pasajero", "pasajeros")}${kidsText}`;
 }
 
+function isFull(s) {
+    return String(s.type).toUpperCase() === "PASSENGER" && s.capacity > 0 && s.used >= s.capacity;
+}
+
+// Solo avisa cuando importa: quedan 2 lugares o menos, o la salida está llena.
 function occupancyLine(s) {
     if (String(s.type).toUpperCase() !== "PASSENGER" || !s.capacity) return null;
     const left = Math.max(0, s.capacity - s.used);
-    if (left === 0) return line("Cupo", `<b>salida llena</b> (${s.used} de ${s.capacity})`, "🚫");
-    const text = `${s.used} de ${s.capacity}, ${left === 1 ? "queda 1 lugar" : `quedan ${left} lugares`}`;
-    return left <= 2 ? line("Cupo", `<b>${text}</b>`, "⚠️") : line("Cupo", text, "🪑");
+    if (left > 2) return null;
+    const text = left === 0 ? "sin lugares" : left === 1 ? "queda 1 lugar" : `quedan ${left} lugares`;
+    return `<i>Cupo ${s.used}/${s.capacity}, ${text}</i>`;
 }
 
 function routeText(s) {
@@ -243,46 +268,41 @@ function customerWhatsappText(s) {
 }
 
 function contactLines(s) {
-    const wa = waUrl(s.phone, customerWhatsappText(s));
-    const phone = escapeHtml(prettyPhone(s.phone));
-    return [
-        line("Contacto", escapeHtml(s.customer_name || "-"), "👤"),
-        line("Teléfono", wa ? `<a href="${escapeHtml(wa)}">${phone}</a>` : phone, "📞"),
-    ];
+    // El teléfono va como texto: Telegram lo reconoce y ofrece llamar. WhatsApp ya tiene su botón.
+    return [`${escapeHtml(s.customer_name || "-")}, ${escapeHtml(prettyPhone(s.phone))}`];
 }
 
+// Línea con el total, el medio de pago y el detalle.
 function paymentLines(s) {
     const pm = String(s.payment_method || "").toUpperCase();
-    const st = String(s.status || "").toUpperCase();
+    const where = PAY_WHERE[pm] || "";
     const unit = Number(s.unit_price_mxn || 0);
     const seats = Number(s.seats || 1);
-    const breakdown = String(s.type).toUpperCase() === "PASSENGER" && unit > 0 && !Number(s.child_seats || 0) && seats > 1
-        ? ` (${seats} × ${escapeHtml(money(unit))})`
-        : "";
-    const status = STATUS_LABELS[st] ? STATUS_LABELS[st].toLowerCase() : st.toLowerCase();
 
-    return [
-        line("Pago", `${escapeHtml(PAY_LABELS[pm] || pm || "-")}${status ? `, ${escapeHtml(status)}` : ""}`, "💳"),
-        pm === "TRANSFERENCIA" && s.transfer_ref ? line("Referencia", `<code>${escapeHtml(s.transfer_ref)}</code>`, "🔖") : null,
-        line("Total", `<b>${escapeHtml(money(s.amount_total_mxn))}</b>${breakdown}`, "💰"),
-    ];
+    const details = [];
+    if (String(s.type).toUpperCase() === "PASSENGER" && unit > 0 && !Number(s.child_seats || 0) && seats > 1) {
+        details.push(`${seats} × ${escapeHtml(money(unit))}`);
+    }
+    if (pm === "TRANSFERENCIA" && s.transfer_ref) details.push(`ref. <code>${escapeHtml(s.transfer_ref)}</code>`);
+
+    return [`<b>${escapeHtml(money(s.amount_total_mxn))}</b>${where ? ` ${where}` : ""}${details.length ? ` (${details.join(", ")})` : ""}`];
 }
 
+// Una sola fila con textos cortos.
 function buttonsFor(s) {
     const base = baseUrl();
-    const row1 = [];
-    const row2 = [];
+    const row = [];
 
     const viewUrl = base && s.public_token ? `${base}/pay/t/${encodeURIComponent(s.public_token)}` : "";
-    if (isPublicHttpsUrl(viewUrl)) row1.push({text: "Ver reserva", url: viewUrl});
+    if (isPublicHttpsUrl(viewUrl)) row.push({text: "Reserva", url: viewUrl});
 
     const tripUrl = base ? `${base}/admin/trip/${s.trip_id}` : "";
-    if (isPublicHttpsUrl(tripUrl)) row1.push({text: "Ver salida", url: tripUrl});
+    if (isPublicHttpsUrl(tripUrl)) row.push({text: "Salida", url: tripUrl});
 
     const wa = waUrl(s.phone, customerWhatsappText(s));
-    if (wa) row2.push({text: "WhatsApp al cliente", url: wa});
+    if (wa) row.push({text: "WhatsApp", url: wa});
 
-    return [row1, row2].filter((row) => row.length);
+    return row.length ? [row] : [];
 }
 
 // Telegram rejects inline buttons with non-public URLs; in that case the link goes in the text.
@@ -293,29 +313,45 @@ function viewLinkLines(s) {
     return [line("Reserva", escapeHtml(viewUrl))];
 }
 
+// Sin líneas en blanco: los bloques <blockquote> y <pre> ya separan por sí solos.
 function compose(sections) {
-    return sections
-        .map((lines) => lines.filter(Boolean).join("\n"))
-        .filter(Boolean)
-        .join("\n\n");
+    return sections.flat().filter(Boolean).join("\n");
 }
 
 /* =========================
    Messages
    ========================= */
 
+// Primera línea: lo que se ve en la notificación push. Segunda: folio y estado de pago.
 function header(s, emoji, verb) {
-    const kind = s.event ? s.event.title : (TYPE_LABELS[String(s.type).toUpperCase()] || "Reserva");
-    return [`${emoji} <b>${verb}</b>: ${escapeHtml(kind)}`, `Folio <code>${escapeHtml(s.folio)}</code>`];
+    const type = String(s.type).toUpperCase();
+    const title = s.event
+        ? `<b>${verb}</b>: ${escapeHtml(s.event.title)}`
+        : `<b>${verb}${type === "PACKAGE" ? " de paquetería" : type === "PASSENGER" ? " de pasaje" : ""}</b>`;
+    return [`${emoji} ${title}`, statusLine(s)];
+}
+
+function statusLine(s) {
+    const dot = STATUS_DOTS[String(s.status || "").toUpperCase()] || "⚪";
+    return `<code>${escapeHtml(s.folio)}</code>  ${dot} ${escapeHtml(statusText(s))}`;
 }
 
 function newReservationMessage(s) {
+    // Si la salida ya quedó llena, eso es lo primero que debe verse.
+    const head = isFull(s)
+        ? [
+            `🚫 <b>Salida llena</b>, ${escapeHtml(shortDate(s.trip_date))}, ${escapeHtml(specialEvents.formatTime12(s.depart_hhmm))}`,
+            `Nueva reserva de ${escapeHtml(passengersText(s).replace(/ \(.*$/, ""))}.`,
+            statusLine(s),
+        ]
+        : header(s, "🆕", "Nueva reserva");
     return {
         text: compose([
-            header(s, "🆕", "Nueva reserva"),
-            [...tripLines(s), ...cargoLines(s), occupancyLine(s)],
+            head,
+            tripLines(s),
             contactLines(s),
             paymentLines(s),
+            [occupancyLine(s)],
             viewLinkLines(s),
         ]),
         buttons: buttonsFor(s),
@@ -326,9 +362,9 @@ function paymentConfirmedMessage(s) {
     return {
         text: compose([
             header(s, "✅", "Pago confirmado"),
-            [...tripLines(s), ...cargoLines(s)],
+            tripLines(s),
             contactLines(s),
-            [line("Pago", "en línea, boleto emitido", "💳"), line("Total", `<b>${escapeHtml(money(s.amount_total_mxn))}</b>`, "💰")],
+            paymentLines(s),
             viewLinkLines(s),
         ]),
         buttons: buttonsFor(s),
@@ -345,12 +381,13 @@ function lastReservationMessage(s) {
         : "";
     return {
         text: compose([
-            [`🧾 <b>Última reserva</b>`, `Folio <code>${escapeHtml(s.folio)}</code>, ID ${escapeHtml(s.id)}`],
-            [...tripLines(s), ...cargoLines(s), occupancyLine(s)],
+            [`🧾 <b>Última reserva</b>`, statusLine(s)],
+            tripLines(s),
             contactLines(s),
             paymentLines(s),
+            [occupancyLine(s)],
             viewLinkLines(s),
-            created ? [`<i>Creada ${escapeHtml(created)}</i>`] : [],
+            created ? [`<i>Creada ${escapeHtml(created)}, ID ${escapeHtml(s.id)}</i>`] : [`<i>ID ${escapeHtml(s.id)}</i>`],
         ]),
         buttons: buttonsFor(s),
     };
