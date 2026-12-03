@@ -18,7 +18,9 @@
 <main class="home-main admin-main">
 <section class="container">
     <%
-    const owtQ = onlyWithTrip ? '&onlyWithTrip=1' : '';
+    const owtQ = (onlyWithTrip ? '&onlyWithTrip=1' : '') + (onlyCancelled ? '&estado=canceladas' : '');
+    // El conteo de cancelados bajo los totales activa y quita el filtro
+    const cancelHref = '/admin/agenda?date=' + encodeURIComponent(date || '') + (onlyWithTrip ? '&onlyWithTrip=1' : '') + (onlyCancelled ? '' : '&estado=canceladas');
     const todayISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Monterrey' });
     const isToday = String(date || '') === todayISO;
 
@@ -70,8 +72,12 @@
         return Number(t.used_seats || 0) > 0 || Number(t.packages || 0) > 0;
     }
 
+    const isOff = (t) => String(t.trip_status || 'OPEN').toUpperCase() !== 'OPEN';
+    const cancelledOf = (t) => Number(t.cancelled_pax || 0) + Number(t.cancelled_packs || 0);
     const allTrips = trips || [];
-    const shownTrips = onlyWithTrip ? allTrips.filter(hasActivity) : allTrips;
+    const shownTrips = allTrips
+        .filter((t) => !onlyWithTrip || hasActivity(t))
+        .filter((t) => !onlyCancelled || isOff(t) || cancelledOf(t) > 0);
     const groups = [
         {
             key: 'VIC_TO_LLE',
@@ -125,7 +131,7 @@
             </p>
             <p class="agenda-date-meta">
                 <% if (isToday) { %><span class="agenda-today-dot">Hoy</span><% } %>
-                <%= shownTrips.length %> salida<%= shownTrips.length === 1 ? '' : 's' %><% if (onlyWithTrip) { %> con reservas<% } %>
+                <%= shownTrips.length %> salida<%= shownTrips.length === 1 ? '' : 's' %><% if (onlyWithTrip) { %> con reservas<% } %><% if (onlyCancelled) { %> con cancelados<% } %>
             </p>
         </div>
 
@@ -145,6 +151,7 @@
                    aria-label="Ir al día siguiente"><%- include('partials/icon', { name: 'chevron-right', size: 18 }) %></a>
             </div>
             <input type="hidden" name="onlyWithTrip" value="<%= onlyWithTrip ? '1' : '0' %>">
+            <% if (onlyCancelled) { %><input type="hidden" name="estado" value="canceladas"><% } %>
             <button class="visually-hidden" type="submit">Ver fecha</button>
 
             <% if (!isToday) { %>
@@ -153,10 +160,10 @@
 
             <div class="agenda-seg" role="group" aria-label="Filtro de salidas">
                 <a class="agenda-seg-btn <%= onlyWithTrip ? '' : 'is-on' %>"
-                   href="/admin/agenda?date=<%= encodeURIComponent(date || '') %>&onlyWithTrip=0"
+                   href="/admin/agenda?date=<%= encodeURIComponent(date || '') %>&onlyWithTrip=0<%= onlyCancelled ? '&estado=canceladas' : '' %>"
                    <%= onlyWithTrip ? '' : 'aria-current="true"' %>>Todas</a>
                 <a class="agenda-seg-btn <%= onlyWithTrip ? 'is-on' : '' %>"
-                   href="/admin/agenda?date=<%= encodeURIComponent(date || '') %>&onlyWithTrip=1"
+                   href="/admin/agenda?date=<%= encodeURIComponent(date || '') %>&onlyWithTrip=1<%= onlyCancelled ? '&estado=canceladas' : '' %>"
                    <%= onlyWithTrip ? 'aria-current="true"' : '' %>>Con reservas</a>
             </div>
         </form>
@@ -188,12 +195,12 @@
         <div class="agenda-kpi">
             <span class="agenda-kpi-value"><%= Number(totalPassengers || 0) %></span>
             <span class="agenda-kpi-label">Pasajeros</span>
-            <% if (cancelledPax) { %><span class="agenda-kpi-extra"><%= cancelledPax %> cancelado<%= cancelledPax === 1 ? '' : 's' %></span><% } %>
+            <% if (cancelledPax) { %><a class="agenda-kpi-extra agenda-kpi-link <%= onlyCancelled ? 'is-on' : '' %>" href="<%= cancelHref %>" aria-pressed="<%= onlyCancelled ? 'true' : 'false' %>" title="<%= onlyCancelled ? 'Quitar el filtro' : 'Ver solo las salidas con cancelados' %>"><%= cancelledPax %> cancelado<%= cancelledPax === 1 ? '' : 's' %></a><% } %>
         </div>
         <div class="agenda-kpi">
             <span class="agenda-kpi-value"><%= Number(totalPackages || 0) %></span>
             <span class="agenda-kpi-label">Paquetes</span>
-            <% if (cancelledPacks) { %><span class="agenda-kpi-extra"><%= cancelledPacks %> cancelado<%= cancelledPacks === 1 ? '' : 's' %></span><% } %>
+            <% if (cancelledPacks) { %><a class="agenda-kpi-extra agenda-kpi-link <%= onlyCancelled ? 'is-on' : '' %>" href="<%= cancelHref %>" aria-pressed="<%= onlyCancelled ? 'true' : 'false' %>" title="<%= onlyCancelled ? 'Quitar el filtro' : 'Ver solo las salidas con cancelados' %>"><%= cancelledPacks %> cancelado<%= cancelledPacks === 1 ? '' : 's' %></a><% } %>
         </div>
         <div class="agenda-kpi is-total">
             <span class="agenda-kpi-value"><%= mxn(revenueDay) %></span>
@@ -213,11 +220,13 @@
     <% if (!shownTrips.length) { %>
         <div class="agenda-empty">
             <div class="agenda-empty-ico" aria-hidden="true"><%- include('partials/icon', { name: 'bus', size: 22 }) %></div>
-            <div class="h6 mb-1"><%= onlyWithTrip ? 'Sin salidas con reservas' : 'Sin salidas' %></div>
-            <div class="subtle"><%= onlyWithTrip
-                ? 'No hay pasajeros ni paquetería en este día. Quita el filtro para ver el tablero completo.'
-                : 'Cambia la fecha para ver otras salidas.' %></div>
-            <% if (onlyWithTrip) { %>
+            <div class="h6 mb-1"><%= onlyCancelled ? 'Sin salidas con cancelados' : (onlyWithTrip ? 'Sin salidas con reservas' : 'Sin salidas') %></div>
+            <div class="subtle"><%= onlyCancelled
+                ? 'Ninguna salida de este día tiene reservas canceladas.'
+                : (onlyWithTrip
+                    ? 'No hay pasajeros ni paquetería en este día. Quita el filtro para ver el tablero completo.'
+                    : 'Cambia la fecha para ver otras salidas.') %></div>
+            <% if (onlyWithTrip || onlyCancelled) { %>
                 <a class="agenda-chip" href="/admin/agenda?date=<%= encodeURIComponent(date || '') %>&onlyWithTrip=0">Ver todas</a>
             <% } %>
         </div>
@@ -279,10 +288,12 @@
                        aria-label="<%= isSpecial ? t.special_title + ', ' : '' %><%= routeText %> a las <%= hhmm %>, <%= used %> de <%= cap %> asientos, <%= statusText %><%= tripMxn > 0 ? ', ingresos ' + mxn(tripMxn) + (pendingMxn > 0 ? ', por cobrar ' + mxn(pendingMxn) : ', cobrado') : '' %><%= tripOff ? ', deshabilitada' : '' %>">
                         <div class="agenda-trip-time mono"><%= hhmm %></div>
                         <div class="agenda-trip-body">
-                            <% if (isSpecial || isNext || tripOff) { %>
+                            <% const cancelledHere = cancelledOf(t); %>
+                            <% if (isSpecial || isNext || tripOff || (onlyCancelled && cancelledHere)) { %>
                                 <div class="agenda-trip-tags">
                                     <% if (isNext) { %><span class="agenda-tag is-next">Próxima</span><% } %>
                                     <% if (tripOff) { %><span class="agenda-tag is-off">Deshabilitada</span><% } %>
+                                    <% if (onlyCancelled && cancelledHere) { %><span class="agenda-tag is-off"><%= cancelledHere %> cancelado<%= cancelledHere === 1 ? '' : 's' %></span><% } %>
                                 </div>
                             <% } %>
                             <% if (isSpecial) { %>

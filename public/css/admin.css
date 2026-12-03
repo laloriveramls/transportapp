@@ -4176,3 +4176,16 @@ body.page-trip .trip-toast.is-error { background: #b42334; }
     }
     body.page-trip .trip-filters { justify-content: flex-end; }
 }
+
+/* El conteo de cancelados bajo los totales es un enlace discreto que activa el filtro */
+body.page-agenda .agenda-kpi-link {
+    align-self: flex-start;
+    color: var(--muted);
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    border-radius: 4px;
+}
+
+body.page-agenda .agenda-kpi-link:hover { color: var(--text); text-decoration-style: solid; }
+body.page-agenda .agenda-kpi-link.is-on { color: var(--text); text-decoration-style: solid; font-weight: 700; }
+html[data-theme="dark"] body.page-agenda .agenda-kpi-link.is-on { color: var(--text); }

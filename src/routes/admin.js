@@ -249,6 +249,8 @@ router.get("/agenda", requireAdmin, requireDb, async (req, res) => {
         req.query.date ||
         new Date().toLocaleDateString("en-CA", {timeZone: "America/Monterrey"});
     const onlyWithTrip = req.query.onlyWithTrip === "1";
+    // Con ?estado=canceladas el tablero solo muestra las salidas que tienen algo cancelado
+    const onlyCancelled = req.query.estado === "canceladas";
     const agendaPrevDate = shiftISODate(date, -1);
     const agendaNextDate = shiftISODate(date, 1);
 
@@ -269,6 +271,7 @@ router.get("/agenda", requireAdmin, requireDb, async (req, res) => {
             })),
             directionLabel,
             onlyWithTrip,
+            onlyCancelled,
             agendaPrevDate,
             agendaNextDate,
         });
@@ -300,7 +303,9 @@ router.get("/agenda", requireAdmin, requireDb, async (req, res) => {
                       LEAST(COALESCE(agg.used_seats, 0), ?))         AS used_seats,
                    COALESCE(agg.packages, 0)                     AS packages,
                    COALESCE(agg.paid_mxn, 0)                     AS paid_mxn,
-                   COALESCE(agg.pending_mxn, 0)                  AS pending_mxn
+                   COALESCE(agg.pending_mxn, 0)                  AS pending_mxn,
+                   COALESCE(agg.cancelled_pax, 0)                AS cancelled_pax,
+                   COALESCE(agg.cancelled_packs, 0)              AS cancelled_packs
 
             FROM transporte_trips t
                      JOIN transporte_departure_templates dt ON dt.id = t.template_id
@@ -322,6 +327,17 @@ router.get("/agenda", requireAdmin, requireDb, async (req, res) => {
                                                    ELSE 0
                                                    END
                                        ) AS packages,
+
+                                       SUM(CASE
+                                               WHEN r.type = 'PASSENGER' AND r.status = 'CANCELLED'
+                                                   THEN COALESCE(rp.passenger_count, NULLIF(r.seats, 0), 1)
+                                               ELSE 0
+                                           END) AS cancelled_pax,
+                                       SUM(CASE
+                                               WHEN r.type = 'PACKAGE' AND r.status = 'CANCELLED'
+                                                   THEN COALESCE(NULLIF(r.seats, 0), 1)
+                                               ELSE 0
+                                           END) AS cancelled_packs,
 
                                        SUM(CASE WHEN r.status = 'PAID' THEN COALESCE(r.amount_total_mxn, 0) ELSE 0 END)
                                            AS paid_mxn,
@@ -444,6 +460,7 @@ router.get("/agenda", requireAdmin, requireDb, async (req, res) => {
         totalPaidMxn,
         totalPendingMxn,
         onlyWithTrip,
+        onlyCancelled,
         agendaPrevDate,
         agendaNextDate,
     });
