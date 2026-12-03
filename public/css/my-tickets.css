@@ -162,3 +162,5 @@ body.page-my-tickets .mt-help-actions { display: grid; grid-template-columns: re
     body.page-my-tickets .mt-help-actions { grid-template-columns: minmax(0, 1fr); }
     body.page-my-tickets .mt-mocks { flex-wrap: wrap; }
 }
+
+body.page-my-tickets .mt-bole { flex: none; margin: -0.5rem -0.3rem -0.5rem auto; }

@@ -1,0 +1,10 @@
+<%# Mascota Bole. Uso: include('partials/bole', { name: 'error', size: 160, alt: '', cls: 'extra' }). Poses: principal, bienvenida, reserva, confirmada, ayuda, error, sin-resultados, pago, despedida. size = alto en px (mismo lienzo 326:320); alt vacío = decorativa. %>
+<%
+const boleSize = Number(locals.size) || 160;
+const boleW = Math.round(boleSize * 326 / 320);
+const boleHi = boleSize > 320 ? 640 : 320;
+%><img class="bole bole-<%= name %><%= locals.cls ? ' ' + cls : '' %>"
+     src="/assets/bole/bole-<%= name %>-<%= boleHi %>.webp"
+     srcset="/assets/bole/bole-<%= name %>-320.webp 326w, /assets/bole/bole-<%= name %>-640.webp 652w"
+     sizes="<%= boleW %>px" width="<%= boleW %>" height="<%= boleSize %>"
+     alt="<%= locals.alt || '' %>" loading="lazy" decoding="async">

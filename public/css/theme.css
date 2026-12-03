@@ -624,3 +624,6 @@ html[data-theme="dark"] .theme-icons .theme-icon-moon {
         scroll-behavior: auto !important;
     }
 }
+
+/* Mascota Bole */
+.bole { display: block; width: auto; max-width: 100%; height: auto; pointer-events: none; user-select: none; }

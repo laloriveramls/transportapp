@@ -9,6 +9,7 @@ const { pool, hasDb } = require("../db");
 const { requireDb } = require("../middleware/requireDb");
 const { formatRouteLabel, routeEndpoints, isLocalLlera } = require("../locations");
 const specialEvents = require("../specialEvents");
+const { lanBaseUrl } = require("../devNetwork");
 
 const router = express.Router();
 
@@ -21,6 +22,9 @@ function directionLabel(direction) {
 }
 
 function buildBaseUrl(req) {
+    const lan = lanBaseUrl(req);
+    if (lan) return lan;
+
     const env = String(process.env.BASE_URL || "").trim();
     if (env) return env.replace(/\/+$/, "");
 

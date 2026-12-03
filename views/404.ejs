@@ -44,6 +44,7 @@ const siteHost = (typeof baseUrl !== 'undefined' && baseUrl) ? (String(baseUrl).
             <h1 class="nf-title" id="nfTitle">Por aquí no hay camino</h1>
             </div>
             <p class="nf-text">La página que buscas no existe o cambió de dirección. Toma una de las salidas del letrero.</p>
+            <%- include('partials/bole', { name: 'error', size: 170, cls: 'nf-bole' }) %>
 
             <% if (requestedPath) { %>
             <div class="nf-lost">

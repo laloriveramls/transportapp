@@ -153,6 +153,8 @@
                     <h1 class="pay-title"><%= titleText() %></h1>
                     <p class="pay-meta"><%= headerMeta() %></p>
                 </div>
+                <% if (isPaid) { %><%- include('partials/bole', { name: 'confirmada', size: 96, cls: 'pay-bole' }) %>
+                <% } else if (isPendingOnline) { %><%- include('partials/bole', { name: 'pago', size: 96, cls: 'pay-bole' }) %><% } %>
             </header>
 
             <div class="pay-trip">

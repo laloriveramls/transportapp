@@ -476,3 +476,6 @@ html[data-theme="dark"] .page-404 .nf-shield-rim { fill: #cfd2da; stroke: #cfd2d
     .page-404 .nf-plank:hover,
     .page-404 .nf-plank:focus-within { transform: none; }
 }
+
+.page-404 .nf-bole { margin: 0.9rem 0 0; }
+@media (max-height: 760px) { .page-404 .nf-bole { display: none; } }

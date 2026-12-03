@@ -15,6 +15,7 @@
 <main class="maint-wrap">
     <section class="maint-card" role="status" aria-live="polite">
         <header class="maint-top">
+            <%- include('partials/bole', { name: 'ayuda', size: 150, cls: 'maint-bole' }) %>
             <div class="pill"><%- include('partials/icon', { name: 'wrench', size: 16 }) %> Modo mantenimiento</div>
             <h1 class="h3 title"><%= title || "Mantenimiento" %></h1>
             <p class="sub"><%= message || "Estamos preparando el sitio. Intenta de nuevo en unos minutos." %></p>

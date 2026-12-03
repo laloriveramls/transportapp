@@ -1088,3 +1088,5 @@ html[data-theme="dark"] .page-pay .copy-toast.is-error,
 html[data-theme="dark"] .page-ticket .copy-toast.is-error {
     color: #ff8a93;
 }
+
+.page-maintenance .maint-bole { margin: 0 auto 0.6rem; }
