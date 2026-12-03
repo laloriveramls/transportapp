@@ -26,16 +26,23 @@ const cache = new Map();
 function describe(symbolCode) {
     const [code, period] = String(symbolCode || "").split("_");
     const night = period === "night";
+    const showers = !!code && code.includes("showers");
 
     if (!code) return { icon: "cloud", label: "Clima" };
+    // El orden importa: "rainandthunder" es tormenta y "heavyrain" no es lluvia común
     if (code.includes("thunder")) return { icon: "cloud-lightning", label: "Tormenta" };
-    if (code.includes("snow") || code.includes("sleet")) return { icon: "cloud-snow", label: "Nieve o aguanieve" };
+    if (code.includes("sleet")) return { icon: "cloud-hail", label: "Aguanieve" };
+    if (code.includes("snow")) return { icon: "cloud-snow", label: "Nieve" };
+    if (code.startsWith("heavyrain")) return { icon: "cloud-rain-wind", label: "Lluvia fuerte" };
+    if (showers && code.includes("rain")) {
+        return { icon: night ? "cloud-moon-rain" : "cloud-sun-rain", label: "Chubascos" };
+    }
     if (code.includes("lightrain")) return { icon: "cloud-drizzle", label: "Llovizna" };
     if (code.includes("rain")) return { icon: "cloud-rain", label: "Lluvia" };
     if (code === "fog") return { icon: "cloud-fog", label: "Niebla" };
-    if (code === "cloudy") return { icon: "cloud", label: "Nublado" };
+    if (code === "cloudy") return { icon: "cloudy", label: "Nublado" };
     if (code === "partlycloudy") return { icon: night ? "cloud-moon" : "cloud-sun", label: "Medio nublado" };
-    if (code === "fair") return { icon: night ? "cloud-moon" : "cloud-sun", label: "Mayormente despejado" };
+    if (code === "fair") return { icon: night ? "moon-star" : "sun-medium", label: "Casi despejado" };
     if (code === "clearsky") return { icon: night ? "moon" : "sun", label: "Despejado" };
     return { icon: "cloud", label: "Clima" };
 }
@@ -99,10 +106,11 @@ async function placeWeather(place) {
     const { icon, label } = describe(summary?.symbol_code);
 
     return {
+        key: place.key,
         name: place.name,
         temp: Math.round(temp),
         label,
-        iconSvg: renderIcon(icon, { size: 14 }),
+        iconSvg: renderIcon(icon, { size: 31 }),
     };
 }
 

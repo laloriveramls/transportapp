@@ -13,6 +13,7 @@ const PDFDocument = require("pdfkit");
 const Stripe = require("stripe");
 
 const {getRouteWeather} = require("../weather");
+const {lanBaseUrl} = require("../devNetwork");
 const {pool, hasDb} = require("../db");
 const {requireDb} = require("../middleware/requireDb");
 const {
@@ -469,7 +470,7 @@ function toHHMM_24(t) {
    ========================= */
 
 function buildBaseUrl(req) {
-    return (process.env.BASE_URL || "").trim() || `${req.protocol}://${req.get("host")}`;
+    return lanBaseUrl(req) || (process.env.BASE_URL || "").trim() || `${req.protocol}://${req.get("host")}`;
 }
 
 /* =========================
@@ -1725,6 +1726,8 @@ router.post(
             }
         }
 
+        totalMxn = loyalty.amountDue({amount_total_mxn: totalMxn, points_used_mxn: r.points_used_mxn});
+
         // Stripe uses integer cents.
         const amountCents = Math.round(Number(totalMxn || 0) * 100);
         if (!amountCents || amountCents < 1) return res.status(400).json({error: "INVALID_AMOUNT"});
@@ -1849,6 +1852,7 @@ router.post("/stripe/webhook", async (req, res) => {
 
                 // ✅ issue ticket immediately
                 await ensureTicketForReservation(reservationId);
+                await loyalty.safeSync(pool, reservationId);
                 if (upd?.affectedRows === 1) notifyPaymentConfirmed(Number(reservationId));
             }
 

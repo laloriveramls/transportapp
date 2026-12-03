@@ -402,78 +402,82 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                 </div>
 
                 <div class="form-step" data-step="3">
-                    <div class="step-card">
+                    <div class="step-card rv-pay">
                         <header class="rv-step-head">
                             <span class="rv-step-ico" aria-hidden="true"><%- include('partials/icon', { name: 'wallet', size: 22 }) %></span>
                             <div>
                                 <h2 class="step-title">Pago</h2>
-                                <p class="rv-step-sub">Elige cómo quieres pagar. El total no cambia.</p>
+                                <p class="rv-step-sub">Elige cómo quieres pagar.</p>
                             </div>
                         </header>
-                        <div class="reserve-panel">
-                            <span class="form-label">Método de pago</span>
-                            <select id="payment_method" name="payment_method" class="visually-hidden" required tabindex="-1">
+                        <div class="rv-pay-method">
+                            <select id="payment_method" name="payment_method" class="visually-hidden" required tabindex="-1" aria-label="Método de pago">
                                 <option value="TAQUILLA" selected>Taquilla</option>
                                 <option value="TRANSFERENCIA">Transferencia</option>
                                 <option value="ONLINE">Pago en línea</option>
                             </select>
-                            <div class="pay-pills" role="group" aria-label="Método de pago">
-                                <button type="button" class="pay-pill is-on" data-set-pay="TAQUILLA">
-                                    <span class="pay-pill-ico" aria-hidden="true"><%- include('partials/icon', { name: 'banknote', size: 18 }) %></span>
-                                    <span class="pay-pill-copy">
-                                        <span class="pay-pill-title">Taquilla</span>
-                                        <span class="pay-pill-sub">Pagar en oficina Llera</span>
-                                    </span>
-                                </button>
-                                <button type="button" class="pay-pill" data-set-pay="TRANSFERENCIA">
-                                    <span class="pay-pill-ico" aria-hidden="true"><%- include('partials/icon', { name: 'landmark', size: 18 }) %></span>
-                                    <span class="pay-pill-copy">
-                                        <span class="pay-pill-title">Transferencia</span>
-                                        <span class="pay-pill-sub">SPEI o depósito</span>
-                                    </span>
-                                </button>
-                                <button type="button" class="pay-pill" data-set-pay="ONLINE">
-                                    <span class="pay-pill-ico" aria-hidden="true"><%- include('partials/icon', { name: 'credit-card', size: 18 }) %></span>
-                                    <span class="pay-pill-copy">
-                                        <span class="pay-pill-title">En línea</span>
-                                        <span class="pay-pill-sub">Pago con tarjeta</span>
-                                    </span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="reserve-panel">
-                            <div class="slots-wrap price-wrap">
-                                <div class="slots-head">
-                                    <p class="slots-title mb-0">Total a pagar</p>
-                                    <div class="slots-sub" id="priceHint">Cargando precio…</div>
-                                </div>
-                                <div class="price-summary">
-                                    <div class="price-total-row">
-                                        <span class="pill"><%- include('partials/icon', { name: 'dollar-sign', size: 16 }) %> <span id="priceTotal">$0</span></span>
+                            <div class="rv-methods" role="group" aria-label="Método de pago">
+                                <div class="rv-method">
+                                    <button type="button" class="pay-pill is-on" data-set-pay="TAQUILLA" aria-pressed="true" aria-controls="counterWrap">
+                                        <span class="pay-pill-ico" aria-hidden="true"><%- include('partials/icon', { name: 'banknote', size: 18 }) %></span>
+                                        <span class="pay-pill-copy">
+                                            <span class="pay-pill-title">Taquilla</span>
+                                            <span class="pay-pill-sub">En la oficina de Llera</span>
+                                        </span>
+                                    </button>
+                                    <div class="rv-method-body" id="counterWrap">
+                                        <p class="rv-method-lead">Pagas <b data-pay-amount>$0</b> en la oficina de Llera.</p>
+                                        <p class="rv-method-note">Al confirmar recibes tu folio. Guárdalo para presentarlo.</p>
                                     </div>
-                                    <div class="price-breakdown" id="priceBreakdown"></div>
+                                </div>
+
+                                <div class="rv-method">
+                                    <button type="button" class="pay-pill" data-set-pay="TRANSFERENCIA" aria-pressed="false" aria-controls="transferWrap">
+                                        <span class="pay-pill-ico" aria-hidden="true"><%- include('partials/icon', { name: 'landmark', size: 18 }) %></span>
+                                        <span class="pay-pill-copy">
+                                            <span class="pay-pill-title">Transferencia</span>
+                                            <span class="pay-pill-sub">SPEI o depósito</span>
+                                        </span>
+                                    </button>
+                                    <div class="rv-method-body d-none" id="transferWrap">
+                                        <p class="rv-method-lead">Transfiere <b data-pay-amount>$0</b> a esta cuenta.</p>
+                                        <%- include('partials/transfer-details') %>
+                                        <div class="transfer-ref d-none">
+                                            <label class="form-label" for="transfer_ref">Referencia / folio de transferencia (opcional)</label>
+                                            <input id="transfer_ref" name="transfer_ref" class="form-control"
+                                                   placeholder="Ej: 123456 / SPEI / concepto">
+                                            <div class="form-text">Si ya hiciste la transferencia, pega aquí la referencia.</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="rv-method">
+                                    <button type="button" class="pay-pill" data-set-pay="ONLINE" aria-pressed="false" aria-controls="onlineWrap">
+                                        <span class="pay-pill-ico" aria-hidden="true"><%- include('partials/icon', { name: 'credit-card', size: 18 }) %></span>
+                                        <span class="pay-pill-copy">
+                                            <span class="pay-pill-title">En línea</span>
+                                            <span class="pay-pill-sub">Pago con tarjeta</span>
+                                        </span>
+                                    </button>
+                                    <div class="rv-method-body d-none" id="onlineWrap">
+                                        <p class="rv-method-lead">Pagas <b data-pay-amount>$0</b> con tarjeta.</p>
+                                        <p class="rv-method-note">Pagas después de confirmar, en la página de pago. La reserva queda pendiente hasta que lo completes.</p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="d-none" id="transferWrap">
-                            <div class="reserve-panel">
-                                <%- include('partials/transfer-details') %>
-                                <div class="transfer-ref d-none">
-                                    <label class="form-label" for="transfer_ref">Referencia / folio de transferencia (opcional)</label>
-                                    <input id="transfer_ref" name="transfer_ref" class="form-control"
-                                           placeholder="Ej: 123456 / SPEI / concepto">
-                                    <div class="form-text">Si ya hiciste la transferencia, pega aquí la referencia.</div>
+                        <%# Talón con la cuenta. En escritorio ya está en el resumen lateral %>
+                        <section class="rv-receipt" aria-label="Total a pagar">
+                            <div class="price-breakdown" id="priceBreakdown"></div>
+                            <div class="rv-receipt-total">
+                                <div>
+                                    <p class="rv-receipt-label">Total a pagar</p>
+                                    <p class="rv-receipt-hint" id="priceHint">Cargando precio…</p>
                                 </div>
+                                <p class="rv-receipt-amount" id="priceTotal">$0</p>
                             </div>
-                        </div>
-
-                        <div class="d-none" id="onlineWrap">
-                            <div class="alert alert-info mb-0">
-                                <strong>Pago en línea:</strong> al confirmar la reserva te llevaremos al pago del pasaje.
-                            </div>
-                        </div>
+                        </section>
 
                         <div class="step-actions">
                             <button type="button" class="btn btn-ghost" data-prev-step>
@@ -488,68 +492,42 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                 </div>
 
                 <div class="form-step" data-step="4">
-                    <div class="step-card">
+                    <div class="step-card rv-done">
                         <header class="rv-step-head">
                             <span class="rv-step-ico" aria-hidden="true"><%- include('partials/icon', { name: 'clipboard-check', size: 22 }) %></span>
                             <div>
                                 <h2 class="step-title">Revisa y confirma</h2>
-                                <p class="rv-step-sub">Verifica que todo esté bien antes de enviar tu reserva.</p>
                             </div>
                         </header>
 
-                        <div class="rv-pass">
-                            <div class="rv-pass-head">
-                                <div class="rv-pass-route">
-                                    <small>Ruta</small>
-                                    <b id="sumRoute">-</b>
-                                </div>
-                                <div class="rv-pass-total">
-                                    <small>Total</small>
-                                    <b id="sumTotal">-</b>
-                                </div>
+                        <div class="rv-ticket">
+                            <div class="rv-trip">
+                                <p class="rv-trip-route" id="sumRoute">-</p>
+                                <dl class="rv-facts">
+                                    <div><dt>Fecha</dt><dd id="sumDate">-</dd></div>
+                                    <div><dt>Salida</dt><dd id="sumTime">-</dd></div>
+                                    <div><dt id="sumSeatsLabel">Viajeros</dt><dd><span id="sumSeats">-</span><small id="sumNames" hidden></small></dd></div>
+                                    <div><dt>Contacto</dt><dd><span id="sumContact">-</span><small id="sumPhone"></small></dd></div>
+                                </dl>
                             </div>
-                            <div class="rv-pass-grid">
-                                <div class="rv-item">
-                                    <span class="rv-item-k"><%- include('partials/icon', { name: 'calendar', size: 15 }) %> Fecha</span>
-                                    <span class="rv-item-v" id="sumDate">-</span>
-                                </div>
-                                <div class="rv-item">
-                                    <span class="rv-item-k"><%- include('partials/icon', { name: 'clock', size: 15 }) %> Hora de salida</span>
-                                    <span class="rv-item-v" id="sumTime">-</span>
-                                </div>
-                                <div class="rv-item">
-                                    <span class="rv-item-k"><%- include('partials/icon', { name: 'ticket', size: 15 }) %> Tipo</span>
-                                    <span class="rv-item-v" id="sumType">-</span>
-                                </div>
-                                <div class="rv-item">
-                                    <span class="rv-item-k"><%- include('partials/icon', { name: 'users', size: 15 }) %> Pasajeros</span>
-                                    <span class="rv-item-v" id="sumSeats">-</span>
-                                </div>
-                                <div class="rv-item">
-                                    <span class="rv-item-k"><%- include('partials/icon', { name: 'credit-card', size: 15 }) %> Pago</span>
-                                    <span class="rv-item-v" id="sumPayment">-</span>
-                                </div>
-                                <div class="rv-item">
-                                    <span class="rv-item-k"><%- include('partials/icon', { name: 'user', size: 15 }) %> Contacto</span>
-                                    <span class="rv-item-v" id="sumContact">-</span>
-                                </div>
+                            <div class="rv-due">
+                                <p class="rv-due-when" id="sumPayWhen">-</p>
+                                <p class="rv-due-amount" id="sumTotal">-</p>
+                                <p class="rv-due-note" id="sumPayNote"></p>
                             </div>
                         </div>
 
-                        <div class="cancel-policy">
-                            <span class="cancel-ico" aria-hidden="true"><%- include('partials/icon', { name: 'shield-check', size: 20 }) %></span>
-                            <div>
-                                <p class="cancel-title">Política de cancelación</p>
-                                <p class="cancel-text">Envía tu ticket con al menos 1 hora de anticipación para solicitar devolución.</p>
-                            </div>
-                        </div>
+                        <p class="rv-cancel">
+                            <%- include('partials/icon', { name: 'shield-check', size: 18 }) %>
+                            <span>Para pedir devolución, envía tu boleto al menos 1 hora antes de la salida.</span>
+                        </p>
 
                         <div class="step-actions reserve-actions">
                             <button type="button" class="btn btn-ghost" data-prev-step>
                                 <%- include('partials/icon', { name: 'arrow-left', size: 16 }) %> Anterior
                             </button>
                             <button class="btn btn-wine reserve-submit">
-                                <%- include('partials/icon', { name: 'check', size: 16 }) %> Confirmar reserva
+                                <%- include('partials/icon', { name: 'check', size: 16 }) %> <span id="submitLabel">Confirmar reserva</span>
                             </button>
                             <a class="btn btn-ghost reserve-cancel" href="/">
                                 <%- include('partials/icon', { name: 'x', size: 16 }) %> Cancelar
@@ -633,6 +611,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
     const paymentMethod = document.getElementById("payment_method");
     const transferWrap = document.getElementById("transferWrap");
     const onlineWrap = document.getElementById("onlineWrap");
+    const counterWrap = document.getElementById("counterWrap");
 
     const packageWrap = document.getElementById("packageWrap");
     const packageDetails = document.getElementById("package_details");
@@ -880,8 +859,14 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         const transferRefEl = document.getElementById("transfer_ref");
         if (transferRefEl && typeof draft.transfer_ref === "string") transferRefEl.value = draft.transfer_ref;
 
-        if (typeof draft.depart_time === "string" && draft.depart_time) {
-            chosenTime = toHHMM(draft.depart_time);
+        // Un horario guardado cuya salida ya pasó no se recupera: así se sugiere la siguiente sin avisos
+        const savedTime = typeof draft.depart_time === "string" && draft.depart_time ? toHHMM(draft.depart_time) : "";
+        const savedDate = String(draft.trip_date || "");
+        const departed = !!savedTime && !!savedDate
+            && (savedDate < todayISO() || (savedDate === todayISO() && savedTime <= nowHHMM_MTY()));
+
+        if (savedTime && !departed) {
+            chosenTime = savedTime;
             departTimeHidden.value = chosenTime;
         }
 
@@ -899,7 +884,8 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         if (draft.route_before_local?.from && draft.route_before_local?.to) {
             routeBeforeLocal = draft.route_before_local;
         }
-        restoredStep = Math.max(1, Math.min(TOTAL_STEPS, Number(draft.step || 1)));
+        // Si descarté el horario, vuelvo al paso del viaje para que se vea el nuevo
+        restoredStep = departed ? 1 : Math.max(1, Math.min(TOTAL_STEPS, Number(draft.step || 1)));
         return true;
     }
 
@@ -1186,7 +1172,9 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
 
     function syncPaymentPills() {
         document.querySelectorAll("[data-set-pay]").forEach((btn) => {
-            btn.classList.toggle("is-on", btn.getAttribute("data-set-pay") === paymentMethod.value);
+            const on = btn.getAttribute("data-set-pay") === paymentMethod.value;
+            btn.classList.toggle("is-on", on);
+            btn.setAttribute("aria-pressed", on ? "true" : "false");
         });
     }
 
@@ -1195,10 +1183,11 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         const isTransfer = m === "TRANSFERENCIA";
         const isOnline = m === "ONLINE";
 
+        counterWrap?.classList.toggle("d-none", m !== "TAQUILLA");
         transferWrap.classList.toggle("d-none", !isTransfer);
         onlineWrap.classList.toggle("d-none", !isOnline);
         syncPaymentPills();
-        updateSummary();
+        updatePriceUI();
         writeDraft();
     }
 
@@ -1231,6 +1220,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
             const input = document.createElement("input");
             input.className = "form-control";
             input.name = "passenger_names[]";
+            input.dataset.kind = kind;
             input.required = true;
             input.autocomplete = "off";
             input.placeholder = "Nombre completo";
@@ -1595,6 +1585,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         const quoteRoute = document.getElementById("tripQuoteRoute");
         const quoteBreakdown = document.getElementById("tripQuoteBreakdown");
         const totalShort = formatMXNShort(total);
+        document.querySelectorAll("[data-pay-amount]").forEach((el) => { el.textContent = totalShort; });
         if (quoteTotal) quoteTotal.textContent = totalShort;
         document.querySelectorAll("[data-dock-total]").forEach((el) => { el.textContent = totalShort; });
         if (quoteRoute) quoteRoute.textContent = routeLabelFromStops(fromCity.value, toCity.value);
@@ -1693,6 +1684,30 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         return "-";
     }
 
+    const PAYMENT_PLANS = {
+        TAQUILLA: {
+            when: "Pagas después, en la oficina de Llera",
+            note: "Hoy no se te cobra nada. Al confirmar recibes tu folio.",
+        },
+        TRANSFERENCIA: {
+            when: "Pagas después, por transferencia",
+            note: "Al confirmar recibes tu folio. Haz la transferencia y envíanos el comprobante con tu folio por WhatsApp.",
+        },
+        ONLINE: {
+            when: "Pagas en la siguiente página, con tarjeta",
+            note: "Después de confirmar, toca Pagar ahora. La reserva queda pendiente hasta que completes el pago.",
+            submit: "Confirmar e ir a pagar",
+        },
+    };
+
+    function renderPaymentPlan() {
+        const plan = PAYMENT_PLANS[paymentMethod.value] || PAYMENT_PLANS.TAQUILLA;
+        document.getElementById("sumPayWhen").textContent = plan.when;
+        document.getElementById("sumPayNote").textContent = plan.note;
+        const submitLabel = document.getElementById("submitLabel");
+        if (submitLabel) submitLabel.textContent = plan.submit || "Confirmar reserva";
+    }
+
     function updateStepOnePreview() {
         const quoteRoute = document.getElementById("tripQuoteRoute");
         if (quoteRoute) quoteRoute.textContent = routeLabelFromStops(fromCity.value, toCity.value);
@@ -1787,9 +1802,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         const sumRoute = document.getElementById("sumRoute");
         const sumDate = document.getElementById("sumDate");
         const sumTime = document.getElementById("sumTime");
-        const sumType = document.getElementById("sumType");
         const sumSeats = document.getElementById("sumSeats");
-        const sumPayment = document.getElementById("sumPayment");
         const sumTotal = document.getElementById("sumTotal");
         const sumContact = document.getElementById("sumContact");
 
@@ -1801,7 +1814,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         sumRoute.textContent = routeLabelFromStops(fromCity.value, toCity.value);
         sumDate.textContent = prettyLongDate(tripDate.value);
         sumTime.textContent = prettyTime12(departTimeHidden.value) || "Sin seleccionar";
-        sumType.textContent = isPassenger ? "Pasaje" : (isLocalType() ? "Paquetería local" : "Paquetería");
+        document.getElementById("sumSeatsLabel").textContent = isPassenger ? "Viajeros" : "Envío";
         if (isPassenger) {
             const adults = getAdultSeats();
             const children = getChildSeats();
@@ -1810,11 +1823,17 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
             if (children > 0) parts.push(`${children} ${children === 1 ? "niño" : "niños"}`);
             sumSeats.textContent = parts.join(", ") || "-";
         } else {
-            sumSeats.textContent = "No aplica";
+            sumSeats.textContent = isLocalType() ? "Paquete local" : "Paquete";
         }
-        sumPayment.textContent = paymentLabel(paymentMethod.value);
+        const names = Array.from(passengerNames.querySelectorAll("input")).map((i) => i.value.trim()).filter(Boolean);
+        const sumNames = document.getElementById("sumNames");
+        sumNames.textContent = names.join(", ");
+        sumNames.hidden = !names.length;
         sumTotal.textContent = priceTotal.textContent || "-";
         sumContact.textContent = (customerName.value || "").trim() || "-";
+        document.getElementById("sumPhone").textContent = (document.getElementById("phone")?.value || "").trim();
+        renderPaymentPlan();
+
     }
 
     function updateWizardUI() {

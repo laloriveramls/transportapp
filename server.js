@@ -34,6 +34,7 @@ const { pool, hasDb, skipDbRequire } = require("./src/db");
 const { renderIcon } = require("./src/icons");
 const seo = require("./src/seo");
 const {getSeason} = require("./src/season");
+const {lanBaseUrl, startupMessage} = require("./src/devNetwork");
 
 // Routers
 const telegramWebhookRouter = require("./src/routes/telegramWebhook");
@@ -104,7 +105,7 @@ app.use(
 
 // I expose baseUrl/fullUrl to every EJS via res.locals
 app.use((req, res, next) => {
-    const baseUrl = (process.env.BASE_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
+    const baseUrl = (lanBaseUrl(req) || process.env.BASE_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
     res.locals.baseUrl = baseUrl;
     res.locals.fullUrl = baseUrl + req.originalUrl.split("?")[0];
     next();
@@ -278,7 +279,8 @@ async function start() {
     }
 
     app.listen(PORT, "0.0.0.0", () => {
-        console.log(`Running on ${process.env.BASE_URL || `http://localhost:${PORT}`}`);
+        const isProduction = String(process.env.NODE_ENV || "").toLowerCase() === "production";
+        console.log(isProduction ? `Running on ${process.env.BASE_URL || `port ${PORT}`}` : startupMessage(PORT));
     });
 }
 

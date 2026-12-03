@@ -98,7 +98,7 @@ const mtYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0;
                 </header>
 
                 <% if (error) { %>
-                    <div class="mt-alert" role="alert" id="mtError"><%- include('partials/icon', { name: 'triangle-alert', size: 18 }) %><span><%= error %></span></div>
+                    <div class="mt-alert" role="alert" id="mtError"><%- include('partials/icon', { name: 'triangle-alert', size: 18 }) %><span><%= error %></span><%- include('partials/bole', { name: 'sin-resultados', size: 88, cls: 'mt-bole' }) %></div>
                 <% } %>
 
                 <form method="post" action="/mis-boletos/buscar" class="mt-form" autocomplete="off">

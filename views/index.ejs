@@ -162,7 +162,6 @@
                             <li><span class="legend-chip is-past" aria-hidden="true"></span>Ya salió</li>
                         </ul>
                         <div class="schedule-status">
-                            <span class="schedule-weather" id="scheduleWeather" hidden></span>
                             <span class="schedule-now" data-now hidden>
                                 <span class="schedule-now-dot" aria-hidden="true"></span>
                                 <span class="schedule-now-label">Hora actual</span> <b data-now-time></b>
@@ -178,8 +177,8 @@
                         .map((label) => ({label, items: list.filter((t) => periodOf(String(t.depart_time || '').slice(0, 5)) === label)}))
                         .filter((g) => g.items.length);
                     const scheduleRoutes = [
-                        {dir: 'VIC_TO_LLE', from: 'Ciudad Victoria', to: 'Llera', sr: 'De Ciudad Victoria hacia Llera', aria: 'Horarios Victoria a Llera'},
-                        {dir: 'LLE_TO_VIC', from: 'Llera', to: 'Ciudad Victoria', sr: 'De Llera hacia Ciudad Victoria', aria: 'Horarios Llera a Victoria'},
+                        {dir: 'VIC_TO_LLE', from: 'Ciudad Victoria', to: 'Llera', weather: 'llera', sr: 'De Ciudad Victoria hacia Llera', aria: 'Horarios Victoria a Llera'},
+                        {dir: 'LLE_TO_VIC', from: 'Llera', to: 'Ciudad Victoria', weather: 'victoria', sr: 'De Llera hacia Ciudad Victoria', aria: 'Horarios Llera a Victoria'},
                     ];
                     %>
                     <div class="schedule-board" id="nextCard">
@@ -195,6 +194,7 @@
                                     <strong class="schedule-route-to" aria-hidden="true"><%= route.to %></strong>
                                 </div>
                                 <span class="schedule-day-note" data-day-note="<%= route.dir %>" hidden>Salidas de mañana</span>
+                                <div class="schedule-weather" data-weather="<%= route.weather %>" hidden></div>
                             </header>
                             <div class="schedule-groups" aria-label="<%= route.aria %>">
                                 <% groupByPeriod(list).forEach((group) => { %>
@@ -323,37 +323,85 @@
 
                 <div class="home-pane" id="pane-mapa" role="tabpanel" aria-labelledby="tab-mapa" hidden>
                     <%
-                    const mapPoints = [
-                        {name: 'Ciudad Victoria', sub: 'Punto de salida hacia Llera', lat: '23.737544', lng: '-99.130954', title: 'Mapa de salida en Ciudad Victoria'},
-                        {name: 'Llera', sub: 'Punto de salida hacia Victoria', lat: '23.317522', lng: '-99.023979', title: 'Mapa de salida en Llera'},
+                    const vicPoint = '23.737544,-99.130954';
+                    const llePoint = '23.317522,-99.023979';
+                    const pointView = (key, name, sub, at, dir) => ({
+                        key, name, sub, at, dir, icon: 'map-pin',
+                        title: 'Mapa del punto de salida en ' + name,
+                        embed: 'https://www.google.com/maps?q=' + at + '&z=16&output=embed',
+                        go: 'https://www.google.com/maps/dir/?api=1&destination=' + at,
+                        goLabel: 'Cómo llegar',
+                        open: 'https://www.google.com/maps/search/?api=1&query=' + at,
+                        waze: 'https://waze.com/ul?ll=' + at + '&navigate=yes',
+                        share: 'Punto de salida en ' + name,
+                    });
+                    const mapViews = [
+                        pointView('victoria', 'Ciudad Victoria', 'Punto de salida hacia Llera', vicPoint, 'VIC_TO_LLE'),
+                        {
+                            key: 'ruta', name: 'Recorrido', sub: 'El camino entre ambos puntos', icon: 'route', at: '', dir: '',
+                            title: 'Mapa del recorrido entre Ciudad Victoria y Llera',
+                            embed: 'https://www.google.com/maps?saddr=' + vicPoint + '&daddr=' + llePoint + '&output=embed',
+                            go: 'https://www.google.com/maps/dir/?api=1&origin=' + vicPoint + '&destination=' + llePoint,
+                            goLabel: 'Abrir recorrido', open: '', waze: '',
+                            share: 'Recorrido Ciudad Victoria - Llera',
+                        },
+                        pointView('llera', 'Llera', 'Punto de salida hacia Victoria', llePoint, 'LLE_TO_VIC'),
                     ];
+                    const firstView = mapViews[0];
                     %>
-                    <div class="map-grid">
-                        <% mapPoints.forEach((pt) => { %>
-                        <article class="map-card">
-                            <header class="map-card-head">
-                                <span class="map-card-ico" aria-hidden="true"><%- include('partials/icon', { name: 'map-pin', size: 18 }) %></span>
-                                <div class="map-card-copy">
-                                    <h3 class="map-title"><%= pt.name %></h3>
-                                    <p class="map-sub"><%= pt.sub %></p>
-                                </div>
-                            </header>
-                            <div class="map-frame-wrap"><iframe class="map-frame" loading="lazy"
-                                    referrerpolicy="no-referrer-when-downgrade"
-                                    title="<%= pt.title %>"
-                                    src="https://www.google.com/maps?q=<%= pt.lat %>,<%= pt.lng %>&z=16&output=embed"></iframe></div>
-                            <div class="map-actions">
-                                <a class="btn btn-wine btn-sm" target="_blank" rel="noopener noreferrer"
-                                   href="https://www.google.com/maps/dir/?api=1&destination=<%= pt.lat %>,<%= pt.lng %>">
-                                    <%- include('partials/icon', { name: 'navigation', size: 15 }) %> Cómo llegar
-                                </a>
-                                <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer"
-                                   href="https://www.google.com/maps?q=<%= pt.lat %>,<%= pt.lng %>">
-                                    <%- include('partials/icon', { name: 'external-link', size: 15 }) %> Abrir en Maps
-                                </a>
+                    <div class="map-explorer" data-map>
+                        <div class="map-side">
+                            <div class="map-near" data-map-near hidden>
+                                <button type="button" class="map-near-btn" data-map-near-btn>
+                                    <%- include('partials/icon', { name: 'locate-fixed', size: 16 }) %> <span data-map-near-label>¿Cuál me queda más cerca?</span>
+                                </button>
+                                <p class="map-near-status" role="status" data-map-near-status></p>
                             </div>
-                        </article>
-                        <% }) %>
+
+                            <div class="map-picker" role="group" aria-label="Qué ver en el mapa">
+                                <% mapViews.forEach((view, i) => { %>
+                                <button type="button" class="map-pick" aria-pressed="<%= i === 0 ? 'true' : 'false' %>"
+                                        aria-controls="mapStage" data-map-pick="<%= view.key %>"
+                                        data-embed="<%= view.embed %>"
+                                        data-go="<%= view.go %>" data-go-label="<%= view.goLabel %>"
+                                        data-open="<%= view.open %>" data-waze="<%= view.waze %>" data-share="<%= view.share %>"
+                                        data-name="<%= view.name %>" data-at="<%= view.at %>" data-dir="<%= view.dir %>">
+                                    <span class="map-pick-ico" aria-hidden="true"><%- include('partials/icon', { name: view.icon, size: 18 }) %></span>
+                                    <span class="map-pick-copy"><strong><%= view.name %></strong><small><%= view.sub %></small></span>
+                                </button>
+                                <% }) %>
+                            </div>
+
+                            <div class="map-actions">
+                                <div class="map-actions-main">
+                                    <a class="btn btn-wine" href="/reserve" data-map-reserve>
+                                        <%- include('partials/icon', { name: 'ticket', size: 16 }) %> <span data-map-reserve-label>Reservar</span>
+                                    </a>
+                                    <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="<%= firstView.go %>" data-map-go>
+                                        <%- include('partials/icon', { name: 'navigation', size: 16 }) %> <span data-map-go-label><%= firstView.goLabel %></span>
+                                    </a>
+                                </div>
+                                <div class="map-actions-more">
+                                    <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="<%= firstView.open %>" data-map-open>
+                                        <%- include('partials/icon', { name: 'external-link', size: 15 }) %> Maps
+                                    </a>
+                                    <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="<%= firstView.waze %>" data-map-waze>
+                                        <%- include('partials/icon', { name: 'car', size: 15 }) %> Waze
+                                    </a>
+                                    <button type="button" class="btn btn-ghost" data-map-share>
+                                        <%- include('partials/icon', { name: 'share-2', size: 15 }) %> <span data-map-share-label aria-live="polite">Compartir</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="map-stage" id="mapStage">
+                            <% mapViews.forEach((view, i) => { %>
+                            <iframe class="map-frame" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen
+                                    data-map-frame="<%= view.key %>" title="<%= view.title %>"
+                                    <% if (i === 0) { %>src="<%= view.embed %>"<% } else { %>hidden<% } %>></iframe>
+                            <% }) %>
+                        </div>
                     </div>
                 </div>
 
@@ -674,6 +722,25 @@
         }
 
         const etaTargets = [];
+        const mapTargets = new Map();
+
+        // Próxima salida de cada punto del mapa: solo alimenta el botón Reservar (la hora ya está en el hero)
+        function paintMapNext() {
+            mapTargets.forEach((t, dir) => {
+                const pick = document.querySelector('[data-map-pick][data-dir="' + dir + '"]');
+                if (!pick) return;
+                const eta = etaText(t.dateISO, t.hhmm);
+                const isToday = t.dateISO === todayISO_MTY();
+                const gone = isToday && !eta;
+
+                const bookable = !gone && !t.full;
+                pick.dataset.reserve = bookable
+                    ? "/reserve?dir=" + dir + "&time=" + encodeURIComponent(t.hhmm) + "&date=" + encodeURIComponent(t.dateISO)
+                    : "";
+                pick.dataset.reserveLabel = bookable ? "Reservar " + t.hhmm : "";
+            });
+            document.dispatchEvent(new CustomEvent("map:departures"));
+        }
 
         function refreshEta() {
             etaTargets.forEach((t) => {
@@ -681,6 +748,7 @@
                 t.el.textContent = text;
                 t.el.hidden = !text;
             });
+            paintMapNext();
         }
 
         function fillNext(pill, whenEl, etaEl, real, ok, dir) {
@@ -688,6 +756,7 @@
             const timeEl = pill.querySelector(".home-next-time");
             const full = Number(real.available || 0) <= 0;
             const target = full && ok ? ok : real;
+            mapTargets.set(dir, {dateISO: target.dateISO, hhmm: target.hhmm, full: full && !ok});
 
             if (timeEl) timeEl.textContent = target.hhmm;
             pill.classList.remove("is-pending");
@@ -779,8 +848,9 @@
 
     /* ===== Clima en Victoria y Llera ===== */
     (function () {
-        const box = document.getElementById("scheduleWeather");
-        if (!box) return;
+        // Cada ruta muestra el clima de su destino
+        const boxes = Array.from(document.querySelectorAll("[data-weather]"));
+        if (!boxes.length) return;
 
         function el(tag, className, text) {
             const node = document.createElement(tag);
@@ -790,18 +860,19 @@
         }
 
         function render(places) {
-            box.textContent = "";
-            box.hidden = !places.length;
-            if (!places.length) return;
+            boxes.forEach((box) => {
+                const p = places.find((item) => item.key === box.dataset.weather);
+                box.textContent = "";
+                box.hidden = !p;
+                if (!p) return;
 
-            places.forEach((p) => {
-                const item = el("span", "schedule-weather-item");
-                item.title = p.name + ": " + p.label + ", " + p.temp + " °C";
+                box.title = "Ahora en " + p.name + ": " + p.label + ", " + p.temp + " °C";
                 const icon = el("span", "schedule-weather-ico");
                 icon.innerHTML = p.iconSvg; // SVG de Lucide generado por mi servidor
                 icon.setAttribute("aria-hidden", "true");
-                item.append(icon, el("span", "", p.name), el("b", "", p.temp + "°"), el("span", "visually-hidden", p.label));
-                box.append(item);
+                const copy = el("span", "schedule-weather-copy");
+                copy.append(el("strong", "", p.label), el("small", "", "Ahora en " + p.name));
+                box.append(icon, el("b", "schedule-weather-temp", p.temp + "°"), copy);
             });
         }
 
@@ -895,6 +966,163 @@
         });
 
         showTab(tabFromLocation());
+    })();
+
+    /* ===== Mapa: elegir punto o recorrido ===== */
+    (function () {
+        const root = document.querySelector("[data-map]");
+        if (!root) return;
+        const picks = Array.from(root.querySelectorAll("[data-map-pick]"));
+        const frames = Array.from(root.querySelectorAll("[data-map-frame]"));
+        const reserve = root.querySelector("[data-map-reserve]");
+        const reserveLabel = root.querySelector("[data-map-reserve-label]");
+        const go = root.querySelector("[data-map-go]");
+        const goLabel = root.querySelector("[data-map-go-label]");
+        const open = root.querySelector("[data-map-open]");
+        const waze = root.querySelector("[data-map-waze]");
+        const share = root.querySelector("[data-map-share]");
+        const shareLabel = root.querySelector("[data-map-share-label]");
+        const stage = root.querySelector(".map-stage");
+        let current = picks[0];
+        let shareTimer = null;
+        let nearFrame = null;
+
+        function clearNearRoute() {
+            if (!nearFrame) return;
+            nearFrame.remove();
+            nearFrame = null;
+        }
+
+        function resetShare() {
+            clearTimeout(shareTimer);
+            shareLabel.textContent = "Compartir";
+        }
+
+        // En un punto de salida ofrezco reservar; en el recorrido solo abrirlo
+        function paintReserve() {
+            const view = current.dataset;
+            reserve.hidden = !view.dir;
+            reserve.href = view.reserve || "/reserve";
+            reserveLabel.textContent = view.reserveLabel || "Reservar";
+        }
+        document.addEventListener("map:departures", paintReserve);
+
+        function select(btn) {
+            clearNearRoute();
+            current = btn;
+            const view = btn.dataset;
+            picks.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+            frames.forEach((frame) => {
+                const on = frame.dataset.mapFrame === view.mapPick;
+                frame.hidden = !on;
+                // Cada mapa se carga hasta que se pide y se conserva para no recargarlo
+                if (on && !frame.getAttribute("src")) frame.src = view.embed;
+            });
+            go.href = view.go;
+            goLabel.textContent = view.goLabel;
+            [[open, view.open], [waze, view.waze]].forEach(([link, url]) => {
+                link.hidden = !url;
+                if (url) link.href = url;
+            });
+            paintReserve();
+            resetShare();
+        }
+
+        picks.forEach((btn) => btn.addEventListener("click", () => {
+            select(btn);
+            const status = root.querySelector("[data-map-near-status]");
+            if (status) status.textContent = "";
+        }));
+        paintReserve();
+
+        /* Punto más cercano: la distancia se calcula en el teléfono. Para dibujar la ruta,
+           las coordenadas van a Google Maps; mi servidor no las recibe. */
+        const near = root.querySelector("[data-map-near]");
+        const nearBtn = root.querySelector("[data-map-near-btn]");
+        const nearLabel = root.querySelector("[data-map-near-label]");
+        const nearStatus = root.querySelector("[data-map-near-status]");
+
+        function distanceKm(lat1, lng1, lat2, lng2) {
+            const rad = (deg) => deg * Math.PI / 180;
+            const a = Math.sin(rad(lat2 - lat1) / 2) ** 2
+                + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+            return 12742 * Math.asin(Math.sqrt(a));
+        }
+
+        // Ruta desde donde está la persona hasta el punto. Uso un iframe nuevo cada vez
+        // para no agregar entradas al historial del navegador.
+        function drawNearRoute(latitude, longitude, btn) {
+            clearNearRoute();
+            nearFrame = document.createElement("iframe");
+            nearFrame.className = "map-frame";
+            nearFrame.title = "Ruta desde tu ubicación hasta " + btn.dataset.name;
+            nearFrame.referrerPolicy = "no-referrer-when-downgrade";
+            nearFrame.allowFullscreen = true;
+            nearFrame.src = "https://www.google.com/maps?saddr=" + latitude.toFixed(5) + "," + longitude.toFixed(5)
+                + "&daddr=" + btn.dataset.at + "&output=embed";
+            frames.forEach((frame) => { frame.hidden = true; });
+            stage.append(nearFrame);
+        }
+
+        function showNearest(position) {
+            const { latitude, longitude, accuracy } = position.coords;
+            const ranked = picks.filter((b) => b.dataset.at).map((btn) => {
+                const [lat, lng] = btn.dataset.at.split(",").map(Number);
+                return { btn, km: distanceKm(latitude, longitude, lat, lng) };
+            }).sort((a, b) => a.km - b.km);
+            if (!ranked.length) return;
+            const [best, other] = ranked;
+
+            // Con una señal muy imprecisa no se puede saber cuál está más cerca
+            if (other && Number(accuracy) / 1000 > other.km - best.km) {
+                nearStatus.textContent = "Tu ubicación es poco precisa. Elige el punto en la lista.";
+                return;
+            }
+            select(best.btn);
+            drawNearRoute(latitude, longitude, best.btn);
+            nearStatus.textContent = "Te queda más cerca " + best.btn.dataset.name + ". En el mapa ves cómo llegar.";
+        }
+
+        // El navegador solo da la ubicación en https o en localhost
+        if (near && navigator.geolocation && window.isSecureContext) {
+            near.hidden = false;
+            nearBtn.addEventListener("click", () => {
+                nearBtn.disabled = true;
+                nearLabel.textContent = "Buscando tu ubicación…";
+                nearStatus.textContent = "";
+                const done = () => {
+                    nearBtn.disabled = false;
+                    nearLabel.textContent = "¿Cuál me queda más cerca?";
+                };
+                navigator.geolocation.getCurrentPosition(
+                    (position) => { done(); showNearest(position); },
+                    (error) => {
+                        done();
+                        nearStatus.textContent = error.code === error.PERMISSION_DENIED
+                            ? "No hay permiso de ubicación. Elige el punto en la lista."
+                            : "No se pudo obtener tu ubicación. Intenta de nuevo.";
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+                );
+            });
+        }
+
+        share.addEventListener("click", async () => {
+            const url = current.dataset.open || current.dataset.go;
+            const title = current.dataset.share;
+            if (navigator.share) {
+                try { await navigator.share({ title, text: title, url }); } catch (e) { /* cancelado */ }
+                return;
+            }
+            resetShare();
+            try {
+                await navigator.clipboard.writeText(url);
+                shareLabel.textContent = "Copiado";
+                shareTimer = setTimeout(resetShare, 2500);
+            } catch (e) {
+                window.open("https://wa.me/?text=" + encodeURIComponent(title + " " + url), "_blank", "noopener");
+            }
+        });
     })();
 
     /* ===== Viaje especial: elegir fecha y actualizar el resumen ===== */

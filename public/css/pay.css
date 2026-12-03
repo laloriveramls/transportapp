@@ -347,3 +347,6 @@ html[data-theme="dark"] .page-pay .pay-btn.is-primary { background: var(--wine-2
     .page-pay .pay-stub-actions,
     .page-pay .transfer-actions { display: none !important; }
 }
+
+.page-pay .pay-bole { flex: none; margin: -0.9rem 0 -0.9rem auto; }
+@media (max-width: 520px) { .page-pay .pay-bole { display: none; } }
