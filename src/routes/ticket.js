@@ -293,14 +293,11 @@ router.get("/ticket/:code/pdf", requireDb, async (req, res) => {
     // I generate a tight QR for crisp thermal print.
     const qrPng = await QRCode.toBuffer(url, { margin: 1, scale: 10, errorCorrectionLevel: "M" });
 
-    // Logo path (this file is in src/routes, so I go up to project root)
-    const logoPath = path.join(__dirname, "..", "..", "public", "assets", "logoticket.png");
+    // Logo térmico (solo negro). Mide 1120 x 610 px.
+    const logoPath = path.join(__dirname, "..", "..", "public", "assets", "logo-boleto.png");
     const hasLogo = fs.existsSync(logoPath);
 
-    // Business lines (smaller)
-    const BRAND_LINE_1 = "";
-    const BRAND_LINE_2 = "Comodidad, seguridad y WiFi gratis";
-    const BRAND_LINE_3 = "WhatsApp: (834) 475-63-76";
+    const BRAND_PHONE = "WhatsApp 834 475 6376";
 
     // ===== Ticket térmico de 48 mm: solo blanco y negro, una página por pasajero =====
     const PAGE_W_MM = 48;
@@ -318,11 +315,8 @@ router.get("/ticket/:code/pdf", requireDb, async (req, res) => {
     const hora12 = Number.isFinite(hh) ? `${hh % 12 || 12}:${String(mi || 0).padStart(2, "0")}` : hhmm;
     const horaSufijo = Number.isFinite(hh) ? (hh < 12 ? "a. m." : "p. m.") : "";
 
-    // "lun, 9 de feb de 2026" -> semana y día/mes por un lado, año aparte
-    const fechaLarga = formatTripDate(row.trip_date).replace(/,/g, "").replace(/\bde\b/g, "").replace(/\s+/g, " ").trim();
-    const fechaPartes = fechaLarga.split(" ");
-    const fechaCorta = fechaPartes.length >= 4 ? fechaPartes.slice(0, 3).join(" ") : fechaLarga;
-    const fechaAnio = fechaPartes.length >= 4 ? fechaPartes[3] : "";
+    // "lun, 9 de feb de 2026" -> "LUN 9 FEB 2026"
+    const fechaLarga = formatTripDate(row.trip_date).replace(/[,.]/g, "").replace(/\bde\b/g, "").replace(/\s+/g, " ").trim().toUpperCase();
 
     const rawStatus = String(row.status || "").toUpperCase();
     const STATUS_VIEW = {
@@ -361,29 +355,38 @@ router.get("/ticket/:code/pdf", requireDb, async (req, res) => {
     }
 
     const paxCount = typeIsPassenger ? Math.max(1, passengerNames.length) : 1;
-    const totalPerPageNum = typeIsPassenger && totalNum != null ? totalNum / paxCount : totalNum;
-    const totalPerPageTxt = totalPerPageNum != null ? money(totalPerPageNum) : null;
-    const totalLabel = typeIsPassenger && paxCount > 1 ? "TOTAL (1 PASAJERO)" : "TOTAL";
 
     // Dirección para quien no puede escanear el QR
     const hostTxt = baseUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+
+    // Pesos sin ".00"; los centavos solo salen si los hay
+    const pesos = (n) => money(n).replace(/\.00$/, "");
+    // Lo que falta cobrar va en recuadro con borde; lo pagado, en negro
+    const isDue = rawStatus === "PAY_AT_BOARDING" || rawStatus === "PENDING_PAYMENT";
+    const baseCashLabel = rawStatus === "PAID" ? "Pagado" : (isDue ? "Por cobrar" : "Importe");
+    // El importe es de toda la reserva y sale solo en la primera hoja
+    const cashLabel = baseCashLabel;
+    const cashTxt = totalNum != null ? pesos(totalNum) : null;
+    const shortStop = (label) => String(label || "").replace(/^Ciudad /i, "Cd. ").toUpperCase();
 
     /**
      * Dibuja un ticket completo en `doc` y devuelve la altura usada (mm).
      * Se usa dos veces: primero en un documento de medición para ajustar el alto de la página,
      * y luego para imprimir de verdad. Así el diseño y la medida nunca se desfasan.
+     * Orden: la hora primero, después el pasajero, el cobro y el QR.
      */
     const drawTicket = (doc, passengerName, idx, total) => {
-        let y = mmToPt(1.2);
+        let y = mmToPt(1.4);
         const BLACK = "#000";
         const WHITE = "#fff";
+        const BOLD = "Helvetica-Bold";
 
         const textBlock = (txt, o = {}) => {
             const font = o.font || "Helvetica";
             const size = o.size || 7.4;
             const x0 = o.x != null ? o.x : X;
             const w0 = o.w != null ? o.w : W;
-            const opts = { width: w0, align: o.align || "left", characterSpacing: o.spacing || 0 };
+            const opts = { width: w0, align: o.align || "center", characterSpacing: o.spacing || 0 };
             const t = String(txt == null ? "" : txt);
             doc.font(font).fontSize(size).fillColor(o.color || BLACK);
             const h = doc.heightOfString(t, opts);
@@ -392,183 +395,150 @@ router.get("/ticket/:code/pdf", requireDb, async (req, res) => {
             return h;
         };
 
-        const rule = (dashed, gapMm = 1.1) => {
+        const rule = (gapMm = 2) => {
             y += mmToPt(gapMm / 2);
-            doc.save().strokeColor(BLACK).lineWidth(dashed ? 0.9 : 0.4);
-            if (dashed) doc.lineCap("round").dash(1, { space: 2.4 });
+            doc.save().strokeColor(BLACK).lineWidth(0.9).lineCap("round").dash(1, { space: 2.4 });
             doc.moveTo(X, y).lineTo(X + W, y).stroke();
-            if (dashed) doc.undash();
-            doc.restore();
+            doc.undash().restore();
             y += mmToPt(gapMm / 2);
         };
 
-        // --- Encabezado
+        // --- Logo
         if (hasLogo) {
-            const logoW = mmToPt(40);
-            const logoH = logoW * (705 / 1152);
-            doc.image(logoPath, X + (W - logoW) / 2, y, { fit: [logoW, logoH] });
-            y += logoH + mmToPt(0.8);
+            const logoW = mmToPt(43);
+            doc.image(logoPath, X + (W - logoW) / 2, y, { width: logoW });
+            y += logoW * (610 / 1120) + mmToPt(1.6);
         } else {
-            textBlock("TransportApp", { font: "Helvetica-Bold", size: 12, align: "center", gap: 0.6 });
+            textBlock("SERVICIO DE TRANSPORTE", { font: BOLD, size: 9, gap: 1 });
         }
-        textBlock(BRAND_LINE_2, { size: 6.4, align: "center", gap: 0.2 });
-        textBlock(BRAND_LINE_3, { font: "Helvetica-Bold", size: 7, align: "center", gap: 1.0 });
 
-        // --- Estado del ticket (relleno si es válido, solo borde si no)
+        // --- Aviso solo cuando el boleto no sirve para abordar
+        if (isVoid) {
+            doc.save().lineWidth(1.6).strokeColor(BLACK).roundedRect(X + 0.8, y, W - 1.6, mmToPt(9.4), 3).stroke().restore();
+            textBlock(statusView.text, { y: y + mmToPt(1.4), font: BOLD, size: 8.6 });
+            textBlock(rawStatus === "PENDING_PAYMENT" ? "AUN NO ES VALIDO PARA ABORDAR" : "NO VALIDO PARA ABORDAR", { y: y + mmToPt(5.6), font: BOLD, size: 5.6 });
+            y += mmToPt(10.8);
+        }
+
+        // --- Fecha y hora
+        textBlock(`SALIDA · ${fechaLarga}`, { font: BOLD, size: 8, gap: 0.2 });
         {
-            let fs = 7.6;
-            doc.font("Helvetica-Bold").fontSize(fs);
-            const padX = mmToPt(1.6);
-            const maxTextW = W - padX * 2;
-            while (fs > 6 && doc.widthOfString(statusView.text, { characterSpacing: 0.6 }) > maxTextW) { fs -= 0.2; doc.fontSize(fs); }
-            const lineH = doc.currentLineHeight(true);
-            const chipH = lineH + mmToPt(1.4);
-            doc.save();
-            if (statusView.solid) {
-                doc.roundedRect(X, y, W, chipH, 2.4).fill(BLACK);
-            } else {
-                doc.roundedRect(X + 0.5, y + 0.5, W - 1, chipH - 1, 2.4).lineWidth(1).stroke(BLACK);
-            }
-            doc.restore();
-            doc.font("Helvetica-Bold").fontSize(fs).fillColor(statusView.solid ? WHITE : BLACK);
-            doc.text(statusView.text, X, y + (chipH - lineH) / 2 + mmToPt(0.1), { width: W, align: "center", characterSpacing: 0.6, lineBreak: false });
-            y += chipH + mmToPt(0.6);
-            if (isVoid) {
-                textBlock(rawStatus === "PENDING_PAYMENT" ? "AUN NO ES VALIDO PARA ABORDAR" : "NO VALIDO PARA ABORDAR", {
-                    font: "Helvetica-Bold", size: 5.8, align: "center", gap: 0.4,
-                });
-            }
+            const suffixGap = horaSufijo ? mmToPt(0.8) : 0;
+            doc.font(BOLD).fontSize(34);
+            const timeW = doc.widthOfString(hora12);
+            doc.fontSize(10);
+            const suffixW = horaSufijo ? doc.widthOfString(horaSufijo) : 0;
+            const x0 = X + (W - timeW - suffixGap - suffixW) / 2;
+            doc.fontSize(34).fillColor(BLACK).text(hora12, x0, y, { lineBreak: false });
+            if (horaSufijo) doc.fontSize(10).text(horaSufijo, x0 + timeW + suffixGap, y + 20, { lineBreak: false });
+            y += 34 + mmToPt(0.6);
         }
-
-        // --- Folio y pasajero
-        textBlock(folio, { font: "Helvetica-Bold", size: 9.2, align: "center", gap: 0.2 });
-        if (typeIsPassenger && total > 1) {
-            textBlock(`PASAJERO ${idx} DE ${total}`, { size: 6.2, align: "center", gap: 0.4 });
-        } else {
-            y += mmToPt(0.3);
-        }
-        rule(true);
 
         // --- Ruta
         if (isLocal) {
-            textBlock("PAQUETERIA LOCAL", { font: "Helvetica-Bold", size: 9.6, align: "center", gap: 0.1 });
-            textBlock(`en ${String(ends.fromLabel || "Llera")}`, { size: 7.4, align: "center", gap: 0.5 });
+            textBlock("PAQUETERIA LOCAL", { font: BOLD, size: 11, gap: 0.1 });
+            textBlock(`en ${String(ends.fromLabel || "Llera")}`, { size: 8, gap: 0.5 });
         } else {
-            textBlock("ORIGEN", { size: 5.6, align: "center", spacing: 0.8, gap: 0.05 });
-            textBlock(String(ends.fromLabel || "").toUpperCase(), { font: "Helvetica-Bold", size: 9.4, align: "center", gap: 0.35 });
-            // flecha hacia abajo
-            {
-                const cx = X + W / 2;
-                doc.save().fillColor(BLACK).strokeColor(BLACK).lineWidth(1);
-                doc.moveTo(cx, y).lineTo(cx, y + mmToPt(2.0)).stroke();
-                doc.moveTo(cx - mmToPt(1.1), y + mmToPt(1.2)).lineTo(cx + mmToPt(1.1), y + mmToPt(1.2)).lineTo(cx, y + mmToPt(2.5)).closePath().fill();
-                doc.restore();
-                y += mmToPt(2.9);
-            }
-            textBlock("DESTINO", { size: 5.6, align: "center", spacing: 0.8, gap: 0.05 });
-            textBlock(String(ends.toLabel || "").toUpperCase(), { font: "Helvetica-Bold", size: 9.4, align: "center", gap: 0.7 });
-        }
-
-        // --- Fecha y hora en dos celdas
-        {
-            const boxH = mmToPt(11.2);
-            doc.save().lineWidth(0.9).strokeColor(BLACK).roundedRect(X, y, W, boxH, 2.4).stroke();
-            doc.moveTo(X + W * 0.5, y + mmToPt(1.2)).lineTo(X + W * 0.5, y + boxH - mmToPt(1.2)).lineWidth(0.5).stroke();
+            textBlock(shortStop(ends.fromLabel), { font: BOLD, size: 11.5, gap: 0.3 });
+            const cx = X + W / 2;
+            doc.save().fillColor(BLACK).strokeColor(BLACK).lineWidth(1.2);
+            doc.moveTo(cx, y).lineTo(cx, y + mmToPt(2.0)).stroke();
+            doc.moveTo(cx - mmToPt(1.2), y + mmToPt(1.4)).lineTo(cx + mmToPt(1.2), y + mmToPt(1.4)).lineTo(cx, y + mmToPt(2.8)).closePath().fill();
             doc.restore();
-
-            const cw = W * 0.5 - mmToPt(1.4);
-            textBlock("FECHA", { y: y + mmToPt(1.3), x: X + mmToPt(0.7), w: cw, size: 5.6, spacing: 0.8, align: "center" });
-            textBlock(fechaCorta, { y: y + mmToPt(3.5), x: X + mmToPt(0.7), w: cw, font: "Helvetica-Bold", size: 8.6, align: "center" });
-            if (fechaAnio) textBlock(fechaAnio, { y: y + mmToPt(7.2), x: X + mmToPt(0.7), w: cw, size: 6.4, align: "center" });
-
-            const rx = X + W * 0.5 + mmToPt(0.7);
-            textBlock("SALIDA", { y: y + mmToPt(1.3), x: rx, w: cw, size: 5.6, spacing: 0.8, align: "center" });
-            textBlock(hora12, { y: y + mmToPt(3.0), x: rx, w: cw, font: "Helvetica-Bold", size: 13, align: "center" });
-            if (horaSufijo) textBlock(horaSufijo, { y: y + mmToPt(8.0), x: rx, w: cw, size: 6.4, align: "center" });
-            y += boxH + mmToPt(1.0);
+            y += mmToPt(3.3);
+            textBlock(shortStop(ends.toLabel), { font: BOLD, size: 11.5, gap: 0.8 });
         }
 
-        // --- Detalles
-        const row2 = (k, v) => {
-            const leftW = W * 0.34;
-            const rightW = W * 0.66;
-            const val = String(v == null || v === "" ? "-" : v);
-            doc.font("Helvetica-Bold").fontSize(5.8);
-            const hl = doc.heightOfString(k, { width: leftW, characterSpacing: 0.4 });
-            doc.font("Helvetica").fontSize(7.4);
-            const hr = doc.heightOfString(val, { width: rightW, align: "right" });
-            doc.font("Helvetica-Bold").fontSize(5.8).fillColor(BLACK).text(k, X, y + mmToPt(0.25), { width: leftW, characterSpacing: 0.4 });
-            doc.font("Helvetica").fontSize(7.4).fillColor(BLACK).text(val, X + leftW, y, { width: rightW, align: "right" });
-            y += Math.max(hl, hr) + mmToPt(0.6);
-            rule(false, 0.7);
-        };
+        // --- Pasajero o paquete, en recuadro
+        {
+            const pad = mmToPt(1.2);
+            const top = y;
+            y += pad;
+            const inner = { x: X + pad, w: W - pad * 2 };
+            if (typeIsPassenger) {
+                textBlock(total > 1 ? `PASAJERO ${idx} DE ${total}` : "1 PASAJERO", { ...inner, size: 6.2, gap: 0.2 });
+                textBlock(passengerName || "-", { ...inner, font: BOLD, size: 10.5, gap: 0 });
+            } else {
+                textBlock("PAQUETE", { ...inner, size: 6.2, gap: 0.2 });
+                textBlock(row.package_details || "-", { ...inner, font: BOLD, size: 8.6, gap: 0 });
+            }
+            y += pad;
+            doc.save().lineWidth(1.2).strokeColor(BLACK).roundedRect(X + 0.6, top, W - 1.2, y - top, 3).stroke().restore();
+            y += mmToPt(0.8);
+        }
+        const contact = String(row.customer_name || "").trim();
+        if (!typeIsPassenger) {
+            textBlock(`${contact || "-"}  ${row.phone || ""}`.trim(), { size: 6.8, gap: 0.2 });
+        } else if (contact && contact !== passengerName) {
+            textBlock(`Contacto: ${contact}`, { size: 6.8, gap: 0.2 });
+        }
+        rule();
 
-        if (typeIsPassenger) {
-            row2("PASAJERO", passengerName || "-");
+        // --- Cobro: completo en la primera hoja; en las demás, solo el estado
+        if (idx > 1) {
+            // Cancelado o vencido ya lo dice el aviso de arriba
+            if (isDue || rawStatus === "PAID") {
+                const boxH = mmToPt(8.4);
+                doc.save();
+                if (isDue) doc.lineWidth(2.2).strokeColor(BLACK).roundedRect(X + 1.1, y + 1.1, W - 2.2, boxH - 2.2, 3).stroke();
+                else doc.roundedRect(X, y, W, boxH, 3).fill(BLACK);
+                doc.restore();
+                textBlock(isDue ? "PAGO PENDIENTE" : "PAGADO", { y: y + mmToPt(2.5), font: BOLD, size: 11.5, color: isDue ? BLACK : WHITE });
+                y += boxH + mmToPt(0.8);
+                rule();
+            }
         } else {
-            textBlock("DETALLE", { font: "Helvetica-Bold", size: 5.8, spacing: 0.4, gap: 0.2 });
-            textBlock(row.package_details || "-", { size: 7.4, gap: 0.6 });
-            rule(false, 0.7);
+            if (total > 1) textBlock(`PAGO DE LOS ${total} PASAJEROS`, { font: BOLD, size: 7.4, gap: 0.8 });
+            if (cashTxt) {
+                const boxH = mmToPt(11.8);
+                const ink = isDue ? BLACK : WHITE;
+                doc.save();
+                if (isDue) doc.lineWidth(2.2).strokeColor(BLACK).roundedRect(X + 1.1, y + 1.1, W - 2.2, boxH - 2.2, 3).stroke();
+                else doc.roundedRect(X, y, W, boxH, 3).fill(BLACK);
+                doc.restore();
+                textBlock(cashLabel.toUpperCase(), { y: y + mmToPt(1.5), font: BOLD, size: 7, spacing: 0.4, color: ink });
+                textBlock(cashTxt, { y: y + mmToPt(4.6), font: BOLD, size: 19, color: ink });
+                y += boxH + mmToPt(0.8);
+            }
+            textBlock(`Forma de pago: ${paymentLabel(row.payment_method)}`, { size: 6.8, gap: 0.2 });
+            if (String(row.transfer_ref || "").trim()) textBlock(`Referencia: ${String(row.transfer_ref).trim()}`, { size: 6.8, gap: 0.2 });
+            rule();
         }
-        row2("CONTACTO", row.customer_name || "-");
-        row2("TEL.", row.phone || "-");
-        row2("PAGO", paymentLabel(row.payment_method));
-        if (String(row.transfer_ref || "").trim()) row2("REF.", String(row.transfer_ref).trim());
 
-        // --- Total en barra negra
-        if (totalPerPageTxt) {
-            const barH = mmToPt(7.2);
-            doc.save().roundedRect(X, y + mmToPt(0.4), W, barH, 2.4).fill(BLACK).restore();
-            doc.font("Helvetica-Bold").fontSize(5.8).fillColor(WHITE).text(totalLabel, X + mmToPt(1.6), y + mmToPt(0.4) + (barH - 5.8) / 2, { width: W * 0.42, characterSpacing: 0.4, lineBreak: false });
-            doc.font("Helvetica-Bold").fontSize(11.5).fillColor(WHITE).text(totalPerPageTxt, X + W * 0.35, y + mmToPt(0.4) + (barH - 11.5) / 2 + 0.5, { width: W * 0.65 - mmToPt(1.6), align: "right", lineBreak: false });
-            y += barH + mmToPt(1.4);
-        }
-
-        // --- Corte y validación
-        rule(true, 1.6);
+        // --- QR y código
         {
             const qrSize = mmToPt(26);
-            const qx = X + (W - qrSize) / 2;
-            doc.image(qrPng, qx, y, { fit: [qrSize, qrSize] });
-            y += qrSize + mmToPt(1.2);
+            doc.image(qrPng, X + (W - qrSize) / 2, y, { fit: [qrSize, qrSize] });
+            y += qrSize + mmToPt(1);
         }
-        textBlock("ESCANEA PARA VALIDAR", { font: "Helvetica-Bold", size: 6.6, align: "center", spacing: 0.4, gap: 1.0 });
-
-        // --- Código para consultar el boleto
-        {
-            const boxH = mmToPt(10.2);
-            doc.save().lineWidth(1).strokeColor(BLACK).roundedRect(X, y, W, boxH, 2.4).stroke().restore();
-            textBlock("CODIGO DEL BOLETO", { y: y + mmToPt(1.0), size: 5.4, spacing: 0.8, align: "center" });
-            textBlock(row.code, { y: y + mmToPt(3.2), font: "Courier-Bold", size: 13, spacing: 1.6, align: "center" });
-            y += boxH + mmToPt(1.0);
-        }
-        textBlock("Consulta tu boleto en", { size: 5.8, align: "center", gap: 0.1 });
-        textBlock(`${hostTxt}/mis-boletos`, { font: "Helvetica-Bold", size: 6.2, align: "center", gap: 0.9 });
-        textBlock("Gracias por viajar con nosotros", { size: 5.8, align: "center", gap: 0 });
+        textBlock(row.code, { font: "Courier-Bold", size: 12.5, spacing: 1.4, gap: 0.5 });
+        textBlock(folio, { size: 6.2, gap: 0.8 });
+        textBlock("Consulta tu boleto en", { size: 5.8, gap: 0.1 });
+        textBlock(`${hostTxt}/mis-boletos`, { font: BOLD, size: 6.2, gap: 0.6 });
+        textBlock(BRAND_PHONE, { font: BOLD, size: 6.6, gap: 0 });
 
         return ptToMm(y) + 2.4;
     };
 
-    // Primera pasada: mido el alto máximo entre todas las páginas
-    const measureDoc = new PDFDocument({ size: [PAGE_W, mmToPt(400)], margins: { top: 0, left: 0, right: 0, bottom: 0 } });
-    const maxNeedMm = passengerNames.reduce((acc, pName, i) => {
-        if (i > 0) measureDoc.addPage({ size: [PAGE_W, mmToPt(400)], margins: { top: 0, left: 0, right: 0, bottom: 0 } });
-        return Math.max(acc, drawTicket(measureDoc, pName, i + 1, passengerNames.length));
-    }, 0);
+    // Primera pasada: mido cada hoja, así las que no llevan importes salen más cortas
+    const noMargins = { top: 0, left: 0, right: 0, bottom: 0 };
+    const measureDoc = new PDFDocument({ size: [PAGE_W, mmToPt(400)], margins: noMargins });
+    const pageSizes = passengerNames.map((pName, i) => {
+        if (i > 0) measureDoc.addPage({ size: [PAGE_W, mmToPt(400)], margins: noMargins });
+        const needMm = drawTicket(measureDoc, pName, i + 1, passengerNames.length);
+        return [PAGE_W, mmToPt(Math.max(80, Math.min(200, Math.ceil(needMm))))];
+    });
     measureDoc.on("data", () => {});
     measureDoc.end();
-
-    const PAGE_H_MM = Math.max(80, Math.min(200, Math.ceil(maxNeedMm)));
-    const PAGE_H = mmToPt(PAGE_H_MM);
 
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="${folio}.pdf"`);
 
-    const doc = new PDFDocument({ size: [PAGE_W, PAGE_H], margins: { top: 0, left: 0, right: 0, bottom: 0 } });
+    const doc = new PDFDocument({ size: pageSizes[0], margins: noMargins });
     doc.pipe(res);
 
     for (let i = 0; i < passengerNames.length; i++) {
-        if (i > 0) doc.addPage({ size: [PAGE_W, PAGE_H], margins: { top: 0, left: 0, right: 0, bottom: 0 } });
+        if (i > 0) doc.addPage({ size: pageSizes[i], margins: noMargins });
         drawTicket(doc, passengerNames[i], i + 1, passengerNames.length);
     }
 
