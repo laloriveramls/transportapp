@@ -47,12 +47,7 @@
         });
     }
 
-    /* ---------- Confirmar antes de borrar ---------- */
-    $$("form[data-confirm]").forEach((form) => {
-        form.addEventListener("submit", (e) => {
-            if (!window.confirm(form.dataset.confirm)) e.preventDefault();
-        });
-    });
+    // La confirmación de borrar la maneja /js/confirm.js (form[data-confirm])
 
     /* ---------- Enseñar (ventana con formulario) ---------- */
     const dialog = $("#boleDialog");

@@ -1,33 +1,48 @@
 <%
-const POSE_LABEL = { principal: 'Normal', bienvenida: 'Saludo', reserva: 'Reserva', confirmada: 'Confirmada', puntos: 'Puntos', ayuda: 'Ayuda', error: 'Error', 'sin-resultados': 'Sin resultados', pago: 'Pago', despedida: 'Despedida' };
-const ago = (value) => {
-    const t = new Date(value).getTime();
-    if (!t) return '';
-    const m = Math.max(0, Math.round((Date.now() - t) / 60000));
-    if (m < 1) return 'ahora';
-    if (m < 60) return 'hace ' + m + ' min';
-    const h = Math.round(m / 60);
-    if (h < 24) return 'hace ' + h + ' h';
-    const d = Math.round(h / 24);
-    if (d < 30) return 'hace ' + d + (d === 1 ? ' día' : ' días');
-    return new Date(value).toLocaleDateString('es-MX', { timeZone: 'America/Monterrey', day: 'numeric', month: 'short' });
+const TOPICS = {
+    greet: 'Saludo', about: 'Quién es Bole', help: 'Ayuda', next: 'Próxima salida', schedule: 'Horarios', price: 'Tarifas',
+    fares: 'Tabla de tarifas', child: 'Niños', package: 'Paquetes', stops: 'Paradas', location: 'Puntos de salida',
+    reserve: 'Reservar', pay: 'Formas de pago', points: 'Puntos y cuenta', tickets: 'Consultar boleto', cancel: 'Cambios y cancelaciones',
+    special: 'Viajes especiales', contact: 'Contacto', thanks: 'Agradecimiento', bye: 'Despedida', weather: 'Clima', seats: 'Lugares disponibles',
+    ack: 'Charla', laugh: 'Charla', kind: 'Charla', calm: 'Charla', guard: 'Charla', offtopic: 'Fuera de tema', garble: 'Sin sentido',
+    complaint: 'Quejas', toolong: 'Mensaje muy largo', kb: 'Respuestas que le enseñaste', ai: 'Respuesta con IA', unknown: 'Sin respuesta', other: 'Otros',
 };
-const fullDate = (value) => new Date(value).toLocaleString('es-MX', { timeZone: 'America/Monterrey', dateStyle: 'medium', timeStyle: 'short' });
-const maxHits = rows.reduce((m, r) => Math.max(m, Number(r.hits) || 0), 1);
-const listUrl = (extra) => {
-    const q = new URLSearchParams();
-    if (showResolved) q.set('ver', 'resueltas');
-    if (sort === 'reciente') q.set('orden', 'reciente');
-    Object.entries(extra || {}).forEach(([k, v]) => { if (v === null) q.delete(k); else q.set(k, v); });
-    const s = q.toString();
-    return '/admin/bole' + (s ? '?' + s : '');
-};
+const fmt = (n) => Number(n || 0).toLocaleString('es-MX');
+const dayLabel = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('es-MX', { timeZone: 'UTC', day: 'numeric', month: 'short' }).replace('.', '');
+const t = data.totals;
+const maxDay = Math.max(1, ...data.daily.map((d) => d.conversations));
+const topics = [];
+data.intents.forEach((r) => {
+    const label = TOPICS[r.intent] || 'Otros';
+    const hit = topics.find((x) => x.label === label);
+    if (hit) hit.n += r.n; else topics.push({ label, n: r.n });
+});
+topics.sort((a, b) => b.n - a.n);
+const topTopics = topics.slice(0, 8);
+const maxTopic = Math.max(1, ...topTopics.map((x) => x.n));
+const maxHour = Math.max(1, ...data.hours);
+const busiest = data.hours.indexOf(Math.max(...data.hours));
+const hour12 = (h) => (h % 12 || 12) + (h < 12 ? ' a. m.' : ' p. m.');
+const o = data.outcomes;
+const outTotal = o.rules + o.ai + o.unanswered + o.confused;
+const share = (n, whole) => (whole ? Math.round((n / whole) * 100) : 0);
+const langTotal = data.langs.es + data.langs.en;
+const delta = (v) => (v === null ? '' : (v > 0 ? '+' : '') + v + '%');
+const deltaTone = (v) => (v === null || v === 0 ? '' : (v > 0 ? 'is-up' : 'is-down'));
+const funnel = [
+    { label: 'Abrieron el chat', n: t.opens },
+    { label: 'Escribieron', n: t.conversations },
+    { label: 'Iniciaron una reserva', n: t.flowStart },
+    { label: 'Enviaron la reserva', n: t.flowDone },
+];
+const maxFunnel = Math.max(1, ...funnel.map((f) => f.n));
+const empty = !data.ready || (t.messages === 0 && t.opens === 0);
 %><!doctype html>
 <html lang="es" data-theme="light">
 <head>
     <%- include('partials/head', {
-    title: 'Preguntas de Bole',
-    description: 'Admin: preguntas que el asistente no supo responder.',
+    title: 'Uso de Bole',
+    description: 'Admin: uso del asistente virtual.',
     noindex: true
     }) %>
 
@@ -37,236 +52,173 @@ const listUrl = (extra) => {
 <body class="home-page admin-app page-bole">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar') %>
-<%- include('partials/admin-hero', { heading: 'Bole', tag: 'Preguntas que no supo responder' }) %>
+<%- include('partials/admin-hero', { heading: 'Bole', tag: 'Uso del asistente' }) %>
 
 <main class="home-main admin-main">
 <section class="container">
     <div class="tabs-card home-tabs admin-shell">
         <div class="home-tabs-head">
-            <%- include('partials/admin-title', { title: 'Bole', icon: 'message-circle', subtitle: 'Lo que la gente pregunta y aún no tiene respuesta' }) %>
+            <%- include('partials/admin-title', { title: 'Bole', icon: 'message-circle', subtitle: 'Uso del asistente' }) %>
             <div class="home-tabs-tools">
                 <%- include('partials/admin-nav', { adminNav: 'bole' }) %>
             </div>
         </div>
 
         <div class="home-tabs-body">
-            <% if (flash.ok || flash.error) { %>
-                <p class="bole-flash <%= flash.error ? 'is-error' : 'is-ok' %>" role="status">
-                    <%- include('partials/icon', { name: flash.error ? 'triangle-alert' : 'circle-check', size: 16 }) %>
-                    <% if (flash.error) { %><%= flash.error %><% } else if (flash.ok === 'ensenada') { %>Listo: Bole ya sabe responder eso. Pruébalo abajo en «Probar a Bole».<% } else if (flash.ok === 'editada') { %>Respuesta actualizada.<% } else if (flash.ok === 'borrada') { %>Respuesta borrada: Bole ya no la usa.<% } %>
-                </p>
-            <% } %>
-            <nav class="bole-stats" aria-label="Resumen">
-                <a class="bole-stat is-pending <%= !showResolved ? 'is-on' : '' %>" href="<%= listUrl({ ver: null }) %>" <%- !showResolved ? 'aria-current="true"' : '' %>>
-                    <span class="bole-stat-n"><%= counts.pending %></span>
-                    <span class="bole-stat-l"><span class="bole-dot" aria-hidden="true"></span>Pendientes</span>
-                </a>
-                <a class="bole-stat is-done <%= showResolved ? 'is-on' : '' %>" href="<%= listUrl({ ver: 'resueltas' }) %>" <%- showResolved ? 'aria-current="true"' : '' %>>
-                    <span class="bole-stat-n"><%= counts.resolved %></span>
-                    <span class="bole-stat-l"><span class="bole-dot" aria-hidden="true"></span>Resueltas</span>
-                </a>
-                <div class="bole-stat is-hits">
-                    <span class="bole-stat-n"><%= counts.pendingHits %></span>
-                    <span class="bole-stat-l"><span class="bole-dot" aria-hidden="true"></span>Veces preguntadas</span>
+            <div class="bd-bar">
+                <%- include('partials/bole-subnav', { boleTab: 'uso', pending: counts.pending }) %>
+                <div class="home-seg-mini" role="group" aria-label="Periodo">
+                    <% [7, 30, 90].forEach((d) => { %>
+                    <a class="btn-mini" href="/admin/bole?dias=<%= d %>" aria-pressed="<%= days === d ? 'true' : 'false' %>"><%= d %> días</a>
+                    <% }) %>
                 </div>
-                <a class="bole-stat is-known" href="#conocimiento">
-                    <span class="bole-stat-n"><%= taught.length + fileKnown.length %></span>
-                    <span class="bole-stat-l"><span class="bole-dot" aria-hidden="true"></span>Respuestas propias</span>
-                </a>
-            </nav>
-
-            <div class="bole-layout">
-                <div class="bole-main">
-                    <div class="bole-toolbar">
-                        <label class="bole-search">
-                            <span class="visually-hidden">Buscar pregunta</span>
-                            <%- include('partials/icon', { name: 'search', size: 16 }) %>
-                            <input type="search" id="boleFilter" placeholder="Buscar en las preguntas" autocomplete="off">
-                        </label>
-                        <div class="home-seg-mini" role="group" aria-label="Orden">
-                            <a class="btn-mini" href="<%= listUrl({ orden: null }) %>" aria-pressed="<%= sort === 'veces' ? 'true' : 'false' %>">Más repetidas</a>
-                            <a class="btn-mini" href="<%= listUrl({ orden: 'reciente' }) %>" aria-pressed="<%= sort === 'reciente' ? 'true' : 'false' %>">Más recientes</a>
-                        </div>
-                    </div>
-
-                    <% if (!rows.length) { %>
-                        <div class="bole-empty">
-                            <span class="bole-empty-ico" aria-hidden="true"><%- include('partials/icon', { name: showResolved ? 'inbox' : 'circle-check', size: 22 }) %></span>
-                            <p class="bole-empty-t"><%= showResolved ? 'Aún no hay preguntas resueltas' : 'Todo al día' %></p>
-                            <p class="bole-empty-s"><%= showResolved ? 'Cuando marques una pregunta como resuelta, la verás aquí.' : 'Bole entendió todo lo que le han preguntado. Si alguien pregunta algo nuevo, aparecerá en esta lista.' %></p>
-                        </div>
-                    <% } else { %>
-                    <div class="bole-table-wrap table-responsive">
-                        <table class="bole-table" id="boleTable">
-                            <thead>
-                            <tr>
-                                <th scope="col">Pregunta</th>
-                                <th scope="col" class="col-hits">Veces</th>
-                                <th scope="col" class="col-when">Última vez</th>
-                                <th scope="col" class="col-act"><span class="visually-hidden">Acciones</span></th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <% rows.forEach((r) => { %>
-                            <tr data-q="<%= String(r.question).toLowerCase() %>">
-                                <td class="col-q"><span class="bole-q"><%= r.question %></span></td>
-                                <td class="col-hits">
-                                    <span class="bole-hits"><b><%= r.hits %></b>
-                                        <span class="bole-bar" aria-hidden="true"><span style="width:<%= Math.max(6, Math.round((Number(r.hits) / maxHits) * 100)) %>%"></span></span>
-                                    </span>
-                                </td>
-                                <td class="col-when" title="<%= fullDate(r.last_seen) %>"><%= ago(r.last_seen) %></td>
-                                <td class="col-act">
-                                    <div class="bole-acts">
-                                        <% if (!showResolved && canTeach) { %>
-                                        <button type="button" class="bole-teach-btn" data-act="teach" data-q="<%= r.question %>" data-qid="<%= r.id %>" title="Enseñarle la respuesta a Bole">
-                                            <%- include('partials/icon', { name: 'graduation-cap', size: 16 }) %> Enseñar
-                                        </button>
-                                        <% } %>
-                                        <button type="button" class="bole-ico-btn" data-act="test" data-q="<%= r.question %>" title="Probar esta pregunta" aria-label="Probar esta pregunta">
-                                            <%- include('partials/icon', { name: 'play', size: 16 }) %>
-                                        </button>
-                                        <form method="post" action="/admin/bole/<%= r.id %>/resolver">
-                                            <input type="hidden" name="resolved" value="<%= showResolved ? '0' : '1' %>">
-                                            <button type="submit" class="bole-ico-btn" title="<%= showResolved ? 'Reabrir' : 'Marcar como resuelta sin enseñar' %>" aria-label="<%= showResolved ? 'Reabrir' : 'Marcar como resuelta' %>">
-                                                <%- include('partials/icon', { name: showResolved ? 'rotate-ccw' : 'check', size: 16 }) %>
-                                            </button>
-                                        </form>
-                                        <form method="post" action="/admin/bole/<%= r.id %>/borrar" data-confirm="¿Borrar esta pregunta de la lista?">
-                                            <button type="submit" class="bole-ico-btn is-danger" title="Borrar" aria-label="Borrar">
-                                                <%- include('partials/icon', { name: 'trash-2', size: 16 }) %>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                            <% }) %>
-                            <tr class="bole-none" hidden><td colspan="4">Ninguna pregunta coincide con la búsqueda.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="bole-foot"><%= rows.length %> <%= rows.length === 1 ? 'pregunta' : 'preguntas' %>. Los teléfonos y correos se ocultan antes de guardarse.</p>
-                    <% } %>
-                </div>
-
-                <aside class="bole-side">
-                    <section class="bole-card" aria-labelledby="boleTestT">
-                        <h3 id="boleTestT" class="bole-card-t"><%- include('partials/icon', { name: 'flask-conical', size: 16 }) %> Probar a Bole</h3>
-                        <p class="bole-card-s">Escribe una pregunta y mira cómo responde. No queda registrada.</p>
-                        <form id="boleTestForm" class="bole-test-form" autocomplete="off">
-                            <input type="text" id="boleTestInput" maxlength="300" placeholder="Ej. ¿puedo llevar una maleta?" aria-label="Pregunta de prueba">
-                            <button class="btn btn-wine" type="submit">Probar</button>
-                        </form>
-                        <div id="boleTestOut" class="bole-test-out" hidden aria-live="polite">
-                            <p class="bole-test-state" id="boleTestState"></p>
-                            <pre class="bole-test-text" id="boleTestText"></pre>
-                            <div class="bole-test-chips" id="boleTestChips"></div>
-                        </div>
-                    </section>
-
-                    <section class="bole-card" id="conocimiento" aria-labelledby="boleKnowT">
-                        <h3 id="boleKnowT" class="bole-card-t"><%- include('partials/icon', { name: 'book-open', size: 16 }) %> Lo que le has enseñado</h3>
-                        <% if (!taught.length && !fileKnown.length) { %>
-                            <p class="bole-card-s">Aún nada. Bole contesta horarios, tarifas, paradas y reservas solo; las demás dudas (equipaje, mascotas, facturas…) las aprende de ti.</p>
-                            <% if (canTeach) { %><button type="button" class="btn btn-wine bole-new" data-act="teach" data-q="" data-qid="">Enseñarle algo nuevo</button><% } %>
-                        <% } else { %>
-                            <ul class="bole-known">
-                                <% taught.forEach((k) => { %>
-                                <li>
-                                    <div class="bole-known-kw">
-                                        <% k.keywords.slice(0, 6).forEach((w) => { %><span class="bole-tag"><%= w %></span><% }) %>
-                                        <% if (k.keywords.length > 6) { %><span class="bole-tag is-more">+<%= k.keywords.length - 6 %></span><% } %>
-                                    </div>
-                                    <p class="bole-known-a"><%= k.answer.replace(/\*\*/g, '').split('\n')[0] %></p>
-                                    <div class="bole-known-foot">
-                                        <span class="bole-known-pose">Pose: <%= POSE_LABEL[k.pose] || k.pose %></span>
-                                        <span class="bole-acts">
-                                            <button type="button" class="bole-ico-btn is-small" data-act="edit" title="Editar" aria-label="Editar respuesta"
-                                                    data-entry="<%= JSON.stringify({ id: k.id, keywords: k.keywords.join(', '), require: k.require.join(', '), answer: k.answer, pose: k.pose }) %>">
-                                                <%- include('partials/icon', { name: 'pencil', size: 14 }) %>
-                                            </button>
-                                            <form method="post" action="/admin/bole/respuesta/<%= k.id %>/borrar" data-confirm="¿Borrar esta respuesta? Bole dejará de usarla.">
-                                                <button type="submit" class="bole-ico-btn is-small is-danger" title="Borrar" aria-label="Borrar respuesta"><%- include('partials/icon', { name: 'trash-2', size: 14 }) %></button>
-                                            </form>
-                                        </span>
-                                    </div>
-                                </li>
-                                <% }) %>
-                                <% fileKnown.forEach((k) => { %>
-                                <li>
-                                    <div class="bole-known-kw">
-                                        <% k.keywords.slice(0, 6).forEach((w) => { %><span class="bole-tag"><%= w %></span><% }) %>
-                                    </div>
-                                    <p class="bole-known-a"><%= k.answer.replace(/\*\*/g, '').split('\n')[0] %></p>
-                                    <div class="bole-known-foot"><span class="bole-known-pose">Del archivo knowledge.json (solo lectura)</span></div>
-                                </li>
-                                <% }) %>
-                            </ul>
-                            <% if (canTeach) { %><button type="button" class="btn btn-outline-secondary bole-new" data-act="teach" data-q="" data-qid="">Enseñarle algo nuevo</button><% } %>
-                        <% } %>
-                    </section>
-
-                    <section class="bole-card" aria-labelledby="boleHowT">
-                        <h3 id="boleHowT" class="bole-card-t"><%- include('partials/icon', { name: 'lightbulb', size: 16 }) %> Cómo enseñarle</h3>
-                        <ol class="bole-steps">
-                            <li>En una pregunta, toca <b>Enseñar</b>.</li>
-                            <li>Escribe la respuesta real y revisa las palabras clave (basta con que aparezca una).</li>
-                            <li>Guarda: Bole la usa al instante. Compruébala en <b>Probar a Bole</b>.</li>
-                        </ol>
-                        <p class="bole-card-s">Solo escribe políticas reales: Bole repite tal cual lo que pongas.</p>
-                    </section>
-                </aside>
             </div>
+
+            <% if (empty) { %>
+                <div class="bole-empty">
+                    <span class="bole-empty-ico" aria-hidden="true"><%- include('partials/icon', { name: 'chart-no-axes-column', size: 22 }) %></span>
+                    <p class="bole-empty-t">Aún no hay conversaciones en este periodo</p>
+                    <p class="bole-empty-s">Las cifras aparecen en cuanto alguien use el chat.</p>
+                </div>
+            <% } else { %>
+
+            <section class="bd-kpis" aria-label="Resumen">
+                <div class="bd-kpi">
+                    <span class="bd-kpi-l">Conversaciones</span>
+                    <span class="bd-kpi-n"><%= fmt(t.conversations) %></span>
+                    <span class="bd-kpi-s"><% if (data.delta.conversations !== null) { %><b class="bd-delta <%= deltaTone(data.delta.conversations) %>"><%= delta(data.delta.conversations) %></b> vs. periodo anterior<% } else { %>Personas distintas que escribieron<% } %></span>
+                </div>
+                <div class="bd-kpi">
+                    <span class="bd-kpi-l">Mensajes</span>
+                    <span class="bd-kpi-n"><%= fmt(t.messages) %></span>
+                    <span class="bd-kpi-s"><% if (t.perChat) { %><%= t.perChat %> por conversación<% } %><% if (data.delta.messages !== null) { %> · <b class="bd-delta <%= deltaTone(data.delta.messages) %>"><%= delta(data.delta.messages) %></b><% } %></span>
+                </div>
+                <div class="bd-kpi">
+                    <span class="bd-kpi-l">Resueltos por Bole</span>
+                    <span class="bd-kpi-n"><%= t.solvedPct === null ? '—' : t.solvedPct + '%' %></span>
+                    <span class="bd-kpi-s"><%= fmt(o.unanswered + o.confused) %> sin respuesta</span>
+                </div>
+                <div class="bd-kpi">
+                    <span class="bd-kpi-l">Reservas con Bole</span>
+                    <span class="bd-kpi-n"><%= fmt(t.flowDone) %></span>
+                    <span class="bd-kpi-s"><%= fmt(t.flowStart) %> iniciadas</span>
+                </div>
+            </section>
+
+            <section class="bd-card" aria-labelledby="bdDailyT">
+                <header class="bd-card-h">
+                    <h3 id="bdDailyT" class="bd-card-t">Conversaciones por día</h3>
+                    <span class="bd-card-n">Máximo: <%= maxDay %></span>
+                </header>
+                <div class="bd-chart" role="img" aria-label="Conversaciones por día de los últimos <%= days %> días">
+                    <% data.daily.forEach((d) => { %>
+                    <span class="bd-col" title="<%= dayLabel(d.date) %>: <%= d.conversations %> conversaciones, <%= d.messages %> mensajes">
+                        <span class="bd-col-bar <%= d.conversations === 0 ? 'is-zero' : '' %>" style="height:<%= d.conversations ? Math.max(4, Math.round((d.conversations / maxDay) * 100)) : 2 %>%"></span>
+                    </span>
+                    <% }) %>
+                </div>
+                <div class="bd-axis" aria-hidden="true">
+                    <span><%= dayLabel(data.daily[0].date) %></span>
+                    <span><%= dayLabel(data.daily[Math.floor(data.daily.length / 2)].date) %></span>
+                    <span><%= dayLabel(data.daily[data.daily.length - 1].date) %></span>
+                </div>
+            </section>
+
+            <div class="bd-grid">
+                <section class="bd-card" aria-labelledby="bdTopicsT">
+                    <header class="bd-card-h"><h3 id="bdTopicsT" class="bd-card-t">Lo que más preguntan</h3></header>
+                    <ol class="bd-rank">
+                        <% topTopics.forEach((x) => { %>
+                        <li>
+                            <span class="bd-rank-l"><%= x.label %></span>
+                            <span class="bd-rank-bar"><span style="width:<%= Math.max(3, Math.round((x.n / maxTopic) * 100)) %>%"></span></span>
+                            <span class="bd-rank-n"><%= fmt(x.n) %> <small><%= share(x.n, t.messages) %>%</small></span>
+                        </li>
+                        <% }) %>
+                    </ol>
+                </section>
+
+                <section class="bd-card" aria-labelledby="bdHoursT">
+                    <header class="bd-card-h">
+                        <h3 id="bdHoursT" class="bd-card-t">Horas con más actividad</h3>
+                        <% if (data.hours[busiest] > 0) { %><span class="bd-card-n">Pico: <%= hour12(busiest) %></span><% } %>
+                    </header>
+                    <div class="bd-hours" role="img" aria-label="Mensajes por hora del día">
+                        <% data.hours.forEach((n, h) => { %>
+                        <span class="bd-col" title="<%= hour12(h) %>: <%= n %> mensajes">
+                            <span class="bd-col-bar <%= h === busiest && n > 0 ? 'is-peak' : '' %> <%= n === 0 ? 'is-zero' : '' %>" style="height:<%= n ? Math.max(4, Math.round((n / maxHour) * 100)) : 2 %>%"></span>
+                        </span>
+                        <% }) %>
+                    </div>
+                    <div class="bd-axis" aria-hidden="true"><span>12 a. m.</span><span>6 a. m.</span><span>12 p. m.</span><span>6 p. m.</span><span>11 p. m.</span></div>
+                </section>
+            </div>
+
+            <div class="bd-grid is-three">
+                <section class="bd-card" aria-labelledby="bdOutT">
+                    <header class="bd-card-h"><h3 id="bdOutT" class="bd-card-t">Cómo respondió</h3></header>
+                    <div class="bd-split" role="img" aria-label="Distribución de respuestas">
+                        <% [['rules', 'is-ok'], ['ai', 'is-ai'], ['confused', 'is-warn'], ['unanswered', 'is-bad']].forEach(([k, tone]) => { if (o[k]) { %>
+                        <span class="bd-split-seg <%= tone %>" style="flex:<%= o[k] %>"></span>
+                        <% } }) %>
+                    </div>
+                    <ul class="bd-legend">
+                        <li><i class="is-ok"></i>Con sus reglas<b><%= fmt(o.rules) %></b></li>
+                        <% if (o.ai) { %><li><i class="is-ai"></i>Con IA<b><%= fmt(o.ai) %></b></li><% } %>
+                        <li><i class="is-warn"></i>No entendió<b><%= fmt(o.confused) %></b></li>
+                        <li><i class="is-bad"></i>Sin respuesta<b><%= fmt(o.unanswered) %></b></li>
+                    </ul>
+                </section>
+
+                <section class="bd-card" aria-labelledby="bdLangT">
+                    <header class="bd-card-h"><h3 id="bdLangT" class="bd-card-t">Idioma</h3></header>
+                    <div class="bd-split" role="img" aria-label="Mensajes por idioma">
+                        <% if (data.langs.es) { %><span class="bd-split-seg is-es" style="flex:<%= data.langs.es %>"></span><% } %>
+                        <% if (data.langs.en) { %><span class="bd-split-seg is-en" style="flex:<%= data.langs.en %>"></span><% } %>
+                    </div>
+                    <ul class="bd-legend">
+                        <li><i class="is-es"></i>Español<b><%= share(data.langs.es, langTotal) %>%</b></li>
+                        <li><i class="is-en"></i>Inglés<b><%= share(data.langs.en, langTotal) %>%</b></li>
+                    </ul>
+                </section>
+
+                <section class="bd-card" aria-labelledby="bdFunnelT">
+                    <header class="bd-card-h"><h3 id="bdFunnelT" class="bd-card-t">De abrir a reservar</h3></header>
+                    <ol class="bd-funnel">
+                        <% funnel.forEach((f) => { %>
+                        <li>
+                            <span class="bd-funnel-l"><%= f.label %></span>
+                            <span class="bd-funnel-bar"><span style="width:<%= f.n ? Math.max(3, Math.round((f.n / maxFunnel) * 100)) : 0 %>%"></span></span>
+                            <b><%= fmt(f.n) %></b>
+                        </li>
+                        <% }) %>
+                    </ol>
+                </section>
+            </div>
+
+            <% } %>
+
+            <section class="bd-card bd-pending" aria-labelledby="bdPendT">
+                <header class="bd-card-h">
+                    <h3 id="bdPendT" class="bd-card-t">Por atender</h3>
+                    <a class="bd-link" href="/admin/bole/preguntas">Ver <%= counts.pending %> <%= counts.pending === 1 ? 'pregunta' : 'preguntas' %> <%- include('partials/icon', { name: 'arrow-right', size: 14 }) %></a>
+                </header>
+                <% if (!recent.length) { %>
+                    <p class="bd-muted">Nada pendiente.</p>
+                <% } else { %>
+                    <ul class="bd-pend-list">
+                        <% recent.forEach((r) => { %>
+                        <li><span class="bd-pend-q"><%= r.question %></span><span class="bd-pend-n"><%= r.hits %>×</span></li>
+                        <% }) %>
+                    </ul>
+                <% } %>
+            </section>
         </div>
     </div>
 </section>
 </main>
 
-<dialog class="bole-dialog" id="boleDialog" aria-labelledby="boleDialogT">
-    <form method="post" action="/admin/bole/ensenar" id="boleTeachForm" class="bole-dialog-form">
-        <input type="hidden" name="question_id" id="boleQid">
-        <input type="hidden" name="entry_id" id="boleEid">
-        <h3 id="boleDialogT" class="bole-dialog-t">Enseñarle a Bole</h3>
-        <p class="bole-dialog-q" id="boleDialogQ" hidden></p>
-
-        <label class="bole-field">
-            <span class="bole-field-l">Respuesta de Bole</span>
-            <textarea name="answer" id="boleAnswer" rows="5" maxlength="900" required placeholder="Ej. Puedes llevar una maleta chica sin costo. Para equipaje extra, llámanos al {telefono}."></textarea>
-            <span class="bole-field-h">Usa **negritas**, líneas con «• » para listas y {telefono} para poner el teléfono. <span id="boleCount">0</span>/900</span>
-        </label>
-
-        <label class="bole-field">
-            <span class="bole-field-l">Palabras clave</span>
-            <input type="text" name="keywords" id="boleKeywords" maxlength="300" required placeholder="maleta, equipaje, mochila">
-            <span class="bole-field-h">Separadas por coma. Bole responde esto cuando la pregunta incluya <b>alguna</b> de ellas (sin importar acentos).</span>
-        </label>
-
-        <details class="bole-adv">
-            <summary>Opciones avanzadas</summary>
-            <label class="bole-field">
-                <span class="bole-field-l">Y además debe mencionar</span>
-                <input type="text" name="require" id="boleRequire" maxlength="300" placeholder="Opcional. Ej. autobús, camión">
-                <span class="bole-field-h">Si lo llenas, la pregunta debe incluir alguna de estas palabras además de las clave.</span>
-            </label>
-            <label class="bole-field">
-                <span class="bole-field-l">Gesto de Bole</span>
-                <select name="pose" id="bolePose">
-                    <% poses.forEach((p) => { %><option value="<%= p %>" <%= p === 'ayuda' ? 'selected' : '' %>><%= POSE_LABEL[p] || p %></option><% }) %>
-                </select>
-            </label>
-        </details>
-
-        <div class="bole-dialog-acts">
-            <button type="button" class="btn btn-outline-secondary" id="boleCancel">Cancelar</button>
-            <button type="submit" class="btn btn-wine">Guardar y enseñar</button>
-        </div>
-    </form>
-</dialog>
-
-<div class="bole-toast" id="boleToast" role="status" aria-live="polite" hidden></div>
-
 <script src="/js/theme.js"></script>
-<script src="/js/admin-bole.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

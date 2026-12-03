@@ -39,3 +39,10 @@ const current = (typeof adminNav !== "undefined" && adminNav) ? String(adminNav)
            aria-selected="<%= current === 'bole' ? 'true' : 'false' %>">Bole</a>
     </li>
 </ul>
+<script>
+    // En celular las pestañas se desplazan: deja a la vista la que está activa
+    (function () {
+        var tab = document.querySelector('.admin-seg .nav-link.active');
+        if (tab && tab.scrollIntoView) tab.scrollIntoView({ inline: 'center', block: 'nearest' });
+    })();
+</script>

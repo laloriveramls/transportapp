@@ -4632,3 +4632,135 @@ body.page-bole .bole-card { min-width: 0; overflow-wrap: anywhere; }
     body.page-bole .bole-stat { padding: 0.65rem 0.75rem; }
     body.page-bole .bole-teach-btn { flex: 1 1 auto; justify-content: center; }
 }
+
+/* =========================================================
+   Admin · Bole · tablero de uso
+   Bloques rectos, gráficas sencillas hechas con CSS.
+   ========================================================= */
+
+body.page-bole .bd-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.9rem; }
+
+body.page-bole .bd-subnav { display: inline-flex; gap: 0.35rem; margin-bottom: 0.9rem; }
+body.page-bole .bd-bar .bd-subnav { margin-bottom: 0; }
+body.page-bole .bd-subnav-a {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.85rem; font-weight: 650;
+    text-decoration: none;
+    background: var(--card);
+}
+body.page-bole .bd-subnav-a:hover { color: var(--text); }
+body.page-bole .bd-subnav-a.is-on { color: var(--text); border-color: color-mix(in srgb, var(--wine) 55%, var(--border)); background: color-mix(in srgb, var(--wine) 8%, var(--card)); }
+body.page-bole .bd-subnav-n { min-width: 1.35rem; padding: 0 0.4rem; border-radius: 999px; background: var(--wine); color: #fff; font-size: 0.72rem; font-weight: 700; text-align: center; line-height: 1.35rem; }
+
+body.page-bole .bd-kpis {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden;
+    background: color-mix(in srgb, var(--border) 75%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+    margin-bottom: 0.9rem;
+}
+body.page-bole .bd-kpi { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; padding: 0.85rem 1rem 0.9rem; background: var(--card); }
+body.page-bole .bd-kpi-l { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+body.page-bole .bd-kpi-n { font-size: 1.9rem; font-weight: 760; letter-spacing: -0.045em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+body.page-bole .bd-kpi-s { font-size: 0.78rem; color: var(--muted); }
+body.page-bole .bd-delta { font-weight: 700; }
+body.page-bole .bd-delta.is-up { color: #0b9a64; }
+body.page-bole .bd-delta.is-down { color: #c2415d; }
+
+body.page-bole .bd-card { margin-bottom: 0.9rem; padding: 0.9rem 1rem 1rem; border: 1px solid color-mix(in srgb, var(--border) 75%, transparent); background: var(--card); min-width: 0; }
+body.page-bole .bd-card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.8rem; }
+body.page-bole .bd-card-t { margin: 0; font-size: 0.95rem; font-weight: 700; }
+body.page-bole .bd-card-n { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+body.page-bole .bd-muted { margin: 0; color: var(--muted); font-size: 0.88rem; }
+
+body.page-bole .bd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+body.page-bole .bd-grid.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Columnas (por día y por hora) */
+body.page-bole .bd-chart, body.page-bole .bd-hours {
+    display: flex; align-items: stretch; gap: 2px; height: 150px;
+    border-bottom: 1px solid var(--border);
+    background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), color-mix(in srgb, var(--border) 55%, transparent) calc(25% - 1px), color-mix(in srgb, var(--border) 55%, transparent) 25%);
+}
+body.page-bole .bd-hours { height: 120px; }
+body.page-bole .bd-col { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; cursor: default; }
+body.page-bole .bd-col-bar { display: block; width: 100%; background: color-mix(in srgb, var(--wine) 70%, var(--card)); transition: background 0.12s ease; }
+body.page-bole .bd-col:hover .bd-col-bar { background: var(--wine); }
+body.page-bole .bd-col-bar.is-zero { background: color-mix(in srgb, var(--border) 80%, transparent); }
+body.page-bole .bd-col-bar.is-peak { background: var(--wine); }
+body.page-bole .bd-axis { display: flex; justify-content: space-between; margin-top: 0.4rem; font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Ranking de temas */
+body.page-bole .bd-rank, body.page-bole .bd-funnel { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+body.page-bole .bd-rank li { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr) 4.6rem; align-items: center; gap: 0.6rem; font-size: 0.86rem; }
+body.page-bole .bd-rank-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.page-bole .bd-rank-bar, body.page-bole .bd-funnel-bar { height: 0.55rem; background: color-mix(in srgb, var(--border) 60%, transparent); }
+body.page-bole .bd-rank-bar > span, body.page-bole .bd-funnel-bar > span { display: block; height: 100%; background: color-mix(in srgb, var(--wine) 72%, var(--card)); }
+body.page-bole .bd-rank-n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+body.page-bole .bd-rank-n small { color: var(--muted); font-weight: 500; margin-left: 0.2rem; }
+
+/* Barras partidas (resultado e idioma) */
+body.page-bole .bd-split { display: flex; gap: 2px; height: 0.8rem; margin-bottom: 0.8rem; background: color-mix(in srgb, var(--border) 50%, transparent); }
+body.page-bole .bd-split-seg.is-ok, body.page-bole .bd-legend i.is-ok { background: #0fbf7d; }
+body.page-bole .bd-split-seg.is-ai, body.page-bole .bd-legend i.is-ai { background: #3b82f6; }
+body.page-bole .bd-split-seg.is-warn, body.page-bole .bd-legend i.is-warn { background: #d9ac00; }
+body.page-bole .bd-split-seg.is-bad, body.page-bole .bd-legend i.is-bad { background: #d0506b; }
+body.page-bole .bd-split-seg.is-es, body.page-bole .bd-legend i.is-es { background: color-mix(in srgb, var(--wine) 75%, var(--card)); }
+body.page-bole .bd-split-seg.is-en, body.page-bole .bd-legend i.is-en { background: #3b82f6; }
+body.page-bole .bd-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; font-size: 0.86rem; }
+body.page-bole .bd-legend li { display: flex; align-items: center; gap: 0.5rem; }
+body.page-bole .bd-legend i { flex: 0 0 auto; width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+body.page-bole .bd-legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* Embudo */
+body.page-bole .bd-funnel li { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.6rem; align-items: center; font-size: 0.86rem; }
+body.page-bole .bd-funnel-bar { grid-column: 1 / -1; order: 3; }
+body.page-bole .bd-funnel b { font-variant-numeric: tabular-nums; }
+
+/* Por atender */
+body.page-bole .bd-link { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.84rem; font-weight: 650; color: var(--wine); text-decoration: none; }
+body.page-bole .bd-link:hover { text-decoration: underline; }
+body.page-bole .bd-pend-list { list-style: none; margin: 0; padding: 0; }
+body.page-bole .bd-pend-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); font-size: 0.88rem; }
+body.page-bole .bd-pend-list li:first-child { border-top: 0; padding-top: 0; }
+body.page-bole .bd-pend-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.page-bole .bd-pend-n { flex: 0 0 auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+    body.page-bole .bd-grid.is-three { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+    body.page-bole .bd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.page-bole .bd-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+    body.page-bole .bd-rank li { grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) 4rem; }
+}
+
+/* Pestañas del admin en celular: una sola fila con desplazamiento horizontal (antes quedaban pegadas) */
+@media (max-width: 700px) {
+    body.admin-app.home-page:not(.page-reserve) .home-tabs ul.nav-tabs.admin-seg.home-seg {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 0.3rem;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    body.admin-app .admin-seg::-webkit-scrollbar { display: none; }
+
+    body.admin-app.home-page:not(.page-reserve) .home-tabs ul.nav-tabs.admin-seg.home-seg .nav-item { flex: 0 0 auto; min-width: auto; scroll-snap-align: center; }
+
+    body.admin-app.home-page:not(.page-reserve) .home-tabs ul.nav-tabs.admin-seg.home-seg .nav-link {
+        flex: 0 0 auto;
+        width: auto;
+        min-height: 42px;
+        padding: 0.4rem 0.95rem;
+        white-space: nowrap;
+    }
+}

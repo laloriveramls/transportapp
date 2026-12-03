@@ -13,14 +13,45 @@
     const START_CHIPS = ["¿A qué hora sale el próximo?", "¿Cuánto cuesta?", "¿Qué ejidos cubren?", "¿Cómo reservo?"];
 
     // Guarda todo lo que se ve (texto, botones, pose), las sugerencias y el último tema para entender seguimientos
-    let state = {history: [], chips: [], intent: "", dir: "", stop: "", seen: [], misses: 0};
+    let state = {history: [], chips: [], intent: "", dir: "", stop: "", seen: [], misses: 0, lang: "es", lastAt: 0};
     let busy = false;
+    const queue = [];
 
     try {
         const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
-        if (saved && Array.isArray(saved.history)) state = {history: saved.history, chips: saved.chips || [], intent: saved.intent || "", dir: saved.dir || "", stop: saved.stop || "", seen: Array.isArray(saved.seen) ? saved.seen : [], misses: Number(saved.misses) || 0};
+        if (saved && Array.isArray(saved.history)) state = {history: saved.history, chips: saved.chips || [], intent: saved.intent || "", dir: saved.dir || "", stop: saved.stop || "", seen: Array.isArray(saved.seen) ? saved.seen : [], misses: Number(saved.misses) || 0, lang: saved.lang === "en" ? "en" : "es", lastAt: Number(saved.lastAt) || 0};
     } catch (e) { /* empieza de cero */ }
     const history = state.history;
+
+    // Uso anónimo: un id al azar por visita (nunca se guarda lo que escribes)
+    let sid = "";
+    try {
+        sid = sessionStorage.getItem("boleSid") || "";
+        if (!sid) { sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); sessionStorage.setItem("boleSid", sid); }
+    } catch (e) { sid = Math.random().toString(36).slice(2, 12); }
+    // Tras 30 minutos sin escribir, la conversación termina: la siguiente empieza de cero (id y contexto nuevos)
+    const IDLE_MS = 30 * 60 * 1000;
+    const flowActive = () => !!(window.BoleReserve && window.BoleReserve.active);
+    const isStale = () => !!state.lastAt && Date.now() - state.lastAt > IDLE_MS && !flowActive();
+    function newConversation() {
+        sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        try { sessionStorage.setItem("boleSid", sid); } catch (e) { /* nada */ }
+        Object.assign(state, {intent: "", dir: "", stop: "", seen: [], misses: 0, chips: []});
+        const text = state.lang === "en" ? "New conversation" : "Nueva conversación";
+        state.lang = "es";   // el idioma se vuelve a detectar con el siguiente mensaje
+        history.push({divider: true, text});
+        addDivider(text);
+        save();
+    }
+    function touch() { state.lastAt = Date.now(); }
+
+    function track(kind) {
+        try {
+            const body = JSON.stringify({kind, sid, lang: state.lang});
+            if (navigator.sendBeacon) navigator.sendBeacon("/bole/event", new Blob([body], {type: "application/json"}));
+            else fetch("/bole/event", {method: "POST", headers: {"Content-Type": "application/json"}, body, keepalive: true});
+        } catch (e) { /* medir no debe estorbar */ }
+    }
 
     function save() {
         if (history.length > 30) history.splice(0, history.length - 30);
@@ -32,7 +63,7 @@
     /* ---------- Formato de mensajes ----------
        **negrita**, "• " o "- " = lista, "1. " = pasos, "> " = nota. Las horas y los precios se resaltan solos.
        Todo se arma con elementos DOM (nunca innerHTML), así que el texto del servidor no puede inyectar HTML. */
-    const TOKEN = /(\d{1,2}:\d{2} [ap]\. m\.|\$\d+(?:\.\d+)?|\b\d{3} \d{3} \d{4}\b)/;
+    const TOKEN = /(\d{1,2}:\d{2} (?:[ap]\. m\.|[AP]M)|\$\d+(?:\.\d+)?|\b\d{3} \d{3} \d{4}\b)/;
 
     function inline(parent, text, plain) {
         text.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
@@ -92,7 +123,7 @@
                         const mark = td.appendChild(document.createElement("span"));
                         mark.className = flag === "~" ? "is-past" : "is-next";
                         mark.textContent = c.slice(1);
-                        if (flag === "~") mark.title = "Ya salió";
+                        if (flag === "~") mark.title = state.lang === "en" ? "Already left" : "Ya salió";
                     } else {
                         inline(td, c, true);
                     }
@@ -116,7 +147,7 @@
             list = null;
 
             // Varias horas seguidas ("6:30 a. m. · 9:00 a. m."): una fila de etiquetas
-            if (/^(?:\d{1,2}:\d{2} [ap]\. m\.)(?:\s*·\s*\d{1,2}:\d{2} [ap]\. m\.)+$/.test(line)) {
+            if (/^(?:\d{1,2}:\d{2} (?:[ap]\. m\.|[AP]M))(?:\s*·\s*\d{1,2}:\d{2} (?:[ap]\. m\.|[AP]M))+$/.test(line)) {
                 const row = document.createElement("div");
                 row.className = "bole-times";
                 line.split("·").forEach((t) => {
@@ -173,7 +204,7 @@
         }
         const links = document.createElement("div");
         links.className = "bole-map-links";
-        [["Cómo llegar", m.go], ["Maps", m.open], ["Waze", m.waze]].forEach(([label, href]) => {
+        [[m.goLabel || "Cómo llegar", m.go], ["Maps", m.open], ["Waze", m.waze]].forEach(([label, href]) => {
             if (!OK_LINK.test(href || "")) return;
             const a = document.createElement("a");
             a.href = href;
@@ -184,6 +215,17 @@
         });
         card.append(links);
         return card;
+    }
+
+    function addDivider(text) {
+        const row = document.createElement("div");
+        row.className = "bole-divider";
+        row.setAttribute("role", "separator");
+        const label = document.createElement("span");
+        label.textContent = text;
+        row.append(label);
+        log.append(row);
+        scrollDown();
     }
 
     function addMessage(role, text, actions, maps) {
@@ -249,9 +291,11 @@
         if (!on) return;
         const row = document.createElement("div");
         row.className = "bole-msg is-bot bole-typing";
-        row.setAttribute("aria-label", "Bole está escribiendo");
+        const typingLabel = state.lang === "en" ? "Bole is typing" : "Bole está escribiendo";
+        row.setAttribute("aria-label", typingLabel);
         row.append(avatarEl());
-        row.insertAdjacentHTML("beforeend", '<div class="bole-bubble"><i></i><i></i><i></i><span class="bole-typing-l">Bole está escribiendo</span></div>');
+        row.insertAdjacentHTML("beforeend", '<div class="bole-bubble"><i></i><i></i><i></i><span class="bole-typing-l"></span></div>');
+        row.querySelector(".bole-typing-l").textContent = typingLabel;
         log.append(row);
         scrollDown();
     }
@@ -289,6 +333,7 @@
     }
 
     function userSays(text, mask) {
+        touch();
         addMessage("user", text);
         history.push({role: "user", text: mask ? "(dato de contacto)" : text, flow: true});
         save();
@@ -306,13 +351,34 @@
             inputHandler(message);
             return;
         }
-        if (!message || busy) return;
-        busy = true;
+        if (!message) return;
         input.value = "";
         showChips([]);
+        if (isStale() && !queue.length && !busy) newConversation();
+        touch();
+        // Como en un chat real: lo que escribes aparece al instante; si Bole sigue contestando, tu mensaje espera su turno
         addMessage("user", message);
-        const prior = history.slice(-6).map((m) => ({role: m.role, text: m.text}));
+        const prior = history.filter((m) => !m.divider).slice(-6).map((m) => ({role: m.role, text: m.text}));
         history.push({role: "user", text: message});
+        save();
+        queue.push({message, prior});
+        if (!busy) drain();
+    }
+
+    // Contesta los mensajes en orden. Bole primero "lee" (breve pausa) y luego "escribe" según el largo de su respuesta.
+    async function drain() {
+        busy = true;
+        while (queue.length) {
+            const {message, prior} = queue.shift();
+            await reply(message, prior);
+            if (queue.length) await pause(calm ? 100 : 350 + Math.random() * 350);   // respira entre un mensaje y otro
+        }
+        busy = false;
+        input.focus();
+    }
+
+    async function reply(message, prior) {
+        await pause(calm ? 100 : 350 + Math.random() * 450);   // "leyendo"
         typing(true);
         const startedAt = Date.now();
 
@@ -321,17 +387,33 @@
             const res = await fetch("/bole/chat", {
                 method: "POST",
                 headers: {"Content-Type": "application/json", Accept: "application/json"},
-                body: JSON.stringify({message, history: prior, context: {intent: state.intent, dir: state.dir, stop: state.stop, seen: state.seen, misses: state.misses}}),
+                body: JSON.stringify({message, history: prior, context: {intent: state.intent, dir: state.dir, stop: state.stop, seen: state.seen, misses: state.misses, lang: state.lang, sid}}),
             });
             data = await res.json();
         } catch (e) {
-            data = {text: "No pude conectarme. Revisa tu internet e intenta de nuevo.", pose: "error", actions: [], chips: []};
+            data = {text: state.lang === "en" ? "I couldn't connect. Check your internet and try again." : "No pude conectarme. Revisa tu internet e intenta de nuevo.", pose: "error", actions: [], chips: []};
         }
-        // Bole "escribe" un momento, según el largo de su respuesta
-        await pause(typingTime(data.text) - (Date.now() - startedAt));
-        typing(false);
-        addMessage("bot", data.text || "…", data.actions, data.maps).classList.add("is-fresh");
-        history.push({role: "assistant", text: data.text || "", actions: data.actions || [], maps: data.maps || [], pose: data.pose || "principal"});
+        // Si el servidor dice que va muy rápido, no tiene caso seguir con lo que estaba en cola
+        if (data.limited) queue.length = 0;
+        state.lang = data.lang === "en" ? "en" : "es";
+
+        // Una respuesta larga llega en varias burbujas, cada una con su "escribiendo"
+        const parts = Array.isArray(data.parts) && data.parts.length ? data.parts : [data.text || "…"];
+        const mapAt = Number.isInteger(data.mapIndex) ? data.mapIndex : parts.length - 1;
+        for (let i = 0; i < parts.length; i++) {
+            if (i === 0) await pause(typingTime(parts[0]) - (Date.now() - startedAt));
+            else {
+                typing(true);
+                await pause(calm ? 150 : Math.min(1400, 450 + parts[i].length * 8));
+            }
+            typing(false);
+            const last = i === parts.length - 1;
+            const actions = last ? data.actions : [];
+            const maps = i === mapAt ? data.maps : [];
+            addMessage("bot", parts[i], actions, maps).classList.add("is-fresh");
+            history.push({role: "assistant", text: parts[i], actions: actions || [], maps: maps || [], pose: data.pose || "principal"});
+            if (!last) await pause(calm ? 80 : 180);
+        }
         state.intent = data.intent || "";
         state.dir = data.dir || "";
         state.stop = data.stop || "";
@@ -339,21 +421,23 @@
         if (data.intent && data.intent !== "unknown") state.seen = state.seen.concat(data.intent).slice(-8);
         state.chips = data.chips || [];
         save();
-        showChips(data.chips);
-        busy = false;
-        input.focus();
+        // Las sugerencias solo aparecen cuando ya no hay más mensajes por contestar
+        if (!queue.length) showChips(data.chips);
     }
 
     function open() {
+        try { if (!sessionStorage.getItem("boleOpened")) { sessionStorage.setItem("boleOpened", "1"); track("open"); } } catch (e) { /* nada */ }
         root.dataset.open = "true";
         panel.classList.remove("is-closing");
         panel.hidden = false;
         fab.setAttribute("aria-expanded", "true");
         if (!log.children.length) {
             if (history.length) {
-                history.forEach((m) => addMessage(m.role === "user" ? "user" : "bot", m.text, m.actions, m.maps));
+                history.forEach((m) => (m.divider ? addDivider(m.text) : addMessage(m.role === "user" ? "user" : "bot", m.text, m.actions, m.maps)));
+                const stale = isStale();
+                if (stale) { newConversation(); track("open"); }
                 const last = history[history.length - 1];
-                if (last && last.flow && !(window.BoleReserve && window.BoleReserve.active)) {
+                if (!stale && last && last.flow && !(window.BoleReserve && window.BoleReserve.active)) {
                     addMessage("bot", "Se interrumpió tu reserva. ¿La retomamos desde el inicio?");
                     showChips([{label: "Reservar con Bole", primary: true, onClick: () => startFlow("reserve")}, "¿Cuánto cuesta?"]);
                 } else {
@@ -382,7 +466,7 @@
     }
 
     window.BoleChat = {
-        say, userSays, captureInput,
+        say, userSays, captureInput, track,
         setChips: (list) => { state.chips = []; showChips(list, 16); },
         open: () => { if (panel.hidden) open(); },
     };

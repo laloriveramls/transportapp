@@ -127,18 +127,32 @@
 .bole-typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes boleDot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 
-.bole-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px 8px; }
+.bole-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 12px 10px; }
 .bole-chips:empty { display: none; }
 .bole-chips button {
-    padding: 6px 11px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--card);
+    max-width: 100%;
+    padding: 8px 14px;
+    border: 1px solid color-mix(in srgb, var(--wine) 24%, var(--border));
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--wine) 5%, var(--card));
     color: var(--text);
-    font-size: .8rem;
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: left;
+    text-wrap: balance;
     cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+    -webkit-tap-highlight-color: transparent;
 }
-.bole-chips button:hover { border-color: var(--wine); color: var(--wine); }
+.bole-chips button:hover {
+    border-color: var(--wine);
+    background: color-mix(in srgb, var(--wine) 10%, var(--card));
+    color: var(--wine);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, .12);
+}
+.bole-chips button:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
 
 .bole-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
 .bole-form input {
@@ -221,7 +235,7 @@
 .bole-actions a { animation: boleUp .35s ease-out both; }
 .bole-actions a:nth-child(2) { animation-delay: .08s; }
 .bole-actions a:nth-child(3) { animation-delay: .16s; }
-.bole-chips button { animation: boleUp .35s ease-out both; transition: transform .12s, border-color .12s, color .12s; }
+.bole-chips button { animation: boleUp .35s ease-out both; transition: transform .12s, border-color .12s, color .12s, background .12s, box-shadow .12s; }
 .bole-chips button:nth-child(2) { animation-delay: .06s; }
 .bole-chips button:nth-child(3) { animation-delay: .12s; }
 .bole-chips button:nth-child(4) { animation-delay: .18s; }
@@ -343,7 +357,7 @@
 .bole-msg.is-bot > .bole-msg-avatar { grid-column: 1; grid-row: 1 / span 3; width: 30px; height: 30px; border-radius: 50%; }
 
 /* ---------- Reservar paso a paso ---------- */
-.bole-chips { max-height: 132px; overflow-y: auto; overscroll-behavior: contain; }
+.bole-chips { max-height: 148px; overflow-y: auto; overscroll-behavior: contain; }
 .bole-chips button.is-primary {
     background: var(--wine);
     border-color: var(--wine);
@@ -351,7 +365,7 @@
     font-weight: 700;
 }
 .bole-chips button.is-primary:hover { background: var(--wine-2); color: #fff; }
-.bole-chips button.is-subtle { border-style: dashed; color: var(--muted); }
+.bole-chips button.is-subtle { border-style: dashed; background: var(--card); color: var(--muted); box-shadow: none; }
 
 .bole-actions button.is-flow {
     padding: 7px 14px;
@@ -423,15 +437,37 @@
 .bole-table th:first-child, .bole-table td:first-child { min-width: 78px; }
 
 /* ---------- Escribiendo ---------- */
-.bole-typing .bole-bubble { align-items: center; gap: 5px; padding: 11px 14px; }
-.bole-typing i { width: 8px; height: 8px; animation-duration: 1.05s; }
+.bole-typing { animation: boleUp .3s ease-out both; }
+.bole-typing .bole-bubble { align-items: center; gap: 5px; padding: 11px 16px 11px 14px; }
+.bole-typing i {
+    width: 7px; height: 7px;
+    background: color-mix(in srgb, var(--wine) 70%, var(--muted));
+    animation: boleWave 1.2s infinite cubic-bezier(.45, 0, .55, 1);
+}
+.bole-typing i:nth-child(2) { animation-delay: .16s; }
+.bole-typing i:nth-child(3) { animation-delay: .32s; }
+@keyframes boleWave {
+    0%, 60%, 100% { opacity: .35; transform: translateY(0) scale(.85); }
+    30% { opacity: 1; transform: translateY(-4px) scale(1.1); }
+}
 .bole-typing-l {
-    margin-left: 5px;
+    margin-left: 6px;
     font-size: .74rem;
+    font-weight: 600;
+    letter-spacing: .01em;
     color: var(--muted);
     animation: boleTypingText 1.6s ease-in-out infinite;
 }
-@keyframes boleTypingText { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.bole-typing-l::after {
+    content: "…";
+    display: inline-block;
+    width: 1ch;
+    overflow: hidden;
+    vertical-align: bottom;
+    animation: boleEllipsis 1.2s steps(4, end) infinite;
+}
+@keyframes boleEllipsis { 0% { width: 0; } 100% { width: 1.2em; } }
+@keyframes boleTypingText { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 
 /* El mensaje aparece línea por línea, como si Bole lo acabara de escribir */
 .bole-msg.is-fresh.is-bot .bole-bubble > * { animation: boleLine .38s ease-out both; }
@@ -442,8 +478,14 @@
 .bole-msg.is-fresh.is-bot .bole-bubble > *:nth-child(n+6) { animation-delay: .4s; }
 @keyframes boleLine { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) {
-    .bole-typing-l, .bole-msg.is-fresh.is-bot .bole-bubble > * { animation: none; }
+    .bole-typing, .bole-typing i, .bole-typing-l, .bole-typing-l::after, .bole-msg.is-fresh.is-bot .bole-bubble > * { animation: none; }
+    .bole-typing i { opacity: .7; }
+    .bole-typing-l::after { width: 1.2em; }
 }
 
 /* Teléfono tocable dentro de un mensaje */
 .bole-tel { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Separador entre conversaciones (tras 30 min sin escribir) */
+.bole-divider { display: flex; align-items: center; gap: 10px; margin: 14px 4px 10px; color: var(--muted); font-size: .72rem; font-weight: 600; }
+.bole-divider::before, .bole-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }

@@ -333,7 +333,8 @@ async function ensureBoleTable(pool, table, file) {
 async function ensureBoleSchema(pool) {
     const unanswered = await ensureBoleTable(pool, 'transporte_bole_unanswered', '20261203_bole_unanswered.sql');
     const taught = await ensureBoleTable(pool, 'transporte_bole_knowledge', '20261204_bole_knowledge.sql');
-    return {applied: unanswered.applied || taught.applied, column: 'tablas de Bole'};
+    const events = await ensureBoleTable(pool, 'transporte_bole_events', '20261205_bole_events.sql');
+    return {applied: unanswered.applied || taught.applied || events.applied, column: 'tablas de Bole'};
 }
 
 async function ensureSchema(pool) {

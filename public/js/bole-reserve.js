@@ -391,6 +391,7 @@
         }
         if (s.usePoints) add("use_points", "1");
         document.body.append(form);
+        if (B.track) B.track("flow_done");
         form.submit();
     }
 
@@ -423,6 +424,7 @@
     async function start(prefill = {}) {
         if (api.active) return;
         api.active = true;
+        if (B.track) B.track("flow_start");
         B.open();
         s = fresh();
         try {

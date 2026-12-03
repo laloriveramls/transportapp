@@ -8,6 +8,7 @@ const knowledge = require("./knowledge");
 const dates = require("./dates");
 const chatter = require("./chatter");
 const seats = require("./seats");
+const english = require("./english");
 
 const norm = (s) => String(s || "")
     .toLowerCase()
@@ -716,6 +717,10 @@ function suggest(reply, facts, now, prev, typed = "") {
 }
 
 async function think(message, facts, now = new Date(), prev = {}) {
+    // Si escriben en inglés, Bole contesta en inglés con los mismos datos
+    if (english.pick(message, prev) === "en") {
+        return english.respond(message, facts, now, prev, {nowMTY, minutesOf, addDays, nextDeparture, findStops, plainStop, shortCity});
+    }
     const result = await thinkCore(message, facts, now, prev);
     if (result.intent === "ai") return result;
     return {...result, chips: suggest(result, facts, now, prev, norm(message))};

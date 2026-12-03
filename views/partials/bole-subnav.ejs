@@ -1,0 +1,9 @@
+<nav class="bd-subnav" aria-label="Bole">
+    <a class="bd-subnav-a <%= boleTab === 'uso' ? 'is-on' : '' %>" href="/admin/bole" <%- boleTab === 'uso' ? 'aria-current="page"' : '' %>>
+        <%- include('icon', { name: 'chart-no-axes-column', size: 16 }) %> Uso
+    </a>
+    <a class="bd-subnav-a <%= boleTab === 'preguntas' ? 'is-on' : '' %>" href="/admin/bole/preguntas" <%- boleTab === 'preguntas' ? 'aria-current="page"' : '' %>>
+        <%- include('icon', { name: 'message-circle-question-mark', size: 16 }) %> Preguntas
+        <% if (pending > 0) { %><span class="bd-subnav-n"><%= pending %></span><% } %>
+    </a>
+</nav>
