@@ -180,11 +180,29 @@
     /* Abierto ocupa la pantalla: va por encima de la barra superior del sitio (1030) y por debajo de los modales (1055) */
     .bole-chat[data-open="true"] { right: 0; left: 0; bottom: 0; z-index: 1040; }
     .bole-chat[data-open="true"] .bole-fab { display: none; }
+    /* El alto y la posición salen del viewport visual (bole-chat.js): así el teclado no tapa el campo de escribir */
     .bole-chat[data-open="true"] .bole-panel {
-        position: fixed; inset: 0 0 var(--bottom-nav-space, 0px) 0;
-        width: auto; height: auto; border-radius: 0; border: 0;
+        position: fixed; inset: auto 0 auto 0;
+        top: var(--bole-vt, 0px);
+        width: auto; height: var(--bole-vh, 100dvh); min-height: 0;
+        border-radius: 0; border: 0;
+        animation: none;
     }
+    .bole-chat[data-open="true"] .bole-head { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+    .bole-chat[data-open="true"] .bole-form { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+    .bole-chat[data-open="true"][data-kb="true"] .bole-form { padding-bottom: 10px; }
+    /* Con el teclado abierto cada pixel cuenta: cabecera compacta y sugerencias más bajitas */
+    .bole-chat[data-kb="true"] .bole-head { padding-top: 6px; padding-bottom: 6px; }
+    .bole-chat[data-kb="true"] .bole-head-img { height: 40px; }
+    .bole-chat[data-kb="true"] .bole-chips.is-wrap { max-height: 84px; }
+    .bole-chat[data-open="true"] .bole-log { scroll-behavior: smooth; }
+    .bole-msg { max-width: 90%; }
+    .bole-chips button { padding: 8px 14px; }
+    .bole-send { width: 44px; height: 44px; }
+    .bole-close { width: 40px; height: 40px; }
 }
+/* Mientras el chat ocupa la pantalla, la página de atrás no se desplaza */
+html.bole-lock, html.bole-lock body { overflow: hidden; overscroll-behavior: none; }
 
 
 /* ---------- Animaciones ---------- */

@@ -375,7 +375,8 @@
             if (queue.length) await pause(calm ? 100 : 350 + Math.random() * 350);   // respira entre un mensaje y otro
         }
         busy = false;
-        input.focus();
+        // En celular solo devolvemos el foco si el teclado ya estaba abierto (si no, saldría solo tras cada respuesta)
+        if (!coarse || document.activeElement === input) input.focus({preventScroll: true});
     }
 
     async function reply(message, prior) {
@@ -449,12 +450,50 @@
                 showChips(START_CHIPS);
             }
         }
+        fitViewport();
         scrollDown();
-        setTimeout(() => input.focus({preventScroll: true}), 60);
+        // En celular no abrimos el teclado solo: taparía la conversación antes de leer el saludo
+        if (!coarse) setTimeout(() => input.focus({preventScroll: true}), 60);
     }
+
+    /* Móvil: el panel mide lo mismo que el viewport visual. Cuando sale el teclado el campo de escribir
+       queda justo encima de él, y la conversación se queda en el último mensaje. */
+    const mobileMq = window.matchMedia("(max-width: 575.98px)");
+    const vv = window.visualViewport;
+    const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    function fitViewport() {
+        const html = document.documentElement;
+        if (root.dataset.open !== "true" || !mobileMq.matches) {
+            root.style.removeProperty("--bole-vh");
+            root.style.removeProperty("--bole-vt");
+            delete root.dataset.kb;
+            return;
+        }
+        const wasAtEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+        const height = vv ? vv.height : window.innerHeight;
+        const top = vv ? vv.offsetTop : 0;
+        const kb = !!vv && window.innerHeight - vv.height > 120;
+        root.dataset.kb = kb ? "true" : "false";
+        const nav = kb ? 0 : (parseFloat(getComputedStyle(root).getPropertyValue("--bottom-nav-space")) || 0);
+        root.style.setProperty("--bole-vh", Math.max(240, height - nav) + "px");
+        root.style.setProperty("--bole-vt", top + "px");
+        if (window.scrollY) window.scrollTo(0, 0);   // iOS desplaza la página para mostrar el campo: la regresamos
+        if (wasAtEnd || kb) scrollDown();
+        html.classList.add("bole-lock");
+    }
+    function releaseViewport() {
+        document.documentElement.classList.remove("bole-lock");
+        fitViewport();
+    }
+    if (vv) { vv.addEventListener("resize", fitViewport); vv.addEventListener("scroll", fitViewport); }
+    window.addEventListener("orientationchange", () => setTimeout(fitViewport, 250));
+    mobileMq.addEventListener && mobileMq.addEventListener("change", () => { document.documentElement.classList.remove("bole-lock"); fitViewport(); });
+    input.addEventListener("focus", () => { setTimeout(() => { fitViewport(); scrollDown(); }, 280); });
 
     function close() {
         root.dataset.open = "false";
+        input.blur();
+        releaseViewport();
         fab.setAttribute("aria-expanded", "false");
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const finish = () => { panel.hidden = true; panel.classList.remove("is-closing"); };
@@ -463,7 +502,7 @@
             panel.classList.add("is-closing");
             panel.addEventListener("animationend", finish, {once: true});
         }
-        fab.focus({preventScroll: true});
+        if (!coarse) fab.focus({preventScroll: true});
     }
 
     window.BoleChat = {

@@ -303,7 +303,7 @@ function intents(f) {
         },
 
         package: () => reply(
-            `**Paquetes**\n• **${mxn(f.pack)}** por envío entre ${vs} y ${ls}\n> Al reservar elige la opción de paquete, el origen y el destino.`,
+            `**Paquetes**\n• Directo ${vs} ↔ ${ls}: **${mxn(f.pack)}** por envío\n• Desde o hacia un ejido: cuesta lo mismo que el **pasaje de adulto** de esa ruta\n• Paquetería dentro de ${ls}: **${mxn(f.localPack)}**\n> Al reservar elige la opción de paquete, el origen y el destino. Si me dices el ejido, te doy el precio exacto.`,
             {pose: "principal", actions: [reserveLink("Enviar un paquete", {type: "PACKAGE"})], chips: ["¿Cuánto cuesta un pasaje?"]}),
 
         child: () => reply(
@@ -445,16 +445,20 @@ const COMMON_WORDS = ("como llego llegar donde cuando cuanto quien que eres hola
 // mejor reconocer que no lo sabe (y registrarlo) que responder otra cosa.
 const NEEDS_KNOWLEDGE = /\b((llego|llegar|llegue|llegando|voy tarde|se me hace) tarde|me (esperan|dejan)|pierdo (el|mi)|perdi (el|mi) (camion|viaje|corrida)|bano|banos|sanitario|aire acondicionado|clima del camion|tarda\w*|dura|duracion|cuanto tiempo|tiempo de viaje|equipaje|maletas?|mochilas?|mascotas?|perros?|gatos?|factura\w*|retrasos?|estacionamiento|wifi|silla de ruedas|discapacidad\w*|embarazad\w*)\b/;
 
-async function weatherReply(f) {
+async function weatherReply(f, forecast) {
     try {
         const places = await getRouteWeather();
         if (places.length) {
             const text = places.map((p) => `• **${p.name}**: ${p.label}, **${p.temp} °C**`).join("\n");
-            return reply(`**Clima ahora**\n${text}`, {pose: "principal", chips: ["¿A qué hora sale el próximo?"]});
+            const note = forecast ? "\n> Solo tengo el clima de ahora, no el pronóstico de mañana." : "";
+            return reply(`**Clima ahora**\n${text}${note}`, {pose: "principal", chips: ["¿A qué hora sale el próximo?"]});
         }
     } catch (e) { /* sin clima */ }
     return reply("Ahorita no pude consultar el clima. Lo ves en la pestaña Horarios cuando esté disponible.", {pose: "ayuda"});
 }
+
+// Ciudades donde no hay ruta (texto sin acentos y en minúsculas)
+const OTHER_CITIES = /\b(monterrey|tampico|matamoros|reynosa|nuevo laredo|laredo|ciudad madero|madero|altamira|el mante|soto la marina|san luis|slp|ciudad de mexico|cdmx|guadalajara|saltillo|houston|mcallen|brownsville|ciudad mante)\b/;
 
 const FOLLOW_UP_INTENTS = ["next", "schedule", "price", "stops", "package", "child", "pay", "location", "seats"];
 const AFFIRM = /^(si|sii+|claro|dale|va|vale|ok|okay|por favor|aja|esta bien|vamos|de acuerdo|simon|andale)\b/;
@@ -758,7 +762,22 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
 
     if (ctx.tomorrow && /\b(horarios?|salidas|corridas?|todas)\b/.test(text)) return {...table.schedule(ctx), intent: "schedule"};
 
-    if (/\b(clima|lluvia|llover|temperatura|calor|frio)\b/.test(text)) return {...(await weatherReply(facts)), intent: "weather"};
+    // Otras ciudades: no hay ruta, y no se contesta con tarifas de Victoria–Llera como si la hubiera
+    if (OTHER_CITIES.test(text) && !ctx.stops.length) {
+        return {
+            text: "**Esa ruta no la tenemos**\nSolo cubrimos **Ciudad Victoria ↔ Llera** y los ejidos del camino.\n> Si tienes duda, escríbenos al **" + facts.phone + "**.",
+            actions: [{label: "WhatsApp", href: facts.whatsapp}],
+            chips: ["¿Qué ejidos cubren?", "¿A qué hora sale el próximo?"],
+            pose: "sin-resultados",
+            confident: true,
+            intent: "coverage",
+            normalized: typed,
+        };
+    }
+
+    if (/\b(clima|lluvi\w*|llov\w*|temperatura|calor|frio|pronostico)\b/.test(text)) {
+        return {...(await weatherReply(facts, ctx.tomorrow || /\b(pasado|pronostico|semana)\b/.test(text))), intent: "weather"};
+    }
 
     // También se revisa lo escrito tal cual: la corrección de ortografía no debe convertir "tarda" en "tarde"
     if (NEEDS_KNOWLEDGE.test(text) || NEEDS_KNOWLEDGE.test(typed)) {
