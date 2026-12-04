@@ -4689,6 +4689,19 @@ body.page-bole .bd-hours { height: 120px; }
 body.page-bole .bd-col { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; cursor: default; }
 body.page-bole .bd-col-bar { display: block; width: 100%; background: color-mix(in srgb, var(--wine) 70%, var(--card)); transition: background 0.12s ease; }
 body.page-bole .bd-col:hover .bd-col-bar { background: var(--wine); }
+body.page-bole .bd-col { -webkit-tap-highlight-color: transparent; }
+body.page-bole .bd-col:focus-visible { outline: 2px solid var(--wine); outline-offset: 1px; }
+body.page-bole .bd-col.is-active .bd-col-bar { background: var(--wine); }
+/* Globo de detalle al tocar una columna (en celular no hay "title") */
+.bd-tip {
+    position: fixed; z-index: 1060; max-width: min(260px, calc(100vw - 16px));
+    padding: 0.4rem 0.65rem; border-radius: 8px;
+    background: var(--text); color: var(--card);
+    font-size: 0.8rem; font-weight: 600; line-height: 1.3;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+    pointer-events: none;
+}
+.bd-tip[hidden] { display: none; }
 body.page-bole .bd-col-bar.is-zero { background: color-mix(in srgb, var(--border) 80%, transparent); }
 body.page-bole .bd-col-bar.is-peak { background: var(--wine); }
 body.page-bole .bd-axis { display: flex; justify-content: space-between; margin-top: 0.4rem; font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
