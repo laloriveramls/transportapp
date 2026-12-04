@@ -823,6 +823,11 @@ router.post("/bole/respuesta/:id/borrar", requireAdmin, requireDb, async (req, r
     res.redirect("/admin/bole/preguntas?ok=borrada");
 });
 
+router.post("/bole/:id/borrar", requireAdmin, requireDb, async (req, res) => {
+    await boleLog.remove(req.params.id);
+    res.redirect(req.get("referer") || "/admin/bole/preguntas");
+});
+
 router.post("/bole/:id/resolver", requireAdmin, requireDb, async (req, res) => {
     await boleLog.setResolved(req.params.id, req.body.resolved !== "0");
     res.redirect(req.get("referer") || "/admin/bole/preguntas");
