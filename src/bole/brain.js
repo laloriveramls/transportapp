@@ -460,6 +460,29 @@ async function weatherReply(f, forecast) {
 // Ciudades donde no hay ruta (texto sin acentos y en minúsculas)
 const OTHER_CITIES = /\b(monterrey|tampico|matamoros|reynosa|nuevo laredo|laredo|ciudad madero|madero|altamira|el mante|soto la marina|san luis|slp|ciudad de mexico|cdmx|guadalajara|saltillo|houston|mcallen|brownsville|ciudad mante)\b/;
 
+// Un tema de horario junto con otro tema de datos. Devuelve los dos nombres en el orden en que se preguntaron, o null.
+const TIME_TOPICS = ["next", "schedule"];
+const PAIRED_TOPICS = ["price", "package", "child", "pay", "stops"];
+function doubleQuestion(text) {
+    const first = (name) => {
+        const m = RULES.filter(([n]) => n === name).map(([, re]) => re.exec(text)).filter(Boolean);
+        return m.length ? Math.min(...m.map((x) => x.index)) : -1;
+    };
+    // Si la pregunta es de otra cosa (reservar, cancelar, boleto...), no se mezcla
+    const FIRST_WINS = ["help", "about", "location", "reserve", "fares", "cancel", "tickets", "contact", "special"];
+    for (const [name, re] of RULES) {
+        if (!re.test(text)) continue;
+        if (FIRST_WINS.includes(name)) return null;
+        break;
+    }
+    // "la próxima" gana sobre la lista completa (igual que con una sola pregunta); el orden lo marca lo que se dijo primero
+    const timeHits = TIME_TOPICS.map((n) => ({n, at: first(n)})).filter((x) => x.at >= 0);
+    const time = timeHits.length ? {n: timeHits.some((x) => x.n === "next") ? "next" : "schedule", at: Math.min(...timeHits.map((x) => x.at))} : null;
+    const other = PAIRED_TOPICS.map((n) => ({n, at: first(n)})).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at)[0];
+    if (!time || !other) return null;
+    return time.at <= other.at ? [time.n, other.n] : [other.n, time.n];
+}
+
 const FOLLOW_UP_INTENTS = ["next", "schedule", "price", "stops", "package", "child", "pay", "location", "seats"];
 const AFFIRM = /^(si|sii+|claro|dale|va|vale|ok|okay|por favor|aja|esta bien|vamos|de acuerdo|simon|andale)\b/;
 
@@ -808,6 +831,22 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
 
     // "ok", "vale", "listo" sin nada previo son un acuse, no una pregunta ("vale" también significa "cuesta")
     if (!prevIntent && chatter.isAck(typed)) return smallReply("ack", facts, prev);
+
+    // Pregunta doble ("¿a qué hora sale y cuánto cuesta?"): se contestan las dos, en el orden en que se preguntaron
+    const double = doubleQuestion(text);
+    if (double) {
+        const parts = double.map((name) => ({name, ...table[name](ctx)}));
+        const actions = [];
+        for (const a of parts.flatMap((p) => p.actions || [])) if (!actions.some((x) => x.label === a.label)) actions.push(a);
+        return {
+            ...parts[0],
+            text: parts.map((p) => p.text).join("\n\n"),
+            actions,
+            chips: parts[parts.length - 1].chips,
+            intent: double[double.length - 1],
+            double: true,
+        };
+    }
 
     for (const [name, re] of RULES) {
         if (!re.test(text)) continue;
