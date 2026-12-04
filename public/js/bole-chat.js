@@ -450,45 +450,80 @@
                 showChips(START_CHIPS);
             }
         }
-        fitViewport();
+        // Lo que ya estaba al abrir aparece quieto: varias animaciones de entrada a la vez hacen que se vea temblar
+        log.querySelectorAll(".bole-msg").forEach((m) => m.classList.add("is-restored"));
+        applyFit();
         scrollDown();
         // En celular no abrimos el teclado solo: taparía la conversación antes de leer el saludo
         if (!coarse) setTimeout(() => input.focus({preventScroll: true}), 60);
     }
 
-    /* Móvil: el panel mide lo mismo que el viewport visual. Cuando sale el teclado el campo de escribir
-       queda justo encima de él, y la conversación se queda en el último mensaje. */
+    /* Móvil (iPhone y Android). El chat ocupa la pantalla con CSS puro (inset + 100dvh), sin depender de JavaScript,
+       así abrirlo no se mueve. Solo cuando sale el teclado el panel se ajusta al viewport visual para que el campo de
+       escribir quede encima del teclado. Los cambios se agrupan en un solo cuadro de animación y se omiten si no varían,
+       porque iOS dispara muchos eventos de resize/scroll mientras sube el teclado y reaccionar a cada uno hace temblar. */
     const mobileMq = window.matchMedia("(max-width: 575.98px)");
     const vv = window.visualViewport;
     const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-    function fitViewport() {
-        const html = document.documentElement;
-        if (root.dataset.open !== "true" || !mobileMq.matches) {
+    let fitFrame = 0;
+    let lockedAt = null;       // posición de la página mientras el chat está abierto (iOS no respeta overflow:hidden)
+    let lastKey = "";
+
+    function lockPage() {
+        if (lockedAt !== null) return;
+        lockedAt = window.scrollY || 0;
+        const s = document.body.style;
+        s.position = "fixed"; s.top = -lockedAt + "px"; s.left = "0"; s.right = "0"; s.width = "100%";
+        document.documentElement.classList.add("bole-lock");
+    }
+    function unlockPage() {
+        if (lockedAt === null) return;
+        const y = lockedAt;
+        lockedAt = null;
+        const s = document.body.style;
+        s.position = ""; s.top = ""; s.left = ""; s.right = ""; s.width = "";
+        document.documentElement.classList.remove("bole-lock");
+        window.scrollTo(0, y);
+    }
+    function applyFit() {
+        fitFrame = 0;
+        const active = root.dataset.open === "true" && mobileMq.matches;
+        if (!active) {
+            unlockPage();
             root.style.removeProperty("--bole-vh");
             root.style.removeProperty("--bole-vt");
             delete root.dataset.kb;
+            lastKey = "";
             return;
         }
-        const wasAtEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-        const height = vv ? vv.height : window.innerHeight;
-        const top = vv ? vv.offsetTop : 0;
-        const kb = !!vv && window.innerHeight - vv.height > 120;
+        lockPage();
+        const kb = !!vv && document.activeElement === input && window.innerHeight - vv.height > 120;
+        const height = kb ? Math.round(vv.height) : 0;
+        const top = kb ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+        const key = kb + ":" + height + ":" + top;
+        if (key === lastKey) return;
+        const wasKb = lastKey.startsWith("true");
+        lastKey = key;
         root.dataset.kb = kb ? "true" : "false";
-        const nav = kb ? 0 : (parseFloat(getComputedStyle(root).getPropertyValue("--bottom-nav-space")) || 0);
-        root.style.setProperty("--bole-vh", Math.max(240, height - nav) + "px");
-        root.style.setProperty("--bole-vt", top + "px");
-        if (window.scrollY) window.scrollTo(0, 0);   // iOS desplaza la página para mostrar el campo: la regresamos
-        if (wasAtEnd || kb) scrollDown();
-        html.classList.add("bole-lock");
+        if (kb) {
+            root.style.setProperty("--bole-vh", height + "px");
+            root.style.setProperty("--bole-vt", top + "px");
+        } else {
+            root.style.removeProperty("--bole-vh");
+            root.style.removeProperty("--bole-vt");
+        }
+        if (kb !== wasKb) scrollDown();   // al subir o bajar el teclado, la conversación se queda en el último mensaje
     }
-    function releaseViewport() {
-        document.documentElement.classList.remove("bole-lock");
-        fitViewport();
+    function fitViewport() {
+        if (!fitFrame) fitFrame = requestAnimationFrame(applyFit);
     }
+    function releaseViewport() { applyFit(); }
+
     if (vv) { vv.addEventListener("resize", fitViewport); vv.addEventListener("scroll", fitViewport); }
-    window.addEventListener("orientationchange", () => setTimeout(fitViewport, 250));
-    mobileMq.addEventListener && mobileMq.addEventListener("change", () => { document.documentElement.classList.remove("bole-lock"); fitViewport(); });
-    input.addEventListener("focus", () => { setTimeout(() => { fitViewport(); scrollDown(); }, 280); });
+    window.addEventListener("orientationchange", () => setTimeout(fitViewport, 300));
+    if (mobileMq.addEventListener) mobileMq.addEventListener("change", fitViewport);
+    input.addEventListener("focus", fitViewport);
+    input.addEventListener("blur", () => setTimeout(fitViewport, 50));
 
     function close() {
         root.dataset.open = "false";
@@ -497,7 +532,7 @@
         fab.setAttribute("aria-expanded", "false");
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const finish = () => { panel.hidden = true; panel.classList.remove("is-closing"); };
-        if (reduce) finish();
+        if (reduce || mobileMq.matches) finish();
         else {
             panel.classList.add("is-closing");
             panel.addEventListener("animationend", finish, {once: true});

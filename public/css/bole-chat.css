@@ -180,14 +180,22 @@
     /* Abierto ocupa la pantalla: va por encima de la barra superior del sitio (1030) y por debajo de los modales (1055) */
     .bole-chat[data-open="true"] { right: 0; left: 0; bottom: 0; z-index: 1040; }
     .bole-chat[data-open="true"] .bole-fab { display: none; }
-    /* El alto y la posición salen del viewport visual (bole-chat.js): así el teclado no tapa el campo de escribir */
+    /* Pantalla completa solo con CSS: no depende de JavaScript, así abrir el chat no se mueve en iPhone.
+       Con el teclado abierto, bole-chat.js fija la altura y la posición del viewport visual (data-kb). */
     .bole-chat[data-open="true"] .bole-panel {
-        position: fixed; inset: auto 0 auto 0;
-        top: var(--bole-vt, 0px);
-        width: auto; height: var(--bole-vh, 100dvh); min-height: 0;
+        position: fixed; inset: 0 0 var(--bottom-nav-space, 0px) 0;
+        width: auto; height: auto; min-height: 0;
         border-radius: 0; border: 0;
         animation: none;
+        overscroll-behavior: none;
+        touch-action: manipulation;
     }
+    .bole-chat[data-open="true"][data-kb="true"] .bole-panel {
+        inset: auto 0 auto 0;
+        top: var(--bole-vt, 0px);
+        height: var(--bole-vh, 100dvh);
+    }
+    .bole-panel.is-closing { animation: none; }
     .bole-chat[data-open="true"] .bole-head { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
     .bole-chat[data-open="true"] .bole-form { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
     .bole-chat[data-open="true"][data-kb="true"] .bole-form { padding-bottom: 10px; }
@@ -202,7 +210,8 @@
     .bole-close { width: 40px; height: 40px; }
 }
 /* Mientras el chat ocupa la pantalla, la página de atrás no se desplaza */
-html.bole-lock, html.bole-lock body { overflow: hidden; overscroll-behavior: none; }
+html.bole-lock { overscroll-behavior: none; }
+html.bole-lock body { overflow: hidden; }
 
 
 /* ---------- Animaciones ---------- */
@@ -514,3 +523,6 @@ html.bole-lock, html.bole-lock body { overflow: hidden; overscroll-behavior: non
 /* Separador entre conversaciones (tras 30 min sin escribir) */
 .bole-divider { display: flex; align-items: center; gap: 10px; margin: 14px 4px 10px; color: var(--muted); font-size: .72rem; font-weight: 600; }
 .bole-divider::before, .bole-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* Mensajes que ya estaban al abrir el chat: aparecen quietos, sin la animación de entrada */
+.bole-msg.is-restored, .bole-msg.is-restored .bole-bubble > * { animation: none !important; }
