@@ -28,6 +28,7 @@ function loadEnv() {
 const envInfo = loadEnv();
 
 const express = require("express");
+const compression = require("compression");
 const session = require("express-session");
 
 const { pool, hasDb, skipDbRequire } = require("./src/db");
@@ -65,8 +66,21 @@ app.locals.buildReserveJsonLd = seo.reserveJsonLd;
    Core middleware
    ========================= */
 
-// Static files
-app.use(express.static(path.join(__dirname, "public")));
+// Compresión (gzip/brotli): el HTML, CSS y JS llegan 4 a 6 veces más chicos, clave en datos móviles lentos
+app.use(compression());
+
+// Archivos estáticos con caché: las imágenes se guardan una semana; CSS y JS diez minutos y luego se revalidan (304),
+// así un despliegue nuevo se ve pronto pero la persona no vuelve a bajar todo en cada visita.
+app.use(express.static(path.join(__dirname, "public"), {
+    etag: true,
+    setHeaders: (res, filePath) => {
+        if (/\.(png|jpe?g|webp|avif|gif|svg|ico|woff2?)$/i.test(filePath)) {
+            res.setHeader("Cache-Control", "public, max-age=604800");
+        } else if (/\.(css|js)$/i.test(filePath)) {
+            res.setHeader("Cache-Control", "public, max-age=600, stale-while-revalidate=3600");
+        }
+    },
+}));
 
 // Body parsers
 app.use(express.urlencoded({ extended: true }));

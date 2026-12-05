@@ -1,0 +1,49 @@
+/* Rendimiento en celulares de gama baja y media.
+   - Celular (cualquiera): menos nieve en la portada navideña.
+   - html.lite (lo pone el script de head.ejs en equipos con poca memoria, pocos núcleos, datos lentos o ahorro de datos):
+     sin desenfoques de fondo, sin animaciones decorativas continuas y sin la mayor parte de la nieve.
+   La información y el uso del sitio no cambian; solo se quita lo que es adorno y cuesta procesador y batería. */
+
+/* ---------- Celular: la portada navideña llevaba 63 copos (126 animaciones) y 76 focos (152 animaciones) ---------- */
+@media (max-width: 768px) {
+    .xmas-snow i.is-far:nth-child(n+11),
+    .xmas-snow i.is-mid:nth-child(n+45) { display: none; }
+    /* Los puntitos de nieve no necesitan vaivén, y los focos no necesitan el halo que respira */
+    .xmas-snow i.is-far b,
+    .xmas-snow i.is-mid b,
+    .xmas-lights b::after { animation: none !important; }
+}
+
+/* ---------- Modo ligero ---------- */
+
+/* Nieve: solo quedan los copos grandes, y quietos de lado a lado (sin la animación interna de vaivén) */
+html.lite .xmas-snow i.is-far,
+html.lite .xmas-snow i.is-mid { display: none; }
+html.lite .xmas-snow i.is-flake:nth-child(n+60) { display: none; }
+html.lite .xmas-snow b { animation: none !important; }
+
+/* Focos: encendidos fijos, sin parpadeo */
+html.lite .xmas-lights b,
+html.lite .xmas-lights b::after { animation: none !important; }
+
+/* Paisaje, fondo y adornos que se mueven sin parar */
+html.lite .home-hero-media { animation: none !important; transform: none !important; }
+html.lite .road-scene [class*="flora"],
+html.lite .road-scene [class*="sway"] { animation: none !important; }
+html.lite .bole-chat[data-open="false"] .bole-fab-img,
+html.lite .bole-chat[data-open="false"] .bole-fab::before,
+html.lite .bole-badge { animation: none !important; }
+
+/* Desenfoque de fondo: es de lo más caro de dibujar al desplazar la página. La barra queda sólida. */
+html.lite *, html.lite *::before, html.lite *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html.lite .app-navbar,
+html.lite body.home-page .app-navbar { background: var(--nav) !important; }
+
+/* Las transiciones largas se acortan */
+html.lite * { scroll-behavior: auto !important; }
+
+/* ---------- Todos los equipos: lo que está debajo del primer pantallazo no se dibuja hasta que se acerca ---------- */
+.home-footer { content-visibility: auto; contain-intrinsic-size: auto 420px; }

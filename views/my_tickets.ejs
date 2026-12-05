@@ -7,7 +7,7 @@
     noindex: true
     }) %>
 
-    <link rel="preload" as="image" href="/assets/hero-road.jpg">
+    <link rel="preload" as="image" href="/assets/hero-road-800.webp" type="image/webp" media="(max-width: 900px)">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -42,7 +42,7 @@ const mtYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0;
     <div class="container home-hero-inner">
         <div class="home-brand home-reveal">
             <div class="logo-wrap">
-                <img class="home-brand-logo" src="/assets/logo-hero.png" alt="Servicio de Transporte Victoria Llera" width="308" height="348" decoding="async" fetchpriority="high">
+                <img class="home-brand-logo" src="/assets/logo-hero.webp" alt="Servicio de Transporte Victoria Llera" width="308" height="348" decoding="async" fetchpriority="high">
                 <% if (mtXmas) { %>
                 <%- include('partials/navidad-hat') %>
                 <% } %>

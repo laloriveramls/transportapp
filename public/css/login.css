@@ -42,7 +42,7 @@ html[data-theme="dark"] body.page-login {
     z-index: -1;
     background:
         var(--lg-veil),
-        url("/assets/hero-road.jpg") right bottom / cover no-repeat;
+        url("/assets/hero-road.webp") right bottom / cover no-repeat;
 }
 
 .page-login .login-column {
@@ -271,7 +271,7 @@ html[data-theme="dark"] .page-login .login-caps { color: #fcd34d; }
         z-index: 0;
         background:
             linear-gradient(180deg, transparent 45%, var(--bg) 100%),
-            url("/assets/hero-road.jpg") 78% 100% / cover no-repeat;
+            url("/assets/hero-road.webp") 78% 100% / cover no-repeat;
     }
 
     .page-login .login-column {

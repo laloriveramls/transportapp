@@ -75,6 +75,64 @@ const siteVerification = (typeof GOOGLE_SITE_VERIFICATION !== "undefined" && GOO
     <meta name="google-site-verification" content="<%= siteVerification %>"/>
 <% } %>
 
+<!-- Equipos modestos. Activa html.lite (public/css/lite.css) por dos caminos:
+     1) señales del equipo: poca memoria, pocos núcleos, datos lentos o ahorro de datos;
+     2) prueba de fluidez: si la página ya cargada dibuja menos de 40 fotogramas por segundo, se activa y se recuerda 7 días.
+     Para probar a mano: ?lite=1 lo fuerza y ?lite=0 lo apaga (también quedan recordados). -->
+<script>
+(function () {
+    var root = document.documentElement, KEY = "ta-lite", DAYS7 = 7 * 864e5;
+    function turnOn() { root.classList.add("lite"); }
+    function remember(on) { try { localStorage.setItem(KEY, JSON.stringify({on: on, at: Date.now()})); } catch (e) { /* sin almacenamiento */ } }
+    try {
+        var n = navigator, c = n.connection || {};
+
+        // Forzar o apagar a mano
+        var q = /[?&]lite=([01])(?:&|$)/.exec(location.search);
+        if (q) { remember(q[1] === "1"); if (q[1] === "1") turnOn(); return; }
+
+        // Lo que se decidió en una visita anterior (vale 7 días; luego se vuelve a medir)
+        var saved = null;
+        try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { /* nada */ }
+        var fresh = saved && Date.now() - saved.at < DAYS7;
+        if (fresh && saved.on) { turnOn(); return; }
+        if (fresh && !saved.on) return;
+
+        // 1) Señales del equipo
+        if (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || "") || (n.deviceMemory && n.deviceMemory <= 4) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4)) {
+            turnOn(); remember(true); return;
+        }
+
+        // 2) Fluidez: dos mediciones de 1.2 s con la página ya cargada. Solo cuenta si la pestaña estuvo visible todo el tiempo.
+        if (!window.requestAnimationFrame) return;
+        var lows = 0, rounds = 0, attempts = 0;
+        function measure() {
+            attempts++;
+            var start = 0, frames = 0, bad = false;
+            function onVis() { bad = true; }
+            document.addEventListener("visibilitychange", onVis);
+            function tick(t) {
+                if (!start) start = t;
+                frames++;
+                if (t - start < 1200) return requestAnimationFrame(tick);
+                document.removeEventListener("visibilitychange", onVis);
+                rounds++;
+                if (!bad && !document.hidden) {
+                    if (frames * 1000 / (t - start) < 40) lows++;
+                } else { rounds--; }
+                if (rounds < 2) return attempts < 5 ? setTimeout(measure, 400) : undefined;   // pestaña oculta o en segundo plano: no se mide más
+                var slow = lows >= 2;
+                remember(slow);
+                if (slow) turnOn();
+            }
+            requestAnimationFrame(tick);
+        }
+        function go() { setTimeout(measure, 600); }
+        if (document.readyState === "complete") go(); else window.addEventListener("load", go);
+    } catch (e) { /* sin soporte: modo normal */ }
+})();
+</script>
+
 <!-- Performance hints -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="dns-prefetch" href="//cdn.jsdelivr.net"/>
@@ -84,6 +142,7 @@ const siteVerification = (typeof GOOGLE_SITE_VERIFICATION !== "undefined" && GOO
 <link href="/css/theme.css" rel="stylesheet">
 <link href="/css/pages.css" rel="stylesheet">
 <link href="/css/laptop.css" rel="stylesheet">
+<link href="/css/lite.css" rel="stylesheet">
 <script src="/js/icons.js"></script>
 
 <!-- Canonical and language alternates -->
