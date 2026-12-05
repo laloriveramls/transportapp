@@ -201,11 +201,30 @@ function intents(f) {
 
     return {
         greet: (ctx) => {
-            const hour = Math.floor(nowMTY(ctx.now).minutes / 60);
-            const hello = hour < 12 ? "¡Buenos días!" : (hour < 19 ? "¡Buenas tardes!" : "¡Buenas noches!");
-            return reply(
-                `${hello} Soy **Bole**.\nTe ayudo con horarios, tarifas, paradas, lugares disponibles y a reservar. ¿Qué necesitas?`,
-                {pose: "bienvenida", chips: CHIPS_HOME});
+            const now = nowMTY(ctx.now);
+            const hour = Math.floor(now.minutes / 60);
+            const text = ctx.text || "";
+            // Si saludó con "buenas tardes", se le contesta igual; si no, según la hora
+            const said = /\bbuenos dias\b|\bbuen dia\b/.test(text) ? "¡Buenos días!" : /\bbuenas tardes\b/.test(text) ? "¡Buenas tardes!" : /\bbuenas noches\b/.test(text) ? "¡Buenas noches!" : null;
+            const byHour = hour < 12 ? "¡Buenos días!" : (hour < 19 ? "¡Buenas tardes!" : "¡Buenas noches!");
+            const pick = (list) => list[Math.floor(Math.random() * list.length)];
+            const hello = said || (/^(hola\w*|holi|hey|que tal|que onda|que hubo)\b/.test(text) && Math.random() < 0.5 ? pick(["¡Hola!", "¡Hola, qué gusto!", "¡Hey, hola!"]) : byHour);
+            const how = /\b(como estas|como esta|como andas|que tal estas|como te va)\b/.test(text) ? " ¡Muy bien, gracias por preguntar!" : "";
+
+            // Si ya había saludado, no se repite la presentación
+            if (ctx.again) {
+                return reply(pick(["¡Aquí sigo! ¿En qué te ayudo?", "Dime, ¿qué necesitas?", "Aquí estoy. ¿Qué te gustaría saber?", "¡Hola de nuevo! ¿Con qué te ayudo?"]),
+                    {pose: "bienvenida", chips: CHIPS_HOME});
+            }
+
+            const next = nextDeparture((ctx.facts && ctx.facts.times && ctx.facts.times.VIC_TO_LLE) || [], now);
+            const eta = next && next.today ? ` El próximo de ${vs} sale a las ${time12(next.hhmm)}.` : "";
+            return reply(pick([
+                `${hello}${how} Soy **Bole**.\nTe ayudo con horarios, tarifas, paradas, lugares disponibles y a reservar. ¿Qué necesitas?`,
+                `${hello}${how} Soy **Bole**, el asistente de Transporte Victoria.\n¿Buscas horarios, precios o quieres reservar?`,
+                `${hello}${how} Qué bueno verte por aquí.\nSoy **Bole**: pregúntame lo que quieras del viaje.${eta}`,
+                `${hello}${how} Soy **Bole**.\nDime a dónde vas y te digo a qué hora sale, cuánto cuesta y si hay lugar.`,
+            ]), {pose: "bienvenida", chips: CHIPS_HOME});
         },
 
         about: () => reply(
@@ -785,6 +804,8 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
         text,
         tomorrow: /\bmanana\b/.test(text),
         dir: directionOf(text),
+        again: prev.intent === "greet",
+        facts,
     };
     const table = intents(facts);
 

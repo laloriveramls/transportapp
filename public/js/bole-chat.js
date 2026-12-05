@@ -119,7 +119,20 @@
                 cells.forEach((c) => {
                     const td = tr.appendChild(document.createElement("td"));
                     const flag = c.charAt(0);
-                    if (flag === "~" || flag === "!") {
+                    // Lugares disponibles: cada celda de cupo se dibuja como una etiqueta con un punto de estado
+                    const raw = flag === "!" || flag === "~" ? c.slice(1) : c;
+                    const seat = /^\d+ (lugares|seats)$/i.test(raw) ? "" :
+                        /^(hay lugar|seats available|room)$/i.test(raw) ? "" :
+                        /^(quedan|solo|only)\b/i.test(raw) ? "is-low" :
+                        /^(lleno|full|no disponible|not available|closed)$/i.test(raw) ? "is-full" : null;
+                    if (seat !== null && flag !== "~") {
+                        const pill = td.appendChild(document.createElement("span"));
+                        pill.className = ("bole-seat " + seat).trim();
+                        pill.textContent = raw;
+                        td.classList.add("is-seat-cell");
+                        table.classList.add("is-seats");
+                        table.parentNode.classList.add("is-seats");
+                    } else if (flag === "~" || flag === "!") {
                         const mark = td.appendChild(document.createElement("span"));
                         mark.className = flag === "~" ? "is-past" : "is-next";
                         mark.textContent = c.slice(1);
@@ -245,7 +258,22 @@
                     const btn = document.createElement("button");
                     btn.type = "button";
                     btn.className = "is-flow";
-                    btn.textContent = a.label;
+                    if (window.Icons) btn.insertAdjacentHTML("afterbegin", window.Icons.svg("ticket", {size: 15}));
+                    // "Reservar Victoria → Llera 6:30 a. m." se dibuja como mini boleto: hora grande y ruta abajo, para ir dos por fila
+                    const trip = /^(?:Reservar|Reserve) (.+?) (\d{1,2}:\d{2} [ap]\. ?m\.)$/i.exec(a.label);
+                    if (trip) {
+                        btn.classList.add("is-ticket");
+                        btn.setAttribute("aria-label", a.label);
+                        const box = document.createElement("span");
+                        const time = document.createElement("b");
+                        time.textContent = trip[2];
+                        const route = document.createElement("small");
+                        route.textContent = trip[1];
+                        box.append(time, route);
+                        btn.append(box);
+                    } else {
+                        btn.append(document.createTextNode(a.label));
+                    }
                     btn.addEventListener("click", () => startFlow(a.flow, a.prefill));
                     wrap.append(btn);
                     return;
@@ -427,6 +455,25 @@
         if (!queue.length) showChips(data.chips);
     }
 
+    // Saludo de apertura: cambia con la hora y alterna entre varios para no repetir el mismo cada vez que se abre el chat
+    function openingGreeting() {
+        const h = new Date().getHours();
+        const hello = h < 12 ? "¡Buenos días!" : (h < 19 ? "¡Buenas tardes!" : "¡Buenas noches!");
+        const list = [
+            `${hello} Soy **Bole**.\nTe ayudo con horarios, tarifas, paradas y a reservar tu lugar.`,
+            `${hello} Soy **Bole**, el asistente de Transporte Victoria.\n¿Buscas horarios, precios o quieres reservar?`,
+            `¡Hola! Qué bueno verte por aquí.\nSoy **Bole**: pregúntame lo que quieras del viaje.`,
+            `${hello} Soy **Bole**.\nDime a dónde vas y te digo a qué hora sale, cuánto cuesta y si hay lugar.`,
+        ];
+        let i = Math.floor(Math.random() * list.length);
+        try {
+            const last = Number(localStorage.getItem("boleGreet"));
+            if (i === last) i = (i + 1) % list.length;      // nunca el mismo dos veces seguidas
+            localStorage.setItem("boleGreet", String(i));
+        } catch (e) { /* sin almacenamiento: queda el azar */ }
+        return list[i];
+    }
+
     function open() {
         try { if (!sessionStorage.getItem("boleOpened")) { sessionStorage.setItem("boleOpened", "1"); track("open"); } } catch (e) { /* nada */ }
         root.dataset.open = "true";
@@ -446,7 +493,7 @@
                     showChips(state.chips.length ? state.chips : START_CHIPS);
                 }
             } else {
-                addMessage("bot", "¡Hola! Soy **Bole**.\nTe ayudo con horarios, tarifas, paradas y a reservar tu lugar.");
+                addMessage("bot", openingGreeting()).classList.add("is-greeting");
                 showChips(START_CHIPS);
             }
         }

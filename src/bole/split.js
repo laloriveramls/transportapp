@@ -1,10 +1,10 @@
 "use strict";
 
 // Divide una respuesta de Bole en burbujas, como si las fuera escribiendo una tras otra.
-// Tablas, listas y títulos se quedan juntos; las frases sueltas y las notas ("> ") van aparte.
+// Solo se parte lo largo y en dos como máximo. Tablas, listas, títulos y notas ("> ") se quedan con lo que explican.
 
-const MAX_PARTS = 4;
-const MIN_LENGTH = 70;
+const MAX_PARTS = 2;       // más burbujas cansan: como máximo dos por respuesta
+const MIN_LENGTH = 260;    // lo corto va en una sola burbuja
 
 const kindOf = (line) => {
     if (line.startsWith("> ")) return "note";
@@ -30,9 +30,9 @@ function bubbles(text) {
         const line = raw.trim();
         const kind = kindOf(line);
         if (kind === "note") {
-            flush();
-            const last = parts[parts.length - 1];
-            if (last && last.note) last.text += "\n" + line;
+            // la nota se queda con la burbuja anterior (o con lo que se estaba juntando)
+            if (cur.length) cur.push(line);
+            else if (parts.length) parts[parts.length - 1].text += "\n" + line;
             else parts.push({text: line, note: true});
         } else if (kind === "plain") {
             const next = kindOf((lines[i + 1] || "").trim());
@@ -52,8 +52,7 @@ function bubbles(text) {
     }
     if (parts.length < 2) return {parts: [whole], mapIndex: 0};
 
-    let mapIndex = 0;
-    parts.forEach((p, i) => { if (!p.note) mapIndex = i; });
+    const mapIndex = parts.length - 1;
     return {parts: parts.map((p) => p.text), mapIndex};
 }
 
