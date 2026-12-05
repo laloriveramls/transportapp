@@ -56,11 +56,17 @@ body.home-page .app-navbar .theme-btn:hover {
     inset: 0;
     z-index: -2;
     background-image: url("/assets/hero-road.jpg");
+    background-image: url("/assets/hero-road.webp");
     background-size: cover;
     background-position: 55% 58%;
     background-repeat: no-repeat;
     transform: scale(1.03);
     animation: home-hero-ken 20s ease-out forwards;
+}
+
+/* Celular: una versión más chica del fondo (14 KB en vez de 37 KB) */
+@media (max-width: 900px) {
+    .home-hero-media { background-image: url("/assets/hero-road-800.webp"); }
 }
 
 .home-hero-veil {
@@ -4321,3 +4327,166 @@ body.home-index .map-frame[hidden] {
         order: 1;
     }
 }
+
+/* ---------- Horarios: tablero de salidas ---------- */
+
+/* Encabezado de cada ruta: ruta a la izquierda, clima a la derecha y, si aplica, el aviso del día en su propio renglón */
+body.home-index .schedule-row-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 0.15rem;
+}
+body.home-index .schedule-route { grid-column: 1; grid-row: 1; min-width: 0; }
+body.home-index .schedule-weather { grid-column: 2; grid-row: 1; margin: 0; }
+body.home-index .schedule-day-note:not([hidden]) {
+    grid-column: 1 / -1; grid-row: 2;
+    display: flex; align-items: center; gap: 0.4rem;
+    margin: 0; padding: 0;
+    border-radius: 0; background: none;
+    font-size: 0.8rem; font-weight: 600; color: var(--wine);
+}
+body.home-index .schedule-day-note:not([hidden])::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+}
+
+/* Clima: sin burbuja, el icono y los grados se leen como parte del encabezado */
+body.home-index .schedule-weather-ico { width: auto; height: auto; background: none; border-radius: 0; }
+body.home-index .schedule-weather-ico .ico { width: 22px; height: 22px; }
+body.home-index .schedule-weather-temp { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+body.home-index .schedule-weather-copy strong { font-weight: 600; color: var(--muted); }
+
+/* Periodos del día: nombre en minúsculas con su icono, centrados con la fila de horas */
+body.home-index .schedule-group { grid-template-columns: 5.2rem minmax(0, 1fr); gap: 0.6rem; align-items: center; }
+body.home-index .schedule-group-label {
+    display: flex; align-items: center; gap: 0.4rem;
+    padding: 0;
+    font-size: 0.85rem; font-weight: 600; letter-spacing: 0; text-transform: none;
+    color: var(--muted);
+}
+body.home-index .schedule-group-label .ico { flex: none; opacity: 0.85; }
+body.home-index .schedule-groups { gap: 0.7rem; }
+
+/* Horas: fichas blancas con borde fino; el color guinda queda para la próxima salida */
+body.home-index .schedule-times { grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: 8px; }
+body.home-index .chip-time {
+    min-height: 40px;
+    border: 1px solid color-mix(in srgb, var(--text) 13%, transparent);
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent);
+    color: var(--text);
+    gap: 0.3rem;
+}
+body.home-index .chip-time-t { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+body.home-index .chip-time-m { font-size: 0.72rem; font-weight: 500; opacity: 1; color: var(--muted); }
+body.home-index .chip-time:hover {
+    border-color: color-mix(in srgb, var(--wine) 55%, transparent);
+    background: color-mix(in srgb, var(--wine) 8%, var(--card));
+    color: var(--wine);
+}
+body.home-index .chip-time:hover .chip-time-m { color: inherit; }
+
+/* Ya salió: sin ficha, solo la hora tachada */
+body.home-index .chip-time.is-past {
+    border-color: transparent; background: transparent; box-shadow: none;
+    color: var(--muted); opacity: 0.7; text-decoration: line-through;
+}
+body.home-index .chip-time.is-past:hover { border-color: transparent; background: transparent; color: var(--muted); }
+
+/* Próxima: llena y con un punto que la distingue también sin depender del color */
+body.home-index .chip-time.is-next,
+body.home-index .chip-time.is-next:hover {
+    border-color: var(--wine); background: var(--wine); color: #fff;
+    box-shadow: 0 4px 12px -3px color-mix(in srgb, var(--wine) 55%, transparent);
+}
+body.home-index .chip-time.is-next::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; flex: none;
+}
+body.home-index .chip-time.is-next .chip-time-m { color: rgba(255, 255, 255, .85); }
+
+@media (max-width: 480px) {
+    body.home-index .schedule-group { grid-template-columns: 1fr; gap: 0.35rem; }
+    body.home-index .schedule-times { grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); }
+}
+
+/* La leyenda usa las mismas fichas que las horas */
+body.home-index .legend-chip { background: var(--card); border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); }
+body.home-index .legend-chip.is-next { background: var(--wine); border-color: var(--wine); }
+body.home-index .legend-chip.is-past { background: transparent; border: 0; box-shadow: none; position: relative; }
+body.home-index .legend-chip.is-past::after { content: ""; position: absolute; left: 10%; right: 10%; top: 50%; height: 1.5px; background: var(--muted); }
+
+/* Clima: un solo color para todas las partes del icono, el mismo guinda de la marca */
+body.home-index .schedule-weather,
+html[data-theme="dark"] body.home-index .schedule-weather {
+    --wx-sun: var(--wine);
+    --wx-moon: var(--wine);
+    --wx-cloud: var(--wine);
+    --wx-water: var(--wine);
+    --wx-bolt: var(--wine);
+}
+html[data-theme="dark"] body.home-index .schedule-weather {
+    --wx-sun: color-mix(in srgb, var(--wine) 45%, #fff);
+    --wx-moon: var(--wx-sun); --wx-cloud: var(--wx-sun); --wx-water: var(--wx-sun); --wx-bolt: var(--wx-sun);
+}
+
+/* ---------- Horarios: aprovechar el ancho de cada tarjeta ---------- */
+
+/* Encabezado en un solo renglón: ruta, aviso del día y clima; en celular el aviso baja */
+body.home-index .schedule-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; }
+body.home-index .schedule-route { order: 0; }
+body.home-index .schedule-day-note:not([hidden]) { order: 1; flex: 0 1 auto; margin: 0; }
+body.home-index .schedule-weather { order: 2; margin-left: auto; }
+
+/* Las horas se reparten el ancho disponible en lugar de quedarse pegadas a la izquierda */
+body.home-index .schedule-times { display: flex; flex-wrap: wrap; gap: 8px; }
+body.home-index .chip-time { flex: 1 1 6rem; width: auto; max-width: 11rem; }
+body.home-index .schedule-group { grid-template-columns: 5rem minmax(0, 1fr); }
+
+@media (max-width: 560px) {
+    body.home-index .schedule-weather { order: 1; }
+    body.home-index .schedule-day-note:not([hidden]) { order: 2; flex-basis: 100%; }
+}
+@media (max-width: 480px) {
+    body.home-index .schedule-group { grid-template-columns: 1fr; }
+    body.home-index .chip-time { flex-basis: 5.2rem; max-width: none; }
+}
+
+/* Tres columnas fijas: las horas quedan alineadas entre periodos y entre tarjetas */
+body.home-index .schedule-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+body.home-index .chip-time { flex: none; width: 100%; max-width: none; }
+@media (max-width: 480px) {
+    body.home-index .schedule-times { grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); }
+}
+
+/* Horarios: espaciado intermedio, con aire suficiente entre bloques sin dejar huecos */
+body.home-index .schedule-board { gap: 1rem; }
+body.home-index .schedule-row { padding: 1.1rem 1.25rem 1.25rem; }
+body.home-index .schedule-row-head { margin-bottom: 1rem; padding-bottom: 0.95rem; row-gap: 0.4rem; }
+body.home-index .schedule-groups { gap: 0.95rem; }
+body.home-index .schedule-group { gap: 0.8rem; }
+body.home-index .schedule-times { gap: 10px; }
+body.home-index .chip-time { min-height: 46px; }
+body.home-index .chip-time-t { font-size: 1.1rem; }
+body.home-index .schedule-legend { margin-bottom: 0.75rem; }
+@media (max-width: 480px) {
+    body.home-index .schedule-row { padding: 1rem 1rem 1.1rem; }
+    body.home-index .schedule-times { gap: 8px; }
+    body.home-index .schedule-group { gap: 0.5rem; }
+}
+
+/* Clima en dos tonos: el elemento principal en guinda y la nube, cuando acompaña a otro, en gris */
+body.home-index .schedule-weather,
+html[data-theme="dark"] body.home-index .schedule-weather {
+    --wx-accent: var(--wine);
+    --wx-soft: #94a3b8;
+    --wx-sun: var(--wx-accent); --wx-moon: var(--wx-accent); --wx-water: var(--wx-accent); --wx-bolt: var(--wx-accent);
+    --wx-cloud: var(--wx-soft);
+}
+html[data-theme="dark"] body.home-index .schedule-weather { --wx-accent: color-mix(in srgb, var(--wine) 45%, #fff); }
+/* Iconos de una sola pieza: todo en guinda */
+body.home-index .schedule-weather-ico :is([data-lucide="sun"], [data-lucide="sun-medium"], [data-lucide="moon"], [data-lucide="moon-star"], [data-lucide="cloud"], [data-lucide="cloudy"], [data-lucide="cloud-fog"], [data-lucide="wind"]) {
+    color: var(--wx-accent);
+}
+body.home-index .schedule-weather-ico { background: none; }

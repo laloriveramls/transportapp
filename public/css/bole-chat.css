@@ -137,6 +137,10 @@
 }
 .bole-chips::-webkit-scrollbar { display: none; }
 .bole-chips:empty { display: none; }
+/* Con mouse no hay forma obvia de deslizar de lado: las sugerencias se acomodan en filas y se ven todas */
+@media (hover: hover) and (pointer: fine) {
+    .bole-chips { flex-wrap: wrap; overflow-x: hidden; -webkit-mask-image: none; mask-image: none; }
+}
 /* Opciones de la reserva guiada (muchas a la vez): sí se acomodan en varias filas */
 .bole-chips.is-wrap { flex-wrap: wrap; max-height: 132px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-mask-image: none; mask-image: none; }
 .bole-chips.is-wrap button { white-space: normal; text-align: left; }
@@ -480,10 +484,6 @@ html.bole-lock body { overflow: hidden; }
 }
 .bole-typing i:nth-child(2) { animation-delay: .16s; }
 .bole-typing i:nth-child(3) { animation-delay: .32s; }
-@keyframes boleWave {
-    0%, 60%, 100% { opacity: .35; transform: translateY(0) scale(.85); }
-    30% { opacity: 1; transform: translateY(-4px) scale(1.1); }
-}
 .bole-typing-l {
     margin-left: 6px;
     font-size: .74rem;
@@ -526,3 +526,566 @@ html.bole-lock body { overflow: hidden; }
 
 /* Mensajes que ya estaban al abrir el chat: aparecen quietos, sin la animación de entrada */
 .bole-msg.is-restored, .bole-msg.is-restored .bole-bubble > * { animation: none !important; }
+
+/* ---------- Refinamiento visual: fondo, burbujas y saludo de boleto ---------- */
+
+/* El fondo lleva un tinte apenas guinda para que las burbujas de Bole (blancas) se despeguen de él */
+.bole-log {
+    gap: 12px;
+    padding: 16px 12px 12px;
+    background: color-mix(in srgb, var(--wine) 3.5%, var(--card));
+}
+.bole-chips, .bole-form { background: var(--card); }
+
+/* Burbujas: la esquina de la cola es la única casi recta */
+.bole-msg .bole-bubble {
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: .94rem;
+    line-height: 1.5;
+}
+.bole-msg.is-bot .bole-bubble {
+    background: var(--card);
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    border-bottom-left-radius: 6px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+}
+.bole-msg.is-user .bole-bubble {
+    background: var(--wine);
+    border-bottom-right-radius: 6px;
+}
+[data-theme="dark"] .bole-msg.is-bot .bole-bubble { background: color-mix(in srgb, var(--text) 8%, var(--card)); box-shadow: none; }
+[data-theme="dark"] .bole-log { background: color-mix(in srgb, var(--wine) 8%, var(--card)); }
+
+/* El avatar se apoya en el borde inferior del mensaje, como en cualquier chat */
+.bole-msg.is-bot > .bole-msg-avatar {
+    align-self: end;
+    grid-row: 1;
+    border: 2px solid var(--card);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 85%, transparent);
+}
+.bole-msg.is-bot > .bole-bubble { grid-row: 1; }
+.bole-msg.is-bot > :not(.bole-msg-avatar):not(.bole-bubble) { grid-row: auto; }
+
+/* Título dentro de una respuesta: un poco más de aire debajo */
+.bole-h { font-size: 1.02rem; }
+.is-bot .bole-bubble > .bole-h + * { margin-top: 5px; }
+.bole-note { padding-top: 6px; border-top: 1px dashed color-mix(in srgb, var(--border) 90%, transparent); }
+
+/* Respuestas del usuario y botones: foco visible */
+.bole-actions a:focus-visible, .bole-actions button:focus-visible, .bole-send:focus-visible, .bole-close:focus-visible {
+    outline: 2px solid var(--wine);
+    outline-offset: 2px;
+}
+.bole-form input { transition: border-color .15s, box-shadow .15s; }
+.bole-form input:focus { outline: 0; border-color: var(--wine); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wine) 16%, transparent); }
+
+/* Saludo de apertura: un boleto, con muescas a los lados y la línea de perforación entre el nombre y lo que hace */
+.bole-msg.is-greeting.is-bot { max-width: 96%; }
+.bole-msg.is-greeting.is-bot .bole-bubble { padding: 12px 16px 14px; border-radius: 16px 16px 16px 6px; }
+.bole-msg.is-greeting.is-bot .bole-bubble > :first-child {
+    font-size: 1.08rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -.01em;
+}
+.bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2) {
+    position: relative;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 2px dashed color-mix(in srgb, var(--wine) 28%, var(--border));
+    color: color-mix(in srgb, var(--text) 82%, var(--card));
+}
+.bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::before,
+.bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::after {
+    content: "";
+    position: absolute;
+    top: -8px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--wine) 3.5%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+}
+[data-theme="dark"] .bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::before,
+[data-theme="dark"] .bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::after { background: color-mix(in srgb, var(--wine) 8%, var(--card)); }
+/* Cada muesca queda a medias sobre el borde de la burbuja: solo se ve la mitad que entra */
+.bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::before { left: -23px; clip-path: inset(0 0 0 50%); }
+.bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::after { right: -23px; clip-path: inset(0 50% 0 0); }
+.bole-msg.is-greeting.is-bot .bole-bubble { overflow: visible; }
+
+/* Sugerencias: un poco más cómodas de tocar y con el mismo lenguaje de la burbuja */
+.bole-chips button { padding: 7px 13px; background: var(--card); border-color: color-mix(in srgb, var(--wine) 30%, var(--border)); }
+.bole-chips button:hover { background: color-mix(in srgb, var(--wine) 8%, var(--card)); }
+.bole-chips button.is-primary { background: var(--wine); }
+.bole-chips button.is-subtle { background: var(--card); }
+
+/* ---------- Animaciones del refinamiento ---------- */
+
+/* Momento principal: el saludo sale como un boleto que se imprime, de arriba hacia abajo */
+.bole-msg.is-greeting { animation: boleFade .25s ease-out both; }
+.bole-msg.is-greeting.is-bot .bole-bubble { animation: boleTicket .8s cubic-bezier(.3, .8, .25, 1) .12s both; }
+@keyframes boleFade { from { opacity: 0; } }
+@keyframes boleTicket {
+    from { clip-path: inset(0 -12px 100% -12px); transform: translateY(-8px); }
+    to { clip-path: inset(0 -12px -12px -12px); transform: none; }
+}
+/* La perforación aparece cuando el boleto ya salió: las muescas saltan y la línea de abajo entra */
+.bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::before,
+.bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::after { animation: boleNotch .35s cubic-bezier(.3, 1.6, .5, 1) .75s both; }
+@keyframes boleNotch { from { transform: scale(0); } }
+.bole-msg.is-greeting.is-bot .bole-bubble > * { animation: none; }
+.bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2) { animation: boleUp .45s ease-out .8s both; }
+/* Bole saluda una vez junto a su boleto */
+.bole-msg.is-greeting > .bole-msg-avatar { animation: boleHop .7s cubic-bezier(.3, 1.5, .5, 1) .9s both; transform-origin: 50% 100%; }
+@keyframes boleHop {
+    0% { transform: translateY(0) rotate(0); }
+    35% { transform: translateY(-7px) rotate(-10deg); }
+    65% { transform: translateY(0) rotate(7deg); }
+    100% { transform: translateY(0) rotate(0); }
+}
+
+/* Mensaje de la persona: sale disparado del campo de texto y se asienta con un rebote corto */
+.bole-msg.is-user { animation: boleSent .38s cubic-bezier(.25, 1.35, .4, 1) both; }
+@keyframes boleSent { from { opacity: 0; transform: translate(14px, 14px) scale(.9); } }
+
+/* Tablas de horarios y tarifas: cada fila entra después de la anterior, como un tablero que se actualiza */
+.bole-msg.is-fresh .bole-table tbody tr, .bole-msg.is-fresh .bole-table tr:not(:first-child) { animation: boleRow .35s ease-out both; }
+.bole-msg.is-fresh .bole-table tr:nth-child(2) { animation-delay: .12s; }
+.bole-msg.is-fresh .bole-table tr:nth-child(3) { animation-delay: .19s; }
+.bole-msg.is-fresh .bole-table tr:nth-child(4) { animation-delay: .26s; }
+.bole-msg.is-fresh .bole-table tr:nth-child(5) { animation-delay: .33s; }
+.bole-msg.is-fresh .bole-table tr:nth-child(6) { animation-delay: .4s; }
+.bole-msg.is-fresh .bole-table tr:nth-child(n+7) { animation-delay: .46s; }
+@keyframes boleRow { from { opacity: 0; transform: translateX(-8px); } }
+
+/* La salida resaltada (próxima) late una vez al aparecer para llamar la atención */
+.bole-msg.is-fresh .bole-table .is-next { animation: boleNext .6s cubic-bezier(.3, 1.6, .5, 1) .55s both; }
+@keyframes boleNext { from { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.1); } }
+
+/* Horas y precios sueltos: aparecen con un pequeño salto, de izquierda a derecha */
+.bole-msg.is-fresh .bole-times .bole-time { animation: bolePop .32s cubic-bezier(.3, 1.6, .5, 1) both; }
+.bole-msg.is-fresh .bole-times .bole-time:nth-child(2) { animation-delay: .06s; }
+.bole-msg.is-fresh .bole-times .bole-time:nth-child(3) { animation-delay: .12s; }
+.bole-msg.is-fresh .bole-times .bole-time:nth-child(4) { animation-delay: .18s; }
+.bole-msg.is-fresh .bole-times .bole-time:nth-child(n+5) { animation-delay: .24s; }
+@keyframes bolePop { from { opacity: 0; transform: scale(.6); } }
+
+/* Sugerencias y botones: entran con resorte, una tras otra */
+.bole-chips button { animation: boleChip .45s cubic-bezier(.3, 1.4, .5, 1) both; }
+.bole-chips button:nth-child(2) { animation-delay: .07s; }
+.bole-chips button:nth-child(3) { animation-delay: .14s; }
+.bole-chips button:nth-child(4) { animation-delay: .21s; }
+@keyframes boleChip { from { opacity: 0; transform: translateY(10px) scale(.9); } }
+.bole-chips button:hover { transform: translateY(-2px); }
+
+/* Botón de enviar: se anima al escribir, para mostrar que ya hay algo que mandar */
+.bole-form:focus-within .bole-send { box-shadow: 0 0 0 3px color-mix(in srgb, var(--wine) 14%, transparent); }
+/* Al abrir el chat por primera vez, el saludo sí se anima aunque el resto de lo que ya estaba aparezca quieto */
+.bole-msg.is-greeting.is-restored .bole-bubble > :nth-child(2) { animation: boleUp .45s ease-out .8s both !important; }
+
+/* ---------- Escribiendo: píldora de tres puntos que se estira si la respuesta tarda ---------- */
+
+/* Los puntos tenían la misma animación (boleWave) que el saludo con la mano del botón flotante: se separan */
+.bole-fab.is-wave .bole-fab-img { animation-name: boleWave; }
+.bole-msg.bole-typing { animation: boleTypingIn .4s cubic-bezier(.25, 1.3, .4, 1) both; transform-origin: 0 100%; }
+@keyframes boleTypingIn { from { opacity: 0; transform: translateY(8px) scale(.85); } }
+
+.bole-msg.bole-typing .bole-bubble {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    gap: 5px;
+    padding: 13px 16px;
+    border-radius: 18px 18px 18px 6px;
+}
+.bole-msg.bole-typing .bole-bubble > i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--wine);
+    opacity: .35;
+    animation: boleDotWave 1.15s infinite cubic-bezier(.45, 0, .55, 1);
+}
+.bole-msg.bole-typing .bole-bubble > i:nth-of-type(2) { animation-delay: .15s; }
+.bole-msg.bole-typing .bole-bubble > i:nth-of-type(3) { animation-delay: .3s; }
+@keyframes boleDotWave {
+    0%, 60%, 100% { opacity: .35; transform: translateY(0) scale(.8); }
+    30% { opacity: 1; transform: translateY(-5px) scale(1.1); }
+}
+
+/* La leyenda no estorba al principio: si la respuesta tarda más de un segundo, la píldora se estira y la muestra */
+.bole-msg.bole-typing .bole-typing-l {
+    max-width: 0;
+    margin-left: 0;
+    overflow: hidden;
+    opacity: 0;
+    white-space: nowrap;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--muted);
+    animation: boleTypingLabel .5s ease-out 1.1s forwards;
+}
+.bole-msg.bole-typing .bole-typing-l::after { display: none; }
+@keyframes boleTypingLabel { to { max-width: 12em; margin-left: 7px; opacity: 1; } }
+
+/* El avatar asiente al ritmo de los puntos mientras Bole escribe */
+.bole-msg.bole-typing > .bole-msg-avatar { animation: boleNod 1.15s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes boleNod { 0%, 100% { transform: rotate(0); } 30% { transform: translateY(-2px) rotate(-6deg); } 65% { transform: rotate(4deg); } }
+
+[data-theme="dark"] .bole-msg.bole-typing .bole-bubble > i { background: color-mix(in srgb, #fff 75%, var(--wine)); }
+
+/* Sin movimiento: puntos fijos y la leyenda visible desde el inicio */
+@media (prefers-reduced-motion: reduce) {
+    .bole-msg.bole-typing .bole-bubble > i { opacity: .7; transform: none; }
+    .bole-msg.bole-typing .bole-typing-l { max-width: none; margin-left: 7px; opacity: 1; }
+}
+
+/* Corrección: la línea de la nota solo separa cuando hay algo arriba; si la nota va sola en su burbuja, no lleva línea */
+.bole-note:first-child { padding-top: 0; border-top: 0; }
+
+/* Burbujas seguidas de Bole (una respuesta partida en varias): se pegan, el avatar va solo en la última y la cola solo en la última */
+.bole-msg.is-bot:has(+ .bole-msg.is-bot:not(.bole-typing)) > .bole-msg-avatar { visibility: hidden; }
+.bole-msg.is-bot:has(+ .bole-msg.is-bot:not(.bole-typing)) .bole-bubble { border-bottom-left-radius: 18px; }
+.bole-msg.is-bot:has(+ .bole-msg.is-bot) { margin-bottom: -6px; }
+
+/* ---------- Escritorio: el chat se sentía con zoom; se achica todo un paso (el celular no cambia) ---------- */
+@media (min-width: 576px) {
+    .bole-panel { width: min(340px, calc(100vw - 24px)); height: min(500px, calc(100dvh - var(--bole-bottom) - 120px)); border-radius: 16px; }
+    .bole-head { gap: 8px; padding: 8px 10px; }
+    .bole-head-img { height: 46px; }
+    .bole-head-copy strong { font-size: .92rem; }
+    .bole-head-copy small { font-size: .7rem; }
+    .bole-close { width: 30px; height: 30px; }
+    .bole-log { gap: 8px; padding: 12px 10px 8px; }
+    .bole-msg .bole-bubble { padding: 8px 12px; border-radius: 15px; font-size: .86rem; line-height: 1.42; }
+    .bole-msg.is-bot .bole-bubble { border-bottom-left-radius: 5px; }
+    .bole-msg.is-user .bole-bubble { border-bottom-right-radius: 5px; }
+    .bole-msg.is-bot { grid-template-columns: 26px minmax(0, 1fr); column-gap: 7px; }
+    .bole-msg.is-bot > .bole-msg-avatar { width: 26px; height: 26px; }
+    .bole-h { font-size: .94rem; }
+    .bole-note { font-size: .75rem; }
+    .bole-actions a, .bole-actions button.is-flow { padding: 5px 11px; font-size: .78rem; }
+    .bole-chips { padding: 3px 10px 7px; gap: 5px; }
+    .bole-chips button { padding: 5px 11px; font-size: .73rem; }
+    .bole-form { gap: 6px; padding: 8px 10px; }
+    .bole-form input { padding: 8px 13px; font-size: .86rem; }
+    .bole-send { width: 36px; height: 36px; }
+    .bole-table { font-size: .78rem; }
+    .bole-msg.is-greeting.is-bot .bole-bubble { padding: 10px 14px 12px; }
+    .bole-msg.is-greeting.is-bot .bole-bubble > :first-child { font-size: .98rem; }
+    .bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2) { margin-top: 10px; padding-top: 10px; }
+    .bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::before { left: -21px; }
+    .bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::after { right: -21px; }
+    .bole-msg.bole-typing .bole-bubble { padding: 11px 14px; }
+    .bole-fab { width: 72px; height: 72px; }
+    .bole-fab-tip { right: 80px; font-size: .84rem; padding: 7px 12px; }
+    .bole-panel { bottom: 88px; }
+}
+
+/* ---------- Botones de acción y barra de desplazamiento ---------- */
+
+/* Botones de reservar: tonales (fondo claro, letra guinda) con el ícono de boleto; el relleno sólido queda para cuando es la única acción */
+.bole-actions button.is-flow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 13px 7px 11px;
+    border: 1px solid color-mix(in srgb, var(--wine) 32%, var(--border));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--wine) 7%, var(--card));
+    color: var(--wine);
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: left;
+}
+.bole-actions button.is-flow svg { flex: none; opacity: .85; }
+.bole-actions button.is-flow:hover { background: var(--wine); border-color: var(--wine); color: #fff; }
+.bole-actions button.is-flow:only-child { background: var(--wine); border-color: var(--wine); color: #fff; }
+.bole-actions button.is-flow:only-child:hover { background: var(--wine-2); border-color: var(--wine-2); }
+[data-theme="dark"] .bole-actions button.is-flow:not(:only-child) { color: #fff; background: color-mix(in srgb, var(--wine) 35%, var(--card)); }
+/* Las acciones en columna ocupan el mismo ancho, como una pila de boletos */
+.bole-actions:has(button.is-flow:nth-child(2)) { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+/* Enlaces de acción (Mis boletos, WhatsApp...): misma forma que los botones */
+.bole-actions a { border-radius: 12px; padding: 6px 12px; }
+
+/* Barra de desplazamiento fina y redonda, en lugar de la barra gruesa del sistema con flechas */
+.bole-log, .bole-chips.is-wrap, .bole-table-wrap {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--wine) 38%, transparent) transparent;
+}
+.bole-log::-webkit-scrollbar, .bole-chips.is-wrap::-webkit-scrollbar, .bole-table-wrap::-webkit-scrollbar { width: 6px; height: 6px; display: block; }
+.bole-log::-webkit-scrollbar-track, .bole-chips.is-wrap::-webkit-scrollbar-track, .bole-table-wrap::-webkit-scrollbar-track { background: transparent; }
+.bole-log::-webkit-scrollbar-thumb, .bole-chips.is-wrap::-webkit-scrollbar-thumb, .bole-table-wrap::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--wine) 32%, transparent);
+}
+.bole-log::-webkit-scrollbar-thumb:hover, .bole-table-wrap::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--wine) 60%, transparent); }
+.bole-log::-webkit-scrollbar-button, .bole-table-wrap::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+/* En el celular la barra no hace falta: se desliza con el dedo */
+@media (hover: none) { .bole-log { scrollbar-width: none; } .bole-log::-webkit-scrollbar { display: none; } }
+
+/* ---------- Escritorio, ajuste: punto medio entre el tamaño original y el reducido ---------- */
+@media (min-width: 576px) {
+    .bole-panel { width: min(366px, calc(100vw - 24px)); height: min(540px, calc(100dvh - var(--bole-bottom) - 110px)); }
+    .bole-head { padding: 9px 12px; }
+    .bole-head-img { height: 52px; }
+    .bole-head-copy strong { font-size: 1rem; }
+    .bole-head-copy small { font-size: .74rem; }
+    .bole-close { width: 32px; height: 32px; }
+    .bole-log { gap: 10px; padding: 14px 12px 10px; }
+    .bole-msg .bole-bubble { padding: 9px 13px; border-radius: 16px; font-size: .91rem; line-height: 1.46; }
+    .bole-msg.is-bot { grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; }
+    .bole-msg.is-bot > .bole-msg-avatar { width: 28px; height: 28px; }
+    .bole-h { font-size: 1rem; }
+    .bole-note { font-size: .78rem; }
+    .bole-actions a, .bole-actions button.is-flow { font-size: .8rem; }
+    .bole-form input { padding: 9px 14px; font-size: .92rem; }
+    .bole-send { width: 40px; height: 40px; }
+    .bole-table { font-size: .82rem; }
+    .bole-msg.is-greeting.is-bot .bole-bubble { padding: 11px 15px 13px; }
+    .bole-msg.is-greeting.is-bot .bole-bubble > :first-child { font-size: 1.04rem; }
+    .bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::before { left: -22px; }
+    .bole-msg.is-greeting.is-bot .bole-bubble > :nth-child(2)::after { right: -22px; }
+    .bole-fab { width: 80px; height: 80px; }
+    .bole-fab-tip { right: 88px; }
+    .bole-panel { bottom: 94px; }
+
+    /* Sugerencias: máximo dos filas, las que no caben se ocultan (son atajos, no opciones obligatorias) */
+    .bole-chips:not(.is-wrap) { max-height: 66px; overflow: hidden; gap: 6px; padding: 4px 12px 8px; }
+    .bole-chips:not(.is-wrap) button { padding: 6px 12px; font-size: .75rem; }
+}
+
+/* El botón de reservar destaca cuando es el único de su tipo; si hay varios iguales (rutas y horas) quedan tonales y apilados */
+.bole-actions:not(:has(.is-flow + .is-flow)) button.is-flow { background: var(--wine); border-color: var(--wine); color: #fff; }
+.bole-actions:not(:has(.is-flow + .is-flow)) button.is-flow:hover { background: var(--wine-2); border-color: var(--wine-2); }
+.bole-actions:has(button.is-flow:nth-child(2)):not(:has(.is-flow + .is-flow)) { display: flex; }
+.bole-actions:has(.is-flow + .is-flow) { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+/* Mini boletos de salida: hora grande y ruta debajo, dos por fila */
+.bole-actions button.is-ticket { align-items: center; gap: 8px; padding: 7px 11px; min-width: 0; }
+.bole-actions button.is-ticket > span { display: grid; gap: 1px; min-width: 0; }
+.bole-actions button.is-ticket b { font-size: .92rem; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bole-actions button.is-ticket small { font-size: .68rem; font-weight: 600; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bole-actions.bole-actions:has(.is-ticket + .is-ticket) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bole-actions:has(.is-ticket + .is-ticket) button.is-ticket { width: 100%; }
+
+/* ---------- Lugares disponibles: tarjeta por ruta, hora grande y cupo con punto de estado ---------- */
+.bole-table-wrap.is-seats {
+    margin-top: 2px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+    border-radius: 12px;
+    background: var(--card);
+}
+.bole-table-wrap.is-seats + .bole-table-wrap.is-seats { margin-top: 8px; }
+.bole-table.is-seats { border-collapse: separate; border-spacing: 0; }
+.bole-table.is-seats th {
+    padding: 8px 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+    background: color-mix(in srgb, var(--wine) 6%, var(--card));
+    color: var(--text);
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    text-transform: none;
+}
+.bole-table.is-seats th:last-child { color: var(--muted); font-size: .7rem; font-weight: 600; text-align: right; }
+.bole-table.is-seats td { padding: 7px 12px; border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent); vertical-align: middle; }
+.bole-table.is-seats tr:last-child td { border-bottom: 0; }
+.bole-table.is-seats td:first-child { min-width: 0; font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bole-table.is-seats td.is-seat-cell { text-align: right; }
+
+.bole-seat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, #2f9e6b 11%, var(--card));
+    color: color-mix(in srgb, #1d6b47 80%, var(--text));
+    font-size: .76rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.bole-seat::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2f9e6b; }
+.bole-seat.is-low { background: color-mix(in srgb, #d9822b 13%, var(--card)); color: color-mix(in srgb, #8a4a0e 80%, var(--text)); }
+.bole-seat.is-low::before { background: #d9822b; }
+.bole-seat.is-full { background: color-mix(in srgb, var(--muted) 12%, var(--card)); color: var(--muted); }
+.bole-seat.is-full::before { background: color-mix(in srgb, var(--muted) 70%, transparent); }
+[data-theme="dark"] .bole-seat { color: #9be0bd; }
+[data-theme="dark"] .bole-seat.is-low { color: #f2c08a; }
+
+/* Las filas de cupo entran una tras otra, como un tablero que se actualiza */
+.bole-msg.is-fresh .bole-table.is-seats .bole-seat { animation: bolePop .35s cubic-bezier(.3, 1.6, .5, 1) .25s both; }
+
+/* ---------- Sugerencias: pastillas más cuidadas ---------- */
+.bole-chips { padding: 6px 12px 10px; gap: 7px; }
+.bole-chips button {
+    padding: 8px 14px;
+    border: 1px solid color-mix(in srgb, var(--wine) 22%, var(--border));
+    background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--wine) 5%, var(--card)));
+    color: color-mix(in srgb, var(--wine) 82%, var(--text));
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .005em;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--wine) 10%, transparent), 0 3px 8px -4px color-mix(in srgb, var(--wine) 22%, transparent);
+}
+/* Con filas acomodadas, cada fila se reparte el ancho y el texto queda centrado */
+@media (hover: hover) and (pointer: fine) {
+    .bole-chips button { flex: 1 1 auto; text-align: center; }
+}
+.bole-chips button:hover {
+    background: color-mix(in srgb, var(--wine) 11%, var(--card));
+    border-color: color-mix(in srgb, var(--wine) 55%, var(--border));
+    color: var(--wine);
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--wine) 14%, transparent), 0 6px 14px -6px color-mix(in srgb, var(--wine) 35%, transparent);
+}
+.bole-chips button:active { box-shadow: none; }
+.bole-chips button.is-primary {
+    background: linear-gradient(180deg, var(--wine-2, var(--wine)), var(--wine));
+    border-color: var(--wine);
+    color: #fff;
+    box-shadow: 0 2px 6px -1px color-mix(in srgb, var(--wine) 45%, transparent);
+}
+.bole-chips button.is-primary:hover { background: var(--wine-2); color: #fff; }
+.bole-chips button.is-subtle { background: transparent; box-shadow: none; color: var(--muted); }
+[data-theme="dark"] .bole-chips button:not(.is-primary):not(.is-subtle) { color: color-mix(in srgb, var(--wine) 35%, #fff); }
+@media (max-width: 575.98px) {
+    .bole-chips:not(.is-wrap) button { padding: 7px 13px; font-size: .78rem; }
+}
+
+/* ---------- Contenedor: panel, cabecera, mensajes y pie ---------- */
+
+/* Panel: esquinas más suaves, sombra en dos capas y un filo interior que lo despega de fondos claros */
+.bole-panel {
+    border-radius: 22px;
+    border-color: color-mix(in srgb, var(--wine) 14%, var(--border));
+    box-shadow:
+        0 2px 6px rgba(15, 23, 42, .10),
+        0 22px 50px -8px rgba(15, 23, 42, .32),
+        inset 0 0 0 1px rgba(255, 255, 255, .5);
+}
+@media (max-width: 575.98px) {
+    .bole-chat[data-open="true"] .bole-panel { border-radius: 0; box-shadow: none; }
+}
+
+/* Cabecera: guinda con profundidad y un punto verde que dice que Bole está disponible */
+.bole-head { background: linear-gradient(135deg, var(--wine-2, var(--wine)) 0%, var(--wine) 70%); }
+.bole-head-copy strong { display: inline-flex; align-items: center; gap: 7px; }
+.bole-head-copy strong::after {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: #4ade80; box-shadow: 0 0 0 2px rgba(74, 222, 128, .28);
+}
+
+/* Mensajes: arriba y abajo el texto se desvanece en lugar de cortarse seco */
+.bole-log {
+    padding-top: 18px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 8px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 8px), transparent 100%);
+}
+/* Barra de desplazamiento casi invisible hasta que se usa */
+.bole-log { scrollbar-color: transparent transparent; }
+.bole-log:hover { scrollbar-color: color-mix(in srgb, var(--wine) 38%, transparent) transparent; }
+.bole-log::-webkit-scrollbar { width: 5px; }
+.bole-log::-webkit-scrollbar-thumb { background: transparent; }
+.bole-log:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--wine) 34%, transparent); }
+/* Burbujas del bot: blancas con borde fino y sombra mínima, para que floten sobre el fondo */
+.bole-msg.is-bot .bole-bubble {
+    background: var(--card);
+    border: 1px solid color-mix(in srgb, var(--wine) 10%, var(--border));
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+}
+/* Más aire entre quien habla y quien responde; los botones se separan de la burbuja */
+.bole-msg.is-user + .bole-msg.is-bot, .bole-msg.is-bot + .bole-msg.is-user { margin-top: 6px; }
+.bole-msg.is-bot .bole-actions { margin-top: 4px; }
+
+/* Pie: sugerencias y campo forman un solo bloque con fondo propio */
+.bole-chips, .bole-form { background: color-mix(in srgb, var(--wine) 4%, var(--card)); border: 0; }
+.bole-chips { padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--wine) 12%, var(--border)); }
+.bole-chips:empty + .bole-form { border-top: 1px solid color-mix(in srgb, var(--wine) 12%, var(--border)); }
+.bole-form { padding-top: 6px; }
+.bole-form input {
+    border: 1px solid var(--border);
+    background: var(--card);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, .05);
+}
+.bole-form input:focus { border-color: var(--wine); }
+/* Enviar: más discreto y apagado mientras no haya texto */
+.bole-send { width: 40px; height: 40px; transition: opacity .15s, transform .15s, background .15s; }
+.bole-form:has(input:placeholder-shown) .bole-send { opacity: .45; transform: scale(.94); }
+.bole-form:has(input:placeholder-shown) .bole-send:hover { opacity: .7; }
+[data-theme="dark"] .bole-chips, [data-theme="dark"] .bole-form { background: color-mix(in srgb, var(--wine) 10%, var(--card)); }
+[data-theme="dark"] .bole-msg.is-bot .bole-bubble { background: color-mix(in srgb, var(--text) 8%, var(--card)); }
+
+/* ---------- Sugerencias: dos filas completas, con aire respecto al campo de texto ---------- */
+/* Antes el alto máximo (66px) cortaba la segunda fila contra el campo. Ahora el alto sale de las filas: 2 × 34px + hueco + relleno */
+.bole-chips:not(.is-wrap) {
+    --chip-h: 34px; --chip-gap: 8px;
+    gap: var(--chip-gap);
+    padding: 10px 12px 14px;
+    max-height: calc(var(--chip-h) * 2 + var(--chip-gap) + 24px);
+    overflow: hidden;
+}
+.bole-chips button {
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.15;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--card);
+    border: 1px solid color-mix(in srgb, var(--wine) 18%, var(--border));
+    color: var(--text);
+    box-shadow: 0 1px 1px color-mix(in srgb, var(--text) 6%, transparent);
+}
+.bole-chips:not(.is-wrap) button { height: 34px; }
+.bole-chips button:hover {
+    background: color-mix(in srgb, var(--wine) 7%, var(--card));
+    border-color: color-mix(in srgb, var(--wine) 50%, var(--border));
+    color: var(--wine);
+}
+.bole-chips button.is-primary { color: #fff; }
+.bole-chips button.is-primary:hover { color: #fff; }
+.bole-form { padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--wine) 12%, var(--border)); }
+.bole-chips + .bole-form { margin-top: 0; }
+@media (max-width: 575.98px) {
+    .bole-chips:not(.is-wrap) { padding: 8px 12px 12px; --chip-h: 38px; }
+    .bole-chips:not(.is-wrap) button { height: 38px; font-size: .8rem; }
+}
+
+/* ---------- Botón flotante: Bole con su globo de diálogo ---------- */
+
+/* Sombra de la mascota, sin borde alrededor del círculo */
+.bole-fab { filter: drop-shadow(0 6px 10px rgba(15, 23, 42, .3)); }
+
+/* La etiqueta es ahora un globo de Bole: fondo claro, texto legible y cola que apunta a la mascota */
+.bole-fab-tip {
+    padding: 10px 16px;
+    border: 1px solid color-mix(in srgb, var(--wine) 22%, var(--border));
+    border-radius: 16px;
+    background: var(--card);
+    color: var(--text);
+    font-size: .9rem;
+    font-weight: 700;
+    letter-spacing: .005em;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, .08), 0 10px 24px -6px rgba(15, 23, 42, .3);
+}
+.bole-fab-tip::after {
+    content: "";
+    position: absolute;
+    top: 50%; right: -6px;
+    width: 10px; height: 10px;
+    background: var(--card);
+    border-top: 1px solid color-mix(in srgb, var(--wine) 22%, var(--border));
+    border-right: 1px solid color-mix(in srgb, var(--wine) 22%, var(--border));
+    border-radius: 0 3px 0 0;
+    transform: translateY(-50%) rotate(45deg);
+}
+@media (max-width: 575.98px) {
+    .bole-fab-tip { padding: 8px 13px; font-size: .84rem; border-radius: 14px; }
+}
