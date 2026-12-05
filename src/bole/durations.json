@@ -1,0 +1,14 @@
+{
+    "_ayuda": "Duración del recorrido en minutos, medida en Google Maps (auto, por la carretera 85) el 4 de diciembre de 2026. 'direct' es Victoria a Llera. 'fromVictoria' es cuánto se tarda de Victoria a cada ejido (por código de parada); de Llera se calcula restando del total. San Francisco (Panadero) es la panadería en el ejido La Alberca, km 196 de la carretera 85, por eso tiene el mismo tiempo que Alberca. Guayalejo no se pudo ubicar con seguridad en el mapa y Bole no da su tiempo. Es un tiempo aproximado: el camión se detiene en las paradas.",
+    "direct": 63,
+    "fromVictoria": {
+        "SISAL": 22,
+        "EBANO": 32,
+        "ALBERCA": 38,
+        "SAN_FRANCISCO": 38,
+        "TROPICO_CANCER": 38,
+        "RANCHO_NUEVO_NORTE": 43,
+        "TRES_MESAS": 48,
+        "ANGOSTURA": 51
+    }
+}

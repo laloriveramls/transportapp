@@ -378,9 +378,27 @@ function intents(f) {
             });
         },
 
-        reserve: () => reply(
-            "**Reservar es fácil**\n1. Elige ruta, fecha y horario\n2. Dame tu nombre y teléfono\n3. Escoge cómo pagar y recibe tu boleto\n> Puedo guiarte paso a paso aquí mismo.",
-            {pose: "reserva", actions: [reserveLink("Reservar aquí con Bole"), {label: "Usar el formulario", href: "/reserve"}], chips: ["¿A qué hora sale el próximo?", "¿Cuánto cuesta?"]}),
+        reserve: (ctx = {}) => {
+            const generic = reply(
+                "**Reservar es fácil**\n1. Elige ruta, fecha y horario\n2. Dame tu nombre y teléfono\n3. Escoge cómo pagar y recibe tu boleto\n> Puedo guiarte paso a paso aquí mismo.",
+                {pose: "reserva", actions: [reserveLink("Reservar aquí con Bole"), {label: "Usar el formulario", href: "/reserve"}], chips: ["¿A qué hora sale el próximo?", "¿Cuánto cuesta?"]});
+            if (!ctx.text || !ctx.dir) return generic;
+            // "quiero reservar el viernes a las 9 de Victoria": se deja listo el formulario con lo que ya dijo
+            const today = nowMTY(ctx.now).iso;
+            const day = dates.parseDate(ctx.text, today);
+            const wanted = dates.parseTime(ctx.text);
+            if (!day && !wanted) return generic;
+            const times = f.times[ctx.dir] || [];
+            const hit = wanted ? dates.matchTimes(times, wanted)[0] : null;
+            const [from, to] = ctx.dir === "VIC_TO_LLE" ? [v, l] : [l, v];
+            const when = [day ? day.label : "", hit ? time12(hit) : ""].filter(Boolean).join(", ");
+            const gone = hit && day && day.iso === today && minutesOf(hit) < nowMTY(ctx.now).minutes;
+            const miss = wanted && !hit ? "\n> A esa hora no sale ninguno; te dejo elegir otra al reservar."
+                : gone ? "\n> Ojo: esa salida de hoy ya salió. Puedes elegir otra fecha al reservar." : "";
+            return reply(
+                `**Te dejo lista tu reserva**\n• ${route(from, to)}${when ? "\n• " + when : ""}${miss}\n> Falta tu nombre, teléfono y cuántos viajan: eso lo pones al reservar.`,
+                {pose: "reserva", dir: ctx.dir, actions: [reserveLink("Continuar mi reserva", {direction: ctx.dir, ...(day ? {date: day.iso} : {}), ...(hit ? {time: hit} : {})})], chips: ["¿Hay lugares?", "¿Cuánto cuesta?"]});
+        },
 
         pay: () => reply(
             "**Formas de pago**\n• En línea con tarjeta\n• Transferencia (SPEI o depósito)\n• En taquilla, en la oficina de Llera\n> Eliges el método al reservar.",
@@ -413,7 +431,8 @@ const RULES = [
     ["reserve", /\b(necesito|quiero|ocupo|requiero|busco)\b.*\b(\d+|un|una|dos|tres|cuatro|cinco|seis)\b.*\b(lugar\w*|asiento\w*|boleto\w*|pasaje\w*)\b/],
     ["fares", /\b(tabla|lista|todas|todos|cada|completa)\b.*\b(tarifas?|precios?|paradas?|ejidos?)\b|\b(tarifas?|precios?)\b.*\b(por|de cada|de todas|de todos|de los) (parada|paradas|ejido|ejidos)\b/],
     ["cancel", /\b(cambiar\w*|reprogram\w*|mover mi|cancel\w*|reembols\w*|devoluci\w*|devuelv\w*|devolver\w*|mi dinero|cambiar mi|cambio de (fecha|hora)|modificar)\b/],
-    ["tickets", /\b(mi boleto|mis boletos|mi ticket|ticket|qr|codigo\w*|folio|comprobante|confirmacion|perdi mi boleto|consultar\w*|(ver|buscar|encontrar|encuentro|revisar|checar) (mi|mis) (reserv\w*|boleto\w*|viaje\w*)|mi reserv\w*|mis reserv\w*)\b/],
+    ["pay", /\b(pagar|pago|transferencia|deposito|depositar)\b.*\bcomprobante\b|\bcomprobante\b.*\b(de )?(pago|transferencia|deposito)\b/],
+    ["tickets", /\b(tengo|hice|ya hice|ya tengo) (una |mi |mis )?(reserv\w*|boletos?)\b|\b(mi boleto|mis boletos|mi ticket|ticket|qr|codigo\w*|folio|comprobante|confirmacion|perdi mi boleto|consultar\w*|(ver|buscar|encontrar|encuentro|revisar|checar) (mi|mis) (reserv\w*|boleto\w*|viaje\w*)|mi reserv\w*|mis reserv\w*)\b/],
     ["package", /\b(paquete\w*|paqueteria|envio\w*|enviar|mandar|encomienda\w*|sobres?|cajas?|bultos?|mercancia|documentos?|encargos?|mandado)\b/],
     ["child", /\b(nino\w*|nina\w*|menor\w*|bebe\w*|hij[oa]s?|edad|nieto\w*|nieta\w*|sobrin\w*|chamac\w*|chiquit\w*|escuincl\w*|\d+ anos?)\b/],
     ["pay", /\b(pagar|pago|pagos|pagan|paga|se paga|transferencia|tarjeta|efectivo|taquilla|depositar?|deposito)\b/],
@@ -443,7 +462,7 @@ const COMMON_WORDS = ("como llego llegar donde cuando cuanto quien que eres hola
 
 // Temas que la gente pregunta pero que Bole no puede contestar sin una respuesta cargada en knowledge.json:
 // mejor reconocer que no lo sabe (y registrarlo) que responder otra cosa.
-const NEEDS_KNOWLEDGE = /\b((llego|llegar|llegue|llegando|voy tarde|se me hace) tarde|me (esperan|dejan)|pierdo (el|mi)|perdi (el|mi) (camion|viaje|corrida)|bano|banos|sanitario|aire acondicionado|clima del camion|tarda\w*|dura|duracion|cuanto tiempo|tiempo de viaje|equipaje|maletas?|mochilas?|mascotas?|perros?|gatos?|factura\w*|retrasos?|estacionamiento|wifi|silla de ruedas|discapacidad\w*|embarazad\w*)\b/;
+const NEEDS_KNOWLEDGE = /\b((horario|hora|abre\w*|cierra\w*) (de )?(la )?(taquilla|oficina)|(taquilla|oficina) (abre\w*|cierra\w*)|(me )?(recogen|recoger\w*|pasan por mi|pasa por mi|a domicilio|hasta mi casa|en mi casa)|(llego|llegar|llegue|llegando|voy tarde|se me hace) tarde|me (esperan|dejan)|pierdo (el|mi)|perdi (el|mi) (camion|viaje|corrida)|bano|banos|sanitario|aire acondicionado|clima del camion|tarda\w*|dura|duracion|cuanto tiempo|tiempo de viaje|equipaje|maletas?|mochilas?|mascotas?|perros?|gatos?|factura\w*|retrasos?|estacionamiento|wifi|silla de ruedas|discapacidad\w*|embarazad\w*)\b/;
 
 async function weatherReply(f, forecast) {
     try {
@@ -783,6 +802,40 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
     const seatsFollowUp = prevIntent === "seats" && text.split(" ").length <= 6 && (asksDate || ctx.dir || dates.parseTime(text));
     if (SEATS_RE.test(text) || seatsFollowUp) return {...(await seatsReply(ctx, facts, now)), intent: "seats"};
 
+    if (/\b(que (dia|fecha|hora) es|que dia estamos|a cuantos estamos|hora actual)\b/.test(text)) return {...todayReply(now, facts), intent: "today"};
+
+    if (/\b(ida y vuelta|ir y volver|ir y regresar|redondo|viaje redondo|regresar el mismo dia|mismo dia)\b/.test(text) && !countOf(text, "adultos?|personas?|ninos?|pasajeros?|boletos?")) {
+        return {...roundTripReply(facts), intent: "price"};
+    }
+
+    const capacity = capacityReply(text, facts);
+    if (capacity) return {...capacity, intent: "reserve"};
+
+    if (/\b(nino\w*|nina\w*|hij[oa]s?|bebe\w*|menor\w*)\b/.test(text) && /\b\d{1,2} anos?\b/.test(text) && !countOf(text, "adultos?|personas?")) {
+        const aged = ageReply(text, facts);
+        if (aged) return {...aged, intent: "child"};
+    }
+
+    if (PAID_NO_TICKET.test(text)) return {...paidNoTicketReply(facts), intent: "tickets"};
+
+    // "¿y para 2 niños?" justo después de una tarifa: se suma con la parada de la que se hablaba
+    const remembered = !ctx.stops.length && prev.stop && ["price", "child"].includes(prevIntent) ? facts.stops.find((x) => x.code === prev.stop) : null;
+    const total = totalReply(remembered ? {...ctx, stops: [remembered], text: ctx.text + " cuanto"} : ctx, facts)
+        || (["price", "child"].includes(prevIntent) && text.split(" ").length <= 6 ? totalReply({...ctx, text: ctx.text + " cuanto"}, facts) : null);
+    if (total) return {...total, intent: "price"};
+
+    const edge = text.match(/\b(ultim[oa]s?|primer[oa]s?|mas temprano|mas tarde|mas noche)\b/);
+    if (edge && (/\b(salida|salidas|sale|salen|camion|viaje|corrida|hora|temprano|tarde)\b/.test(text) || ["next", "schedule"].includes(prevIntent)) &&
+        !/\b(lugares?|cupo|precio|cuanto|paquete)\b/.test(text)) {
+        const r = firstLastReply(ctx, facts, /ultim|mas tarde|mas noche/.test(edge[1]) ? "last" : "first");
+        if (r) return {...r, intent: "schedule"};
+    }
+
+    const wantedTime = dates.parseTime(text);
+    if (wantedTime && /\b(hay|sale|salen|salida|salidas|corrida|camion|viaje)\b/.test(text) && !/\b(precio|cuanto|cuesta)\b/.test(text)) {
+        return {...exactTimeReply(ctx, facts, wantedTime), intent: "schedule"};
+    }
+
     if (ctx.tomorrow && /\b(horarios?|salidas|corridas?|todas)\b/.test(text)) return {...table.schedule(ctx), intent: "schedule"};
 
     // Otras ciudades: no hay ruta, y no se contesta con tarifas de Victoria–Llera como si la hubiera
@@ -800,6 +853,12 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
 
     if (/\b(clima|lluvi\w*|llov\w*|temperatura|calor|frio|pronostico)\b/.test(text)) {
         return {...(await weatherReply(facts, ctx.tomorrow || /\b(pasado|pronostico|semana)\b/.test(text))), intent: "weather"};
+    }
+
+    // Duración: se mide con los tiempos de durations.json (si el ejido no tiene tiempo, lo dice)
+    if (DURATION_RE.test(text) || DURATION_RE.test(typed)) {
+        const r = durationReply(ctx, facts);
+        if (r) return {...r, intent: "duration"};
     }
 
     // También se revisa lo escrito tal cual: la corrección de ortografía no debe convertir "tarda" en "tarde"
@@ -820,6 +879,13 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
         /\b(nino\w*|nina\w*|paquete\w*|envio\w*|adulto\w*|precio|cuanto|cuesta\w*|costo)\b/.test(text)) {
         const remembered = facts.stops.find((s) => s.code === prev.stop);
         if (remembered) return {...table.price({...ctx, stops: [remembered]}), intent: "price"};
+    }
+
+    // "¿y de regreso?" después de una tarifa: la tarifa es la misma en los dos sentidos
+    if (text.split(" ").length <= 4 && prevIntent === "price" && (ctx.dir || /\bregreso\b/.test(text)) && !ctx.stops.length) {
+        const remembered = prev.stop ? facts.stops.find((x) => x.code === prev.stop) : null;
+        const r = table.price({...ctx, stops: remembered ? [remembered] : []});
+        return {...r, text: remembered ? r.text : r.text + "\n> La tarifa es la misma de ida y de regreso.", intent: "price"};
     }
 
     // Seguimiento corto del tema anterior: "¿y de regreso?", "¿y en Llera?", "¿y mañana?"
@@ -880,6 +946,251 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
     // Si ya van varios malentendidos seguidos, se escala (se sigue anotando la pregunta)
     const escalated = confusedReply(facts, Number(prev.misses) || 0, null);
     return escalated ? {...escalated, confident: false, intent: "unknown", normalized: typed} : unknown;
+}
+
+/* ---------- Totales, horas exactas y boletos que no llegan ---------- */
+
+const NUM_WORDS = {un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10};
+const NUM_RE = "\\d{1,2}|" + Object.keys(NUM_WORDS).join("|");
+
+function countOf(text, nouns) {
+    const m = text.match(new RegExp("\\b(" + NUM_RE + ") (?:" + nouns + ")\\b"));
+    return m ? (NUM_WORDS[m[1]] || Number(m[1])) : 0;
+}
+
+const money = (n) => "$" + Number(n || 0).toLocaleString("es-MX", {maximumFractionDigits: 0});
+
+/** "vamos 4 adultos y 2 niños, ¿cuánto es?": suma con las tarifas reales. null si no es esa pregunta. */
+function totalReply(ctx, f) {
+    const text = ctx.text;
+    if (!/\b(cuanto|costo|total|pagar|pagamos|pagaria|seria|cuesta\w*|precio|vale)\b/.test(text)) return null;
+    const adults = countOf(text, "adultos?|personas?|pasajeros?|boletos?|lugares?|asientos?|gente|mayores");
+    const kids = countOf(text, "ninos?|ninas?|menores|chamacos?|hijos?");
+    if (!adults && !kids) return null;
+    if (adults + kids < 2) return null;     // "¿cuánto cuesta un boleto?" es la tarifa, no un total
+    if (/\b(paquetes?|envios?|cajas?)\b/.test(text)) return null;
+    const round = /\b(ida y vuelta|redondo|ida y regreso)\b/.test(text) ? 2 : 1;
+    const total = adults + kids;
+
+    const stop = ctx.stops[0];
+    const fare = stop ? f.fares.find((x) => x.code === stop.code) : null;
+    const lines = (adult, child) => [
+        adults ? `• ${adults} ${adults === 1 ? "adulto" : "adultos"} × ${money(adult)} = ${money(adults * adult)}` : "",
+        kids ? `• ${kids} ${kids === 1 ? "niño" : "niños"} × ${money(child)} = ${money(kids * child)}` : "",
+    ].filter(Boolean);
+    const sum = (adult, child) => (adults * adult + kids * child) * round;
+    const tail = [
+        round === 2 ? "Es ida y vuelta: ya va multiplicado por 2." : "Si es ida y vuelta, serían dos viajes.",
+        kids ? `El niño paga de ${f.childMin} a ${f.childMax} años.` : "",
+        total > f.maxPassengers ? `Cada reserva admite hasta ${f.maxPassengers} personas: se hacen dos reservas.` : "",
+    ].filter(Boolean).join(" ");
+
+    let body;
+    if (fare) {
+        const v = shortCity(f.labels.VIC);
+        const l = shortCity(f.labels.LLE);
+        body = `**Total estimado · ${plainStop(stop.label)}**\n` +
+            `**Con ${v}**\n${lines(fare.toVic.adult, fare.toVic.child).join("\n")}\n**Total: ${money(sum(fare.toVic.adult, fare.toVic.child))}**\n` +
+            `**Con ${l}**\n${lines(fare.toLle.adult, fare.toLle.child).join("\n")}\n**Total: ${money(sum(fare.toLle.adult, fare.toLle.child))}**`;
+    } else {
+        body = `**Total estimado**\n${lines(f.adult, f.child).join("\n")}\n**Total: ${money(sum(f.adult, f.child))}**`;
+    }
+    return reply(`${body}\n> ${tail}`, {pose: "pago", actions: [reserveLink()], chips: ["¿Cómo reservo?", "¿Qué formas de pago hay?"]});
+}
+
+/** "¿hay salida a las 3?": responde si existe esa hora; si no, las más cercanas. */
+function exactTimeReply(ctx, f, wanted) {
+    const now = nowMTY(ctx.now);
+    const v = f.labels.VIC;
+    const l = f.labels.LLE;
+    const dirs = [["VIC_TO_LLE", v, l], ["LLE_TO_VIC", l, v]].filter(([dir]) => !ctx.dir || ctx.dir === dir);
+    const mm = String(wanted.minute || 0).padStart(2, "0");
+    const label = wanted.meridian || wanted.hour >= 13
+        ? time12(`${wanted.meridian === "pm" && wanted.hour < 12 ? wanted.hour + 12 : wanted.hour % 24}:${mm}`)
+        : `${wanted.hour}:${mm}`;
+    const hits = [];
+    const near = [];
+    dirs.forEach(([dir, from, to]) => {
+        const times = f.times[dir];
+        const ok = dates.matchTimes(times, wanted);
+        ok.forEach((t) => hits.push({dir, text: `• **${shortCity(from)} → ${shortCity(to)}**: ${time12(t)}`, t}));
+        if (!ok.length && times.length) {
+            const base = (wanted.hour % 12) * 60 + (wanted.minute || 0);
+            const targets = wanted.hour >= 13 ? [wanted.hour * 60 + (wanted.minute || 0)]
+                : wanted.meridian === "am" ? [base] : wanted.meridian === "pm" ? [base + 720] : [base, base + 720];
+            const gap = (t) => Math.min(...targets.map((x) => Math.abs(minutesOf(t) - x)));
+            const sorted = [...times].sort((a, b) => gap(a) - gap(b));
+            near.push(`• **${shortCity(from)} → ${shortCity(to)}**: ${sorted.slice(0, 2).sort().map(time12).join(" y ")}`);
+        }
+    });
+    const date = ctx.tomorrow ? addDays(now.iso, 1) : now.iso;
+    if (hits.length) {
+        const actions = hits.slice(0, 2).map((h) => reserveLink(`Reservar ${time12(h.t)}`, {direction: h.dir, time: h.t, date}));
+        return reply(`**Sí hay salida a esa hora**\n${hits.map((h) => h.text).join("\n")}\n> ¿Quieres saber si hay lugar? Pregúntame por los lugares disponibles.`, {pose: "reserva", actions, dir: ctx.dir || ""});
+    }
+    if (!near.length) return reply(`Por ahora no tengo horarios publicados.\n> Escríbenos al **${f.phone}**.`, {pose: "sin-resultados", actions: [{label: "WhatsApp", href: f.whatsapp}]});
+    return reply(`**A las ${label} no sale ninguno**\nLos más cercanos:\n${near.join("\n")}`, {pose: "sin-resultados", chips: ["Ver todos los horarios", "¿Cuánto cuesta?"], dir: ctx.dir || ""});
+}
+
+const PAID_NO_TICKET = /\b(ya pague|pague|pagado|hice (el|mi) (pago|deposito|transferencia)|deposite|transferi)\b.*\b(no (me )?(llego|llega|aparece|salio|sale|recibi|veo|mando|mandaron)|sin (boleto|confirmacion)|falta)\b|\bno (me )?(llego|llega|recibi|aparece|veo)\b.*\b(boleto|confirmacion|correo|mensaje|reserva|pago)\b/;
+
+function paidNoTicketReply(f) {
+    return reply(
+        `**Tranquilo, lo revisamos**\n1. Búscalo en **Mis boletos** con tu nombre y teléfono\n2. Si no aparece, escríbenos por WhatsApp con tu comprobante de pago\n> El equipo revisa tu pago y te confirma por ahí.`,
+        {pose: "ayuda", actions: [{label: "Mis boletos", href: "/mis-boletos"}, {label: "WhatsApp", href: f.whatsapp}], intent: "tickets"});
+}
+
+/** "¿a qué hora sale el último?", "el primero de Llera", "el más temprano". */
+function firstLastReply(ctx, f, kind) {
+    const now = nowMTY(ctx.now);
+    const dirs = [["VIC_TO_LLE", f.labels.VIC, f.labels.LLE], ["LLE_TO_VIC", f.labels.LLE, f.labels.VIC]]
+        .filter(([dir]) => f.times[dir].length && (!ctx.dir || ctx.dir === dir));
+    if (!dirs.length) return null;
+    const lines = [];
+    const actions = [];
+    let tomorrowUsed = false;
+    dirs.forEach(([dir, from, to]) => {
+        const times = f.times[dir];
+        const t = kind === "last" ? times[times.length - 1] : times[0];
+        const today = !ctx.tomorrow && minutesOf(t) >= now.minutes;
+        if (!today) tomorrowUsed = true;
+        lines.push(`• **${shortCity(from)} → ${shortCity(to)}**: ${time12(t)}${today ? "" : " (mañana)"}`);
+        actions.push(reserveLink(`Reservar ${time12(t)}`, {direction: dir, time: t, date: today ? now.iso : addDays(now.iso, 1)}));
+    });
+    const head = kind === "last" ? "**Última salida**" : "**Primera salida**";
+    const note = tomorrowUsed ? `\n> ${kind === "last" ? "Hoy ya salió la última" : "Hoy ya salió la primera"}, por eso te digo la de mañana.` : "";
+    return reply(`${head}\n${lines.join("\n")}${note}`, {pose: "reserva", actions, dir: ctx.dir || "", chips: ["Ver todos los horarios", "¿Cuánto cuesta?"]});
+}
+
+/* ---------- Duración del recorrido (medida en Google Maps, ver durations.json) ---------- */
+
+const DURATION_RE = /\b(tarda\w*|dura|duracion|cuanto tiempo|tiempo de viaje|cuanto se hace|cuanto hacen|a que hora (llego|llegamos|llegan|llega|llegaria|pasan|pasa) (?:\w+ )?(?:por |a |en )?|hora de llegada|cuando llego)\b/;
+
+function minutesText(min) {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return [h ? `${h} h` : "", m ? `${m} min` : ""].filter(Boolean).join(" ");
+}
+
+const clock = (min) => time12(`${Math.floor(min / 60) % 24}:${String(min % 60).padStart(2, "0")}`);
+
+function durationReply(ctx, f) {
+    if (/\b(boletos?|correo|pago|transferencia|deposito|confirmacion|reembolso)\b/.test(ctx.text)) return null;
+    const d = f.durations;
+    if (!d || !d.direct) return null;
+    const v = shortCity(f.labels.VIC);
+    const l = shortCity(f.labels.LLE);
+    const total = d.direct;
+    const stop = ctx.stops[0];
+    const fromV = stop ? d.fromVictoria && d.fromVictoria[stop.code] : null;
+    const wanted = dates.parseTime(ctx.text);
+    const asksArrival = /\b(llego|llegamos|llegan|llega|llegaria|hora de llegada|cuando llego|pasan|pasa)\b/.test(ctx.text);
+    const wa = {label: "WhatsApp", href: f.whatsapp};
+    const note = "> Es un tiempo aproximado según Google Maps; el camión se detiene en las paradas y el tráfico puede variar.";
+
+    // Ejido sin tiempo medido: no se inventa
+    if (stop && fromV == null) {
+        return reply(`**${plainStop(stop.label)}**\nTodavía no tengo medido cuánto se tarda hasta ese ejido.\n> Pregúntale al equipo por WhatsApp o llamada al **${f.phone}**.`,
+            {pose: "sin-resultados", actions: [wa]});
+    }
+
+    // Minutos del tramo que se pregunta: con un ejido, el tiempo entre el ejido y la ciudad que se nombró
+    let minutes = total;
+    let head = `${v} ↔ ${l}`;
+    const dir = ctx.dir || "";
+    if (stop && !asksArrival) {
+        const sayV = /\bvictoria\b/.test(ctx.text);
+        const sayL = /\bllera\b/.test(ctx.text);
+        const name = plainStop(stop.label);
+        if (sayV === sayL) {
+            return reply(`**Tiempo a ${name}**\n• Desde **${v}**: unos **${minutesText(fromV)}**\n• Desde **${l}**: unos **${minutesText(total - fromV)}**\n${note}`,
+                {pose: "ayuda", actions: [reserveLink()], chips: ["¿Cuánto cuesta?", "¿A qué hora sale el próximo?"]});
+        }
+        minutes = sayV ? fromV : total - fromV;
+        head = `${name} ↔ ${sayV ? v : l}`;
+    }
+
+    // "¿a qué hora llego si salgo a las 9?"
+    if (asksArrival && wanted) {
+        const lists = ctx.dir ? [ctx.dir] : ["VIC_TO_LLE", "LLE_TO_VIC"];
+        const lines = [];
+        lists.forEach((dr) => {
+            const hit = dates.matchTimes(f.times[dr] || [], wanted)[0];
+            if (!hit) return;
+            const [from, to] = dr === "VIC_TO_LLE" ? [f.labels.VIC, f.labels.LLE] : [f.labels.LLE, f.labels.VIC];
+            const m = stop ? (dr === "LLE_TO_VIC" ? total - fromV : fromV) : total;
+            const target = stop ? plainStop(stop.label) : shortCity(to);
+            lines.push(`• Sales de **${shortCity(from)}** a las **${time12(hit)}** → llegas a **${target}** hacia las **${clock(minutesOf(hit) + m)}**`);
+        });
+        if (lines.length) return reply(`**Hora de llegada aproximada**\n${lines.join("\n")}\n${note}`, {pose: "ayuda", dir, actions: [reserveLink()]});
+    }
+
+    // "¿a qué hora pasan por Sisal?": cada salida con su hora de paso
+    if (stop && asksArrival) {
+        const lists = ctx.dir ? [ctx.dir] : ["VIC_TO_LLE", "LLE_TO_VIC"];
+        const lines = lists.map((dr) => {
+            const [from, to] = dr === "VIC_TO_LLE" ? [f.labels.VIC, f.labels.LLE] : [f.labels.LLE, f.labels.VIC];
+            const m = dr === "LLE_TO_VIC" ? total - fromV : fromV;
+            return `• **${shortCity(from)} → ${shortCity(to)}**: ${(f.times[dr] || []).map((t) => clock(minutesOf(t) + m)).join(", ")}`;
+        });
+        return reply(`**Hora aproximada de paso por ${plainStop(stop.label)}**\n${lines.join("\n")}\n${note}`, {pose: "ayuda", dir, actions: [reserveLink()]});
+    }
+
+    return reply(`**Duración del recorrido**\n• ${head}: unos **${minutesText(minutes)}**\n${note}`,
+        {pose: "ayuda", dir, actions: [reserveLink()], chips: ["¿A qué hora sale el próximo?", "¿Cuánto cuesta?"]});
+}
+
+/* ---------- Edad del niño, ida y vuelta, fecha y hora de hoy, cupo por reserva ---------- */
+
+function ageReply(text, f) {
+    const m = text.match(/\b(\d{1,2}) anos?\b/);
+    if (!m) return null;
+    const age = Number(m[1]);
+    const wa = {label: "WhatsApp", href: f.whatsapp};
+    if (age < f.childMin) {
+        return reply(`**Menores de ${f.childMin} años**\nEse dato todavía no lo tengo y no quiero inventarlo.\n> Confírmalo por WhatsApp o llamada al **${f.phone}**.`,
+            {pose: "sin-resultados", actions: [wa]});
+    }
+    if (age <= f.childMax) {
+        return reply(`**Con ${age} años paga tarifa de niño**\n• Niño: **${mxn(f.child)}** en el trayecto directo\n> De ${f.childMin} a ${f.childMax} años. Los ejidos tienen tarifa propia.`,
+            {pose: "pago", actions: [reserveLink()]});
+    }
+    return reply(`**Con ${age} años paga tarifa de adulto**\n• Adulto: **${mxn(f.adult)}** en el trayecto directo\n> La tarifa de niño es de ${f.childMin} a ${f.childMax} años.`,
+        {pose: "pago", actions: [reserveLink()]});
+}
+
+/** "¿cuánto cuesta ida y vuelta?" / "¿puedo ir y volver el mismo día?": cada tramo es una reserva. */
+function roundTripReply(f) {
+    const out = f.times.VIC_TO_LLE;
+    const back = f.times.LLE_TO_VIC;
+    const v = shortCity(f.labels.VIC);
+    const l = shortCity(f.labels.LLE);
+    const lines = [`• **Precio**: ${mxn(f.adult)} la ida + ${mxn(f.adult)} el regreso = **${mxn(f.adult * 2)}** por adulto`];
+    if (out.length && back.length) {
+        lines.push(`• **El mismo día**: sí, por ejemplo sales de ${v} a las ${time12(out[0])} y regresas de ${l} hasta las ${time12(back[back.length - 1])}`);
+    }
+    return reply(`**Ida y vuelta**\n${lines.join("\n")}\n> Cada tramo se reserva por separado, en su fecha y horario.`,
+        {pose: "reserva", actions: [reserveLink()], chips: ["Ver todos los horarios", "¿Cuánto cuesta?"]});
+}
+
+function todayReply(now, f) {
+    const c = nowMTY(now);
+    const day = dates.labelFor(c.iso, c.iso).replace(/^hoy, /, "");
+    const n = nextDeparture(f.times.VIC_TO_LLE.concat(f.times.LLE_TO_VIC).sort(), c);
+    const tail = n && n.today ? `\n> La próxima salida es a las ${time12(n.hhmm)}.` : "";
+    return reply(`**Hoy es ${day}**\nSon las ${clock(c.minutes)} en Ciudad Victoria.${tail}`, {pose: "principal", chips: CHIPS_HOME});
+}
+
+/** "¿puedo reservar para 8 personas?": dice cuántas caben en una reserva. */
+function capacityReply(text, f) {
+    const n = countOf(text, "personas?|pasajeros?|lugares?|boletos?|asientos?|adultos?");
+    if (!n || !/\b(puedo|podemos|se puede|pueden|podria|podrian|alcanza)\b/.test(text) || !/\breserv\w*|apart\w*|boletos?\b/.test(text)) return null;
+    if (n <= f.maxPassengers) {
+        return reply(`**Sí se puede**\nUna reserva admite de 1 a **${f.maxPassengers}** personas, así que ${n} caben en una sola.\n> Los lugares dependen de lo que quede en cada salida: pregúntame por los lugares disponibles.`,
+            {pose: "reserva", actions: [reserveLink()]});
+    }
+    return reply(`**Son más de ${f.maxPassengers}**\nUna reserva admite hasta **${f.maxPassengers}** personas. Para ${n} haces ${Math.ceil(n / f.maxPassengers)} reservas.\n> Para grupos grandes escríbenos al **${f.phone}**.`,
+        {pose: "reserva", actions: [reserveLink(), {label: "WhatsApp", href: f.whatsapp}]});
 }
 
 /** Resumen de datos para que el modelo no invente nada. */

@@ -9,6 +9,7 @@ const {isPreviewMode, previewTemplates, previewPricing} = require("../dev/previe
 const {MAX_PASSENGERS_PER_BOOKING, CHILD_AGE_MIN, CHILD_AGE_MAX} = require("../capacity");
 const seo = require("../seo");
 const {loadPlaces} = require("./places");
+const durations = require("./durations.json");
 
 const TTL_MS = 60 * 1000;
 let cache = null;
@@ -83,6 +84,7 @@ async function loadFacts() {
         maxPassengers: MAX_PASSENGERS_PER_BOOKING,
         childMin: CHILD_AGE_MIN,
         childMax: CHILD_AGE_MAX,
+        durations,
         phone: seo.PHONE_DISPLAY,
         whatsapp: seo.WHATSAPP_URL,
     };
