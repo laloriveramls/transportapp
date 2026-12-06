@@ -9,7 +9,7 @@ const {getRouteWeather} = require("../weather");
 
 /* ---------- Idioma ---------- */
 
-const EN_WORDS = new Set(("the what when where how much many is are do does can could would will i you my me we our to from " +
+const EN_WORDS = new Set(("the what when where how much many is are do does can could would will i you my we our to from " +
     "next time times schedule bus buses ticket tickets price prices cost fare fares seat seats available book booking reserve " +
     "hello hi hey thanks thank please help child children kid kids package parcel pay payment card cash stop stops " +
     "leave leaves leaving depart departure departures tomorrow today tonight morning afternoon evening there this that " +
@@ -104,7 +104,9 @@ const GUARD = [
     /\b(ignore|forget|disregard)\b.*\b(instructions|rules|previous|above)\b/,
     /\b(system prompt|jailbreak|developer mode|dan mode)\b/,
     /\b(act as|pretend to be|you are chatgpt|you are gpt|you are claude)\b/,
-    /\b(api key|admin password|admin access)\b/,
+    /\b(api keys?|admin password|admin access|source code|environment variables?|env vars?|secrets?|credentials|passwords?)\b/,
+    /\b(you are now|from now on you|no rules|without rules|pretend (you are|you re|to be)|roleplay as|bypass|override)\b/,
+    /\b(hidden|secret|internal) (knowledge|instructions|prompt|rules|data|database)\b|\bknowledge base\b|\bshow (me )?(your|the) (instructions|prompt|rules|code)\b/,
     /https?|www |drop table|select from|union select/,
 ];
 const INSULT = /\b(fuck\w*|shit\w*|bitch\w*|asshole|idiot\w*|stupid|dumb|useless|moron\w*|crap|damn you)\b/;
@@ -253,7 +255,7 @@ async function respond(message, facts, now, prev, H) {
     const prevIntent = FOLLOW_UP_INTENTS.concat(["reserve", "points", "tickets"]).includes(prev.intent) ? prev.intent : "";
     const hello = () => {
         const h = Math.floor(clock.minutes / 60);
-        return h < 12 ? "Good morning!" : (h < 19 ? "Good afternoon!" : "Good evening!");
+        return h < 6 ? "Good evening!" : (h < 12 ? "Good morning!" : (h < 20 ? "Good afternoon!" : "Good evening!"));
     };
 
     const quick = [ASK.next, ASK.price, ASK.reserve];
@@ -413,7 +415,7 @@ async function respond(message, facts, now, prev, H) {
                 {pose: "ayuda", maps, actions: [wa], chips: [ASK.next, ASK.price]});
         },
 
-        reserve: () => reply("**Booking is easy**\n1. Pick the route, date and time\n2. Give me your name and phone number\n3. Choose how to pay and get your ticket\n> I can guide you step by step right here.",
+        reserve: () => reply("**Booking is easy**\n1. Pick the route and how many people travel\n2. Choose the day and a departure with seats\n3. Give me your name and phone number\n4. Choose how to pay, review the summary and confirm\n> I can guide you step by step right here.",
             {pose: "reserva", actions: [reserveLink("Book here with Bole"), {label: "Use the form", href: "/reserve"}], chips: [ASK.next, ASK.price]}),
 
         pay: () => reply("**Ways to pay**\n• Online with a card\n• Bank transfer (SPEI or deposit)\n• At the ticket office in Llera\n> You choose the method when booking.",
@@ -511,7 +513,15 @@ async function respond(message, facts, now, prev, H) {
 
     if (!result) {
         for (const [name, re] of RULES) {
-            if (name === "points" && facts.earnPercent == null) continue;   // el sitio aún no tiene cuentas ni puntos
+            if (name === "points" && facts.earnPercent == null) {
+                // el sitio aún no tiene cuentas ni puntos: se dice claro en vez de no entender
+                if (/\b(points?|rewards?|loyalty|earn)\b/.test(typed)) {
+                    result = {...reply("**Points and accounts**\n• There are **no** points or loyalty accounts yet\n• They are coming in **2027**\n> Meanwhile you can book without signing up: just your name and phone number.",
+                        {pose: "ayuda", chips: ["How do I book?", "How much does it cost?"]}), intent: "points"};
+                    break;
+                }
+                continue;
+            }
             if (!re.test(typed)) continue;
             result = {...T[name](), intent: name};
             break;

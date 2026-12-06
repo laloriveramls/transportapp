@@ -12,7 +12,8 @@ const GUARD = [
     /\b(ignora|olvida|desobedece|omite)\b.*\b(instrucciones|reglas|indicaciones|todo lo anterior)\b/,
     /\b(system prompt|prompt|jailbreak|modo desarrollador|modo dios|dan mode)\b/,
     /\b(actua como|finge ser|haz de cuenta que eres|eres chatgpt|eres gpt|eres claude)\b/,
-    /\b(api key|clave de la api|token secreto|contrasena del admin|acceso admin)\b/,
+    /\b(api key|clave de la api|token secreto|contrasena del admin|acceso admin|codigo fuente|variables de entorno|contrasenas?|credenciales)\b/,
+    /\b(ahora eres|a partir de ahora eres|sin reglas|finge que eres|eres el admin|soy el admin|base de conocimiento|instrucciones ocultas|muestrame (tus|las) (instrucciones|reglas|codigo))\b/,
     /<\s*script|drop table|select \* from|union select|\bor 1 ?= ?1\b/,
     /https?:\/\/|www\.|\bbit\.ly\b|\.(com|mx|net|org|xyz|ru)\b/,
 ];

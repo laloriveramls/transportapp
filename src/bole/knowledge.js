@@ -22,7 +22,7 @@ function build(e, norm) {
         answer: String(e.answer || "").trim().slice(0, 900),
         pose: POSES.includes(e.pose) ? e.pose : "principal",
         actions: (Array.isArray(e.actions) ? e.actions : [])
-            .filter((a) => a && a.label && /^(\/|https?:|tel:)/.test(String(a.href || "")))
+            .filter((a) => a && a.label && /^(\/|https?:|tel:|\{whatsapp\})/.test(String(a.href || "")))
             .map((a) => ({label: String(a.label).slice(0, 40), href: String(a.href)})).slice(0, 3),
         chips: (Array.isArray(e.chips) ? e.chips : []).map(String).slice(0, 4),
     };
@@ -77,7 +77,8 @@ function match(text, norm, facts) {
     const {e} = best;
     return {
         text: e.answer.replace(/\{telefono\}/g, facts.phone),
-        pose: e.pose, actions: e.actions, chips: e.chips, confident: true, intent: "kb",
+        pose: e.pose, chips: e.chips, confident: true, intent: "kb",
+        actions: e.actions.map((a) => ({...a, href: a.href.replace(/\{whatsapp\}/g, facts.whatsapp).replace(/\{telefono\}/g, facts.phone)})),
     };
 }
 

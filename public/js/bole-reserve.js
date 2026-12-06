@@ -32,6 +32,8 @@
         return new Date(iso + "T12:00:00").toLocaleDateString("es-MX", {weekday: "short", day: "numeric", month: "short"}).replace(",", "");
     }
 
+    const WEEKDAYS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+    const WEEKDAY_PREFIX = /^(el |este |proximo |para el |para este )+/;
     const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
     // "hoy", "mañana", "pasado mañana", "5/12", "5 de diciembre": devuelve AAAA-MM-DD o undefined
@@ -41,7 +43,15 @@
         if (n === "hoy") iso = today;
         else if (n === "manana") iso = addDays(today, 1);
         else if (n === "pasado manana") iso = addDays(today, 2);
-        else {
+        else if (WEEKDAYS.includes(n.replace(WEEKDAY_PREFIX, ""))) {
+            // "viernes", "el viernes", "este sábado": el próximo (hoy cuenta si es ese día)
+            const want = WEEKDAYS.indexOf(n.replace(WEEKDAY_PREFIX, ""));
+            const [y0, m0, d0] = today.split("-").map(Number);
+            const now = new Date(Date.UTC(y0, m0 - 1, d0)).getUTCDay();
+            iso = addDays(today, (want - now + 7) % 7);
+        } else if (/^(?:en |dentro de )?\d{1,2} dias?$/.test(n)) {
+            iso = addDays(today, Number(n.match(/\d{1,2}/)[0]));
+        } else {
             let d, m, y;
             let hit = n.match(/^(\d{1,2})[\/ ](\d{1,2})(?:[\/ ](\d{2,4}))?$/);
             if (hit) { d = +hit[1]; m = +hit[2]; y = hit[3] ? +hit[3] : null; }
@@ -89,6 +99,10 @@
         date: null, time: null, timeRaw: null, wantTime: null,
         name: null, phone: null, method: null, usePoints: null,
     });
+
+    // "Paso 2 de 5": solo cuenta los pasos que faltan (los que ya traía el flujo no se preguntan)
+    let progress = {at: 0, total: 0};
+    const tag = (text) => (progress.total > 1 && progress.at ? `${text}\n> Paso ${progress.at} de ${progress.total}` : text);
 
     // Pregunta con botones; también acepta que la persona escriba (opts.parse o coincidir con un botón)
     function choose(text, items, o = {}) {
@@ -159,7 +173,7 @@
 
     /* ---------- Pasos ---------- */
     async function stepType() {
-        s.type = await choose("¿Qué quieres reservar?", [
+        s.type = await choose(tag("¿Qué quieres reservar?"), [
             {label: "Un lugar", value: "PASSENGER", aliases: ["pasaje", "lugar", "viaje", "pasajero"]},
             {label: "Enviar un paquete", value: "PACKAGE", aliases: ["paquete", "envio"]},
         ]);
@@ -168,7 +182,7 @@
     async function stepRoute() {
         const v = cityShort(opts.labels.VIC);
         const l = cityShort(opts.labels.LLE);
-        const kind = await choose("¿Cuál es tu ruta?", [
+        const kind = await choose(tag("¿Cuál es tu ruta?"), [
             {label: `${v} → ${l}`, value: "V2L"},
             {label: `${l} → ${v}`, value: "L2V"},
             {label: "Desde o hacia un ejido", value: "STOP", aliases: ["ejido", "ejidos", "parada"]},
@@ -199,11 +213,24 @@
             const hit = n.match(/^(\d{1,2})$/);
             return hit && +hit[1] <= max ? +hit[1] : undefined;
         };
+        let said = null;     // niños dichos en la misma frase: "2 adultos y 1 niño"
+        const together = (t, n) => {
+            const a = n.match(/(\d{1,2})\s*(adultos?|personas?|pasajeros?|grandes?)/);
+            const c = n.match(/(\d{1,2})\s*(ninos?|menores|chicos?|peques?)/);
+            if (!c && !(a && /\b(y|con)\b/.test(n))) return count(t, n);
+            const adults = a ? +a[1] : 0;
+            const kids = c ? +c[1] : 0;
+            if (adults + kids < 1 || adults + kids > max) return undefined;
+            said = kids;
+            return adults;
+        };
         for (;;) {
-            s.adults = await choose("¿Cuántos adultos viajan?", [1, 2, 3, 4].map((n) => ({label: String(n), value: n})), {
-                parse: count, placeholder: "O escribe otro número", inputMode: "numeric", hint: `Dime un número del 0 al ${max}.`,
+            said = null;
+            s.adults = await choose(tag("¿Cuántos adultos viajan?"), [1, 2, 3, 4].map((n) => ({label: String(n), value: n})), {
+                parse: together, placeholder: "O escribe: 2 adultos y 1 niño",
+                hint: `Dime un número del 0 al ${max}, o algo como "2 adultos y 1 niño".`,
             });
-            s.children = await choose(`¿Y niños de ${opts.childMin} a ${opts.childMax} años?`,
+            s.children = said !== null ? said : await choose(`¿Y niños de ${opts.childMin} a ${opts.childMax} años?`,
                 [{label: "Ninguno", value: 0, aliases: ["0", "no"]}, {label: "1", value: 1}, {label: "2", value: 2}, {label: "3", value: 3}], {
                     parse: count, placeholder: "O escribe otro número", inputMode: "numeric", hint: `Dime un número del 0 al ${max}.`,
                 });
@@ -215,7 +242,7 @@
     }
 
     async function stepDetails() {
-        s.details = await ask("¿Qué vas a enviar? Descríbelo en pocas palabras (por ejemplo: caja mediana con ropa).", (t) => {
+        s.details = await ask(tag("¿Qué vas a enviar? Descríbelo en pocas palabras (por ejemplo: caja mediana con ropa)."), (t) => {
             const v = t.trim();
             return v.length >= 3 ? {ok: true, value: v.slice(0, 200)} : {ok: false, message: "Cuéntame un poco más de lo que envías."};
         }, {placeholder: "Qué envías…"});
@@ -227,9 +254,9 @@
             const iso = addDays(opts.today, i);
             items.push({label: i === 0 ? "Hoy" : (i === 1 ? "Mañana" : dateLabel(iso, opts.today)), value: iso});
         }
-        s.date = await choose("¿Para qué día?", items, {
-            parse: (t) => parseDate(t, opts.today), placeholder: "O escribe: 15/12",
-            hint: "No entendí la fecha. Elige una de abajo o escribe algo como 15/12 (hasta 60 días).",
+        s.date = await choose(tag("¿Para qué día?"), items, {
+            parse: (t) => parseDate(t, opts.today), placeholder: "O escribe: viernes, 15/12",
+            hint: "No entendí la fecha. Elige una de abajo o escribe algo como viernes, 15/12 o en 3 días (hasta 60 días).",
         });
         s.time = null; s.timeRaw = null;
     }
@@ -262,7 +289,7 @@
                 await stepDate();
                 continue;
             }
-            const pick = await choose(`Estas son las salidas con lugar${who} para **${when}**. ¿Cuál prefieres?`,
+            const pick = await choose(tag(`Estas son las salidas con lugar${who} para **${when}**. ¿Cuál prefieres?`),
                 slots.map((sl) => ({
                     label: time12(sl.hhmm) + (sl.available <= 5 ? ` · quedan ${sl.available}` : ""),
                     value: sl, aliases: [time12(sl.hhmm), sl.hhmm],
@@ -276,7 +303,7 @@
     async function stepContact() {
         const c = opts.customer;
         s.name = await ask(
-            "Ahora tus datos de contacto.\n¿A nombre de quién va la reserva? Así aparecerá en tu boleto.\n> Solo los usamos para tu reserva y para que consultes tu boleto.",
+            tag("Ahora tus datos de contacto.\n¿A nombre de quién va la reserva? Así aparecerá en tu boleto.\n> Solo los usamos para tu reserva y para que consultes tu boleto."),
             (t) => {
                 const v = t.trim().replace(/\s+/g, " ");
                 return v.length >= 2 && !/^\d+$/.test(v) ? {ok: true, value: v.slice(0, 80)} : {ok: false, message: "Escribe tu nombre, por favor."};
@@ -291,7 +318,7 @@
     }
 
     async function stepPay() {
-        s.method = await choose("¿Cómo vas a pagar?", [
+        s.method = await choose(tag("¿Cómo vas a pagar?"), [
             {label: "En taquilla (oficina de Llera)", value: "TAQUILLA", aliases: ["taquilla", "efectivo"]},
             {label: "Transferencia", value: "TRANSFERENCIA", aliases: ["spei", "deposito"]},
             {label: "En línea con tarjeta", value: "ONLINE", aliases: ["tarjeta", "en linea", "linea"]},
@@ -397,14 +424,26 @@
 
     /* ---------- Flujo principal ---------- */
     async function fillMissing() {
-        if (!s.type) await stepType();
-        if (!s.from) await stepRoute();
-        if (s.type === "PASSENGER" && s.adults === null) await stepPeople();
-        if (s.type === "PACKAGE" && !s.details) await stepDetails();
-        if (!s.date) await stepDate();
-        if (!s.time) await stepTime();
-        if (!s.name || !s.phone) await stepContact();
-        if (!s.method) await stepPay();
+        const pending = () => [
+            !s.type, !s.from,
+            s.type === "PACKAGE" ? !s.details : s.adults === null,
+            !s.date, !s.time, !s.name || !s.phone, !s.method,
+        ].filter(Boolean).length;
+        const total = pending();
+        const go = async (needed, step) => {
+            if (!needed) return;
+            progress = {at: total - pending() + 1, total};
+            await step();
+        };
+        await go(!s.type, stepType);
+        await go(!s.from, stepRoute);
+        await go(s.type === "PASSENGER" && s.adults === null, stepPeople);
+        await go(s.type === "PACKAGE" && !s.details, stepDetails);
+        await go(!s.date, stepDate);
+        await go(!s.time, stepTime);
+        await go(!s.name || !s.phone, stepContact);
+        await go(!s.method, stepPay);
+        progress = {at: 0, total: 0};
     }
 
     async function run() {
@@ -451,6 +490,17 @@
                 s.from = prefill.from;
                 s.to = prefill.to;
                 s.direction = directionOf(s.from, s.to);
+            }
+
+            if (!s.date && /^\d{4}-\d{2}-\d{2}$/.test(String(prefill.date || "")) && prefill.date >= opts.today) s.date = prefill.date;
+
+            // Personas que ya dijo en el chat ("2 adultos y 1 niño"): no se vuelven a preguntar
+            const pa = Number(prefill.adults) || 0;
+            const pc = Number(prefill.children) || 0;
+            if (s.type !== "PACKAGE" && pa + pc >= 1 && pa + pc <= opts.maxSeats) {
+                s.type = s.type || "PASSENGER";
+                s.adults = pa;
+                s.children = pc;
             }
 
             await B.say("¡Claro! Te guío paso a paso. Puedes escribir **cancelar** cuando quieras.", {pose: "reserva"});

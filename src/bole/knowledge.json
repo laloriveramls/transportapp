@@ -18,6 +18,193 @@
         "¿Hay lugares disponibles?",
         "¿Cómo reservo?"
       ]
+    },
+    {
+      "keywords": [
+        "que vehiculo",
+        "que vehiculos",
+        "tipo de vehiculo",
+        "que unidad",
+        "que unidades",
+        "tipo de unidad",
+        "como son las unidades",
+        "como es la unidad",
+        "en que viajo",
+        "en que viajan",
+        "en que se viaja",
+        "en que van",
+        "que camioneta",
+        "en la van",
+        "en la camioneta",
+        "caben en la van",
+        "caben en la camioneta",
+        "es camioneta",
+        "xpander",
+        "hiace",
+        "toyota",
+        "mitsubishi",
+        "es autobus o",
+        "es camion o",
+        "autobus o camioneta",
+        "camion o camioneta",
+        "camioneta o autobus",
+        "camioneta o camion",
+        "es un autobus",
+        "es un camion",
+        "que carro es",
+        "en que carro",
+        "que coche es",
+        "en que coche"
+      ],
+      "answer": "**Nuestras unidades**\n• **Camioneta Mitsubishi Xpander**: 7 lugares\n• **Van Toyota Hiace**: 14 lugares\n• Todas tienen **aire acondicionado** y **cinturones de seguridad**\n• El equipaje va en la **cajuela**\n> Usamos una u otra según la demanda de cada salida.",
+      "pose": "ayuda",
+      "chips": [
+        "¿A qué hora sale el próximo?",
+        "¿Hay lugares disponibles?",
+        "¿Cómo reservo?"
+      ]
+    },
+    {
+      "keywords": [
+        "aire acondicionado",
+        "tiene aire",
+        "tienen aire",
+        "con aire",
+        "cinturon",
+        "cinturones",
+        "cajuela",
+        "maletero"
+      ],
+      "answer": "**Comodidad y seguridad**\n• Las unidades tienen **aire acondicionado** y **cinturones de seguridad**\n• El equipaje va en la **cajuela**\n> Viajas en camioneta Mitsubishi Xpander (7 lugares) o van Toyota Hiace (14 lugares), según la demanda.",
+      "pose": "ayuda",
+      "chips": [
+        "¿Qué vehículo es?",
+        "¿Cómo reservo?"
+      ]
+    },
+    {
+      "keywords": [
+        "tienen puntos",
+        "hay puntos",
+        "tiene puntos",
+        "acumular puntos",
+        "acumulan puntos",
+        "ganar puntos",
+        "ganan puntos",
+        "como gano puntos",
+        "puntos de lealtad",
+        "programa de lealtad",
+        "cuenta de lealtad",
+        "tarjeta de lealtad",
+        "lealtad",
+        "recompensas",
+        "puntos y cuenta",
+        "crear cuenta",
+        "crear una cuenta",
+        "registrarme",
+        "registrarse",
+        "mis puntos",
+        "canjear puntos",
+        "usar mis puntos"
+      ],
+      "answer": "**Puntos y cuenta**\n• Por ahora **no hay** puntos ni cuenta de lealtad\n• Llegarán en **2027**\n> Mientras tanto reservas sin registrarte: solo necesitas tu nombre y teléfono.",
+      "pose": "ayuda",
+      "chips": [
+        "¿Cómo reservo?",
+        "¿Cuánto cuesta?"
+      ]
+    },
+    {
+      "keywords": [
+        "perdi mi salida",
+        "perdi la salida",
+        "perdi el camion",
+        "perdi mi camion",
+        "perdi el viaje",
+        "perdi mi viaje",
+        "perdi la corrida",
+        "pierdo mi salida",
+        "pierdo el camion",
+        "pierdo la salida",
+        "pierdo mi viaje",
+        "si pierdo",
+        "se me fue el camion",
+        "se me paso el camion",
+        "me dejo el camion",
+        "me dejaron",
+        "llego tarde",
+        "llegue tarde",
+        "voy tarde",
+        "voy a llegar tarde",
+        "se me hace tarde",
+        "me quede dormido",
+        "me esperan",
+        "me esperan un poco",
+        "tolerancia",
+        "retraso mio"
+      ],
+      "answer": "**Si pierdes tu salida o llegas tarde**\nComunícate con nosotros por WhatsApp o llamada al **{telefono}**.\n> Ten a la mano tu código de reserva.",
+      "pose": "ayuda",
+      "actions": [
+        {
+          "label": "WhatsApp",
+          "href": "{whatsapp}"
+        },
+        {
+          "label": "Llamar",
+          "href": "tel:+528344756376"
+        }
+      ],
+      "chips": [
+        "¿A qué hora sale el próximo?",
+        "¿Cómo reservo?"
+      ]
+    },
+    {
+      "keywords": [
+        "quien es tu jefe",
+        "quien es tu dueno",
+        "quien es el dueno",
+        "quien te hizo",
+        "quien te creo",
+        "quien te programo",
+        "quien te manda",
+        "para quien trabajas"
+      ],
+      "answer": "Soy **Bole**, el asistente virtual del sitio de Transporte Victoria. Detrás de mí está el equipo del servicio.\n> Si quieres hablar con una persona, escríbenos por WhatsApp o llama al **{telefono}**.",
+      "pose": "bienvenida",
+      "actions": [
+        {
+          "label": "WhatsApp",
+          "href": "{whatsapp}"
+        }
+      ],
+      "chips": [
+        "¿A qué hora sale el próximo?",
+        "¿Cómo reservo?"
+      ]
+    },
+    {
+      "keywords": [
+        "quien soy yo",
+        "quien soy",
+        "sabes quien soy",
+        "me conoces",
+        "como me llamo",
+        "cual es mi nombre"
+      ],
+      "answer": "No sé quién eres: no tengo tus datos ni guardo conversaciones con tu nombre.\n> Si buscas una reserva tuya, entra a **Mis boletos** y búscala con tus datos.",
+      "pose": "ayuda",
+      "actions": [
+        {
+          "label": "Mis boletos",
+          "href": "/mis-boletos"
+        }
+      ],
+      "chips": [
+        "¿Cómo reservo?",
+        "¿A qué hora sale el próximo?"
+      ]
     }
   ]
 }

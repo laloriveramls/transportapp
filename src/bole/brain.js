@@ -206,7 +206,8 @@ function intents(f) {
             const text = ctx.text || "";
             // Si saludó con "buenas tardes", se le contesta igual; si no, según la hora
             const said = /\bbuenos dias\b|\bbuen dia\b/.test(text) ? "¡Buenos días!" : /\bbuenas tardes\b/.test(text) ? "¡Buenas tardes!" : /\bbuenas noches\b/.test(text) ? "¡Buenas noches!" : null;
-            const byHour = hour < 12 ? "¡Buenos días!" : (hour < 19 ? "¡Buenas tardes!" : "¡Buenas noches!");
+            // 00:00–05:59 noches · 06:00–11:59 días · 12:00–19:59 tardes · 20:00–23:59 noches
+            const byHour = hour < 6 ? "¡Buenas noches!" : (hour < 12 ? "¡Buenos días!" : (hour < 20 ? "¡Buenas tardes!" : "¡Buenas noches!"));
             const pick = (list) => list[Math.floor(Math.random() * list.length)];
             const hello = said || (/^(hola\w*|holi|hey|que tal|que onda|que hubo)\b/.test(text) && Math.random() < 0.5 ? pick(["¡Hola!", "¡Hola, qué gusto!", "¡Hey, hola!"]) : byHour);
             const how = /\b(como estas|como esta|como andas|que tal estas|como te va)\b/.test(text) ? " ¡Muy bien, gracias por preguntar!" : "";
@@ -244,18 +245,26 @@ function intents(f) {
             const now = nowMTY(ctx.now);
             const lines = [];
             const actions = [];
+            const firsts = [];
             [["VIC_TO_LLE", v, l], ["LLE_TO_VIC", l, v]].filter(([dir]) => !ctx.dir || ctx.dir === dir).forEach(([dir, from, to]) => {
                 const times = f.times[dir];
                 const n = ctx.tomorrow && times.length
                     ? {hhmm: times[0], date: addDays(now.iso, 1), today: false, inMin: null}
                     : nextDeparture(times, now);
                 if (!n) return;
-                const when = n.today ? `hoy ${time12(n.hhmm)}, ${etaText(n.inMin)}` : `mañana ${time12(n.hhmm)}`;
+                // Siempre con fecha explícita ("hoy, sábado 5 de diciembre"): la misma salida nunca cambia de etiqueta
+                const day = dates.labelFor(n.date, now.iso);
+                const when = n.today ? `${day}, ${time12(n.hhmm)}, ${etaText(n.inMin)}` : `${day}, ${time12(n.hhmm)}`;
                 lines.push(`• **${route(from, to)}**: ${when}`);
                 actions.push(reserveLink(`Reservar ${route(from, to)} ${time12(n.hhmm)}`, {direction: dir, time: n.hhmm, date: n.date}));
+                firsts.push({n, day});
             });
             if (!lines.length) return reply(`Por ahora no tengo horarios publicados.\n> Escríbenos al **${f.phone}**.`, {pose: "sin-resultados", actions: [wa]});
-            const head = ctx.tomorrow ? "**Primeras salidas de mañana**" : "**Próximas salidas**";
+            // De noche (20:00 a 05:59) y sin salida cerca: se dice que no hay servicio antes de dar la primera
+            const nightNow = now.minutes >= 20 * 60 || now.minutes < 6 * 60;
+            const quiet = !ctx.tomorrow && nightNow && firsts.every(({n}) => !n.today || n.inMin > 120);
+            const head = quiet ? `**No hay servicio esta noche**\nLa primera salida es ${firsts[0].day}, ${time12(firsts[0].n.hhmm)}.`
+                : ctx.tomorrow ? "**Primeras salidas de mañana**" : "**Próximas salidas**";
             return reply(`${head}\n${lines.join("\n")}\n> ¿Quieres saber si hay lugar? Pregúntame por los lugares disponibles.`, {dir: ctx.dir || "", pose: "reserva", actions, chips: ["¿Cuánto cuesta?", "Ver todos los horarios"]});
         },
 
@@ -282,8 +291,8 @@ function intents(f) {
             }
 
             const head = tomorrow
-                ? `**Salidas de mañana**${ctx.tomorrow ? "" : "\n> Hoy ya salieron todas."}`
-                : "**Salidas de hoy**";
+                ? `**Salidas de ${dates.labelFor(dates.addDays(now.iso, 1), now.iso)}**${ctx.tomorrow ? "" : "\n> Hoy ya salieron todas."}`
+                : `**Salidas de ${dates.labelFor(now.iso, now.iso)}**`;
             const foot = tomorrow ? "" : "\n> Tachadas: ya salieron. Resaltada: la próxima de cada ruta.";
             return reply(`${head}\n${table.join("\n")}${foot}`, {
                 dir: ctx.dir || "",
@@ -321,9 +330,25 @@ function intents(f) {
             });
         },
 
-        package: () => reply(
+        package: (ctx = {}) => {
+            // Con un ejido nombrado se da el precio directo de ese ejido
+            const stop = ctx.stops && ctx.stops[0];
+            const fare = stop ? f.fares.find((x) => x.code === stop.code) : null;
+            if (fare) {
+                const t = ctx.text || "";
+                const asksV = /\bvictoria\b/.test(t);
+                const asksL = /\bllera\b/.test(t);
+                const only = asksV && !asksL ? "toVic" : (asksL && !asksV ? "toLle" : "");
+                const rows = [];
+                if (!only || only === "toLle") rows.push(`• **${plainStop(stop.label)} ↔ ${ls}**: **${mxn(fare.toLle.pack)}** por paquete`);
+                if (!only || only === "toVic") rows.push(`• **${plainStop(stop.label)} ↔ ${vs}**: **${mxn(fare.toVic.pack)}** por paquete`);
+                return reply(`**Paquete desde o hacia ${plainStop(stop.label)}**\n${rows.join("\n")}\n> El precio es por envío y es el mismo de ida y de regreso.`,
+                    {stop: stop.code, pose: "principal", actions: [reserveLink("Enviar un paquete", {type: "PACKAGE"})], chips: ["¿Cuánto cuesta un pasaje?", "¿Cómo reservo?"]});
+            }
+            return reply(
             `**Paquetes**\n• Directo ${vs} ↔ ${ls}: **${mxn(f.pack)}** por envío\n• Desde o hacia un ejido: cuesta lo mismo que el **pasaje de adulto** de esa ruta\n• Paquetería dentro de ${ls}: **${mxn(f.localPack)}**\n> Al reservar elige la opción de paquete, el origen y el destino. Si me dices el ejido, te doy el precio exacto.`,
-            {pose: "principal", actions: [reserveLink("Enviar un paquete", {type: "PACKAGE"})], chips: ["¿Cuánto cuesta un pasaje?"]}),
+            {pose: "principal", actions: [reserveLink("Enviar un paquete", {type: "PACKAGE"})], chips: ["¿Cuánto cuesta un pasaje?"]});
+        },
 
         child: () => reply(
             `**Niños**\n• De ${f.childMin} a ${f.childMax} años: **${mxn(f.child)}**\n• Desde los ${f.childMax + 1} años: tarifa de adulto (**${mxn(f.adult)}**)\n> Al reservar indicas cuántos niños viajan.`,
@@ -399,29 +424,42 @@ function intents(f) {
 
         reserve: (ctx = {}) => {
             const generic = reply(
-                "**Reservar es fácil**\n1. Elige ruta, fecha y horario\n2. Dame tu nombre y teléfono\n3. Escoge cómo pagar y recibe tu boleto\n> Puedo guiarte paso a paso aquí mismo.",
+                "**Reservar es fácil**\n1. Elige la ruta y cuántas personas viajan\n2. Escoge el día y la salida con lugar\n3. Dame tu nombre y teléfono\n4. Elige cómo pagar, revisa el resumen y confirma\n> Puedo guiarte paso a paso aquí mismo; también entiendo \"el viernes\" o \"2 adultos y 1 niño\".",
                 {pose: "reserva", actions: [reserveLink("Reservar aquí con Bole"), {label: "Usar el formulario", href: "/reserve"}], chips: ["¿A qué hora sale el próximo?", "¿Cuánto cuesta?"]});
-            if (!ctx.text || !ctx.dir) return generic;
-            // "quiero reservar el viernes a las 9 de Victoria": se deja listo el formulario con lo que ya dijo
+            if (!ctx.text) return generic;
+            // "quiero reservar el viernes a las 9 de Victoria para 2 adultos y 1 niño": se deja listo lo que ya dijo
             const today = nowMTY(ctx.now).iso;
             const day = dates.parseDate(ctx.text, today);
             const wanted = dates.parseTime(ctx.text);
-            if (!day && !wanted) return generic;
+            const adults = countOf(ctx.text, "adultos?|personas?|pasajeros?|boletos?|lugares?|asientos?|gente|mayores");
+            const kids = countOf(ctx.text, "ninos?|ninas?|menores|chamacos?|hijos?");
+            const people = adults + kids >= 1 && adults + kids <= f.maxPassengers && !/\b(paquetes?|envios?|cajas?)\b/.test(ctx.text)
+                ? {adults: adults || (kids ? 1 : 0), children: kids} : null;
+            if (!ctx.dir) {
+                return people ? reply(
+                    `**Te dejo lista tu reserva**\n• ${day ? day.label + ", " : ""}${people.adults} ${people.adults === 1 ? "adulto" : "adultos"}${people.children ? ` y ${people.children} ${people.children === 1 ? "niño" : "niños"}` : ""}\n> Te pregunto la ruta${day ? "" : ", el día"} y tus datos.`,
+                    {pose: "reserva", actions: [reserveLink("Continuar mi reserva", {...people, ...(day ? {date: day.iso} : {})})], chips: ["¿Cuánto cuesta?", "¿A qué hora sale el próximo?"]}) : generic;
+            }
+            if (!day && !wanted && !people) return generic;
             const times = f.times[ctx.dir] || [];
             const hit = wanted ? dates.matchTimes(times, wanted)[0] : null;
             const [from, to] = ctx.dir === "VIC_TO_LLE" ? [v, l] : [l, v];
-            const when = [day ? day.label : "", hit ? time12(hit) : ""].filter(Boolean).join(", ");
+            const who = people ? `${people.adults} ${people.adults === 1 ? "adulto" : "adultos"}${people.children ? ` y ${people.children} ${people.children === 1 ? "niño" : "niños"}` : ""}` : "";
+            const when = [day ? day.label : "", hit ? time12(hit) : "", who].filter(Boolean).join(", ");
             const gone = hit && day && day.iso === today && minutesOf(hit) < nowMTY(ctx.now).minutes;
             const miss = wanted && !hit ? "\n> A esa hora no sale ninguno; te dejo elegir otra al reservar."
                 : gone ? "\n> Ojo: esa salida de hoy ya salió. Puedes elegir otra fecha al reservar." : "";
             return reply(
-                `**Te dejo lista tu reserva**\n• ${route(from, to)}${when ? "\n• " + when : ""}${miss}\n> Falta tu nombre, teléfono y cuántos viajan: eso lo pones al reservar.`,
-                {pose: "reserva", dir: ctx.dir, actions: [reserveLink("Continuar mi reserva", {direction: ctx.dir, ...(day ? {date: day.iso} : {}), ...(hit ? {time: hit} : {})})], chips: ["¿Hay lugares?", "¿Cuánto cuesta?"]});
+                `**Te dejo lista tu reserva**\n• ${route(from, to)}${when ? "\n• " + when : ""}${miss}\n> Falta ${people ? "tu nombre y teléfono" : "tu nombre, teléfono y cuántos viajan"}: eso lo pones al reservar.`,
+                {pose: "reserva", dir: ctx.dir, actions: [reserveLink("Continuar mi reserva", {direction: ctx.dir, ...(day ? {date: day.iso} : {}), ...(hit ? {time: hit} : {}), ...(people || {})})], chips: ["¿Hay lugares?", "¿Cuánto cuesta?"]});
         },
 
-        pay: () => reply(
-            "**Formas de pago**\n• En línea con tarjeta\n• Transferencia (SPEI o depósito)\n• En taquilla, en la oficina de Llera\n> Eliges el método al reservar.",
-            {pose: "pago", actions: [reserveLink()]}),
+        pay: (ctx = {}) => {
+            const cash = /\b(efectivo|cash|billetes?|monedas?|en el (camion|autobus|carro|coche|van|camioneta)|al abordar|cuando me suba)\b/.test(ctx.text || "");
+            return reply(
+                `${cash ? "**Sí, también se puede pagar en efectivo al abordar**\nEs una de las formas de pago:" : "**Formas de pago**"}\n• En línea con tarjeta\n• Transferencia (SPEI o depósito)\n• En efectivo al abordar\n• En taquilla, en la oficina de Llera\n> Eliges el método al reservar.`,
+                {pose: "pago", actions: [reserveLink()]});
+        },
 
 
         tickets: () => reply(
@@ -455,7 +493,7 @@ const RULES = [
     ["package", /\b(paquete\w*|paqueteria|envio\w*|enviar|mandar|encomienda\w*|sobres?|cajas?|bultos?|mercancia|documentos?|encargos?|mandado)\b/],
     ["child", /\b(nino\w*|nina\w*|menor\w*|bebe\w*|hij[oa]s?|edad|nieto\w*|nieta\w*|sobrin\w*|chamac\w*|chiquit\w*|escuincl\w*|\d+ anos?)\b/],
     ["pay", /\b(pagar|pago|pagos|pagan|paga|se paga|transferencia|tarjeta|efectivo|taquilla|depositar?|deposito)\b/],
-    ["next", /\b(proxim\w*|siguiente|el que sigue|que sigue|ya no alcanzo|ya no alcanze|ahorita|ahora mismo|ya salio|todavia hay|alcanzo|sale hoy|hay hoy|manana)\b/],
+    ["next", /\b(proxim\w*|siguiente|el que sigue|que sigue|ya no alcanzo|ya no alcanze|ahorita|ahora mismo|ya salio|todavia hay|alcanzo|sale hoy|hay hoy|manana)\b|\b(camion\w*|autobus\w*|corridas?|salidas?) (para |de )?hoy\b|\bhay (algun |un )?(camion|autobus|corrida|salida)\b.*\bhoy\b/],
     ["schedule", /\b(temprano|sale algo|(en|por|de) la (noche|tarde)|de noche|en la madrugada|horarios?|corridas?|hora|horas|cuando sale\w*|salidas?|salen|a que hora)\b/],
 
     ["price", /\b(cuanto|precio\w*|cuesta\w*|costo\w*|tarifa\w*|vale|cobran|pasaje\w*|cobro|a como)\b/],
@@ -477,7 +515,8 @@ const RULE_WORDS = [...new Set(RULE_SOURCE.replace(/\\w\*/g, " ").match(/[a-zñ]
 const COMMON_WORDS = ("como llego llegar donde cuando cuanto quien que eres hola buenas dias tardes noches reservo reservar apartar " +
     "quiero necesito saber pasa viajar salir pueden pagar cuesta cuestan vale boleto sale salen hora horas hoy mañana ahorita " +
     "por favor ayuda ayudar informacion para tambien menores nino ninos adulto adultos mascota abordar bajar " +
-    "lleno llena lugares lugar cupo cupos asientos asiento espacio espacios quedan sobran disponibles disponible libres vacios").split(" ").map(norm);
+    "lleno llena lugares lugar cupo cupos asientos asiento espacio espacios quedan sobran disponibles disponible libres vacios " +
+    "llover llueve lloviendo llovera lluvia lluvias clima pronostico temperatura frio calor").split(" ").map(norm);
 
 // Temas que la gente pregunta pero que Bole no puede contestar sin una respuesta cargada en knowledge.json:
 // mejor reconocer que no lo sabe (y registrarlo) que responder otra cosa.
@@ -795,8 +834,11 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
     const typed = norm(message);
     const vocab = BASE_VOCAB.concat(RULE_WORDS, COMMON_WORDS, facts.stops.flatMap(stopAliases).flatMap((a) => a.split(" ")), knowledge.words(norm));
     const mathy = /\d\s*[+*\/×÷=]\s*\d|\b(raiz cuadrada|suma de|multiplica)\b/i.test(String(message));
+    // De 00:00 a 05:59 "mañana" es la mañana que viene (el mismo día calendario), no el día siguiente
+    const night = nowMTY(now).minutes < 6 * 60;
     const text = mathy ? "calculo" : correct(typed, vocab, RULE_STEMS)
-        .replace(/\b(en|por|de|durante|a) la manana\b/g, "$1 la temprano");
+        .replace(/\b(en|por|de|durante|a) la manana\b/g, "$1 la temprano")
+        .replace(/\b(pasado )?manana\b/g, (all, after) => (after || !night ? all : "hoy"));
     const prevIntent = FOLLOW_UP_INTENTS.concat(["reserve", "tickets"]).includes(prev.intent) ? prev.intent : "";
     const ctx = {
         now,
@@ -832,6 +874,12 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
     const capacity = capacityReply(text, facts);
     if (capacity) return {...capacity, intent: "reserve"};
 
+    // "quiero reservar el viernes para 2 adultos y 1 niño": va directo a la reserva, no a la tarifa de niños
+    if (/\b(reserv\w*|apart\w*|quiero ir|me anoto|apuntar)\b/.test(text) && !/\b(cuanto|costo|cuesta\w*|precio|total)\b/.test(text)
+        && countOf(text, "adultos?|personas?|pasajeros?|boletos?|lugares?|asientos?|gente|mayores|ninos?|ninas?|menores")) {
+        return {...table.reserve(ctx), intent: "reserve"};
+    }
+
     if (/\b(nino\w*|nina\w*|hij[oa]s?|bebe\w*|menor\w*)\b/.test(text) && /\b\d{1,2} anos?\b/.test(text) && !countOf(text, "adultos?|personas?")) {
         const aged = ageReply(text, facts);
         if (aged) return {...aged, intent: "child"};
@@ -845,7 +893,7 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
         || (["price", "child"].includes(prevIntent) && text.split(" ").length <= 6 ? totalReply({...ctx, text: ctx.text + " cuanto"}, facts) : null);
     if (total) return {...total, intent: "price"};
 
-    const edge = text.match(/\b(ultim[oa]s?|primer[oa]s?|mas temprano|mas tarde|mas noche)\b/);
+    const edge = text.match(/\b(ultim[oa]s?|primer[oa]?s?|mas temprano|mas tarde|mas noche)\b/);
     if (edge && (/\b(salida|salidas|sale|salen|camion|viaje|corrida|hora|temprano|tarde)\b/.test(text) || ["next", "schedule"].includes(prevIntent)) &&
         !/\b(lugares?|cupo|precio|cuanto|paquete)\b/.test(text)) {
         const r = firstLastReply(ctx, facts, /ultim|mas tarde|mas noche/.test(edge[1]) ? "last" : "first");
@@ -857,7 +905,7 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
         return {...exactTimeReply(ctx, facts, wantedTime), intent: "schedule"};
     }
 
-    if (ctx.tomorrow && /\b(horarios?|salidas|corridas?|todas)\b/.test(text)) return {...table.schedule(ctx), intent: "schedule"};
+    if ((ctx.tomorrow || (night && /\bmanana\b/.test(typed))) && /\b(horarios?|salidas|corridas?|todas)\b/.test(text)) return {...table.schedule(ctx), intent: "schedule"};
 
     // Otras ciudades: no hay ruta, y no se contesta con tarifas de Victoria–Llera como si la hubiera
     if (OTHER_CITIES.test(text) && !ctx.stops.length) {
@@ -873,7 +921,7 @@ async function thinkCore(message, facts, now = new Date(), prev = {}) {
     }
 
     if (/\b(clima|lluvi\w*|llov\w*|temperatura|calor|frio|pronostico)\b/.test(text)) {
-        return {...(await weatherReply(facts, ctx.tomorrow || /\b(pasado|pronostico|semana)\b/.test(text))), intent: "weather"};
+        return {...(await weatherReply(facts, ctx.tomorrow || /\bmanana\b/.test(typed) || /\b(pasado|pronostico|semana)\b/.test(text))), intent: "weather"};
     }
 
     // Duración: se mide con los tiempos de durations.json (si el ejido no tiene tiempo, lo dice)
@@ -1075,7 +1123,7 @@ function firstLastReply(ctx, f, kind) {
         const t = kind === "last" ? times[times.length - 1] : times[0];
         const today = !ctx.tomorrow && minutesOf(t) >= now.minutes;
         if (!today) tomorrowUsed = true;
-        lines.push(`• **${shortCity(from)} → ${shortCity(to)}**: ${time12(t)}${today ? "" : " (mañana)"}`);
+        lines.push(`• **${shortCity(from)} → ${shortCity(to)}**: ${dates.labelFor(today ? now.iso : addDays(now.iso, 1), now.iso)}, ${time12(t)}`);
         actions.push(reserveLink(`Reservar ${time12(t)}`, {direction: dir, time: t, date: today ? now.iso : addDays(now.iso, 1)}));
     });
     const head = kind === "last" ? "**Última salida**" : "**Primera salida**";
@@ -1230,6 +1278,7 @@ function factSheet(f, now = new Date()) {
         `Paquete dentro de ${l}: ${mxn(f.localPack)}.`,
         ["VIC", "LLE"].map((k) => { const p = f.places[k] || {}; return `Punto de salida en ${k === "VIC" ? v : l}: ${[p.address && "dirección " + p.address, p.reference && "referencia " + p.reference].filter(Boolean).join(", ") || "sin dirección escrita (solo mapa; no inventes una)"}.`; }).join(" "),
         "Pago: en línea con tarjeta, transferencia o en taquilla al abordar.",
+        "Unidades: camioneta Mitsubishi Xpander (7 lugares) y van Toyota Hiace (14 lugares), según la demanda. Tienen aire acondicionado y cinturones; el equipaje va en la cajuela.",
         `Contacto humano: WhatsApp/teléfono ${f.phone}. Cancelaciones y reembolsos los atiende el equipo por ahí.`,
         "Páginas: /reserve (reservar), /mis-boletos, /#horarios, /#mapa, /#servicio (tarifas).",
     ].join("\n");
