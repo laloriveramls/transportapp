@@ -148,10 +148,12 @@ function homeFaqs(pricing, vicLocations, {templates, cityLabels} = {}) {
     const faqs = [
         {
             question: "¿Cómo reservo mi lugar?",
+            covered: true, // la portada ya lo muestra como pasos
             answer: `Toca Reservar, elige tu ruta, la fecha y un horario con lugares disponibles, captura tus datos y paga en taquilla, por transferencia o en línea. Si prefieres, escríbenos por WhatsApp al ${PHONE_DISPLAY}.`,
         },
         {
             question: "¿Cuánto cuesta el viaje?",
+            covered: true, // calculadora y tarifas por parada
             answer:
                 `Entre ${vic} y ${lle} el pasaje cuesta ${adult} por adulto y ${child} por niño. ` +
                 `Las paradas en ejidos tienen su propia tarifa${range ? ` (${range})` : ""}, que cambia según el ejido y la dirección del viaje. ` +
@@ -165,6 +167,7 @@ function homeFaqs(pricing, vicLocations, {templates, cityLabels} = {}) {
         if (l2v) parts.push(sentence(`De ${lle} a ${vic}: ${l2v}`));
         faqs.push({
             question: "¿A qué hora salen las unidades?",
+            covered: true, // pestaña Horarios
             answer: `${parts.join(" ")} En la pestaña Horarios ves la lista completa y cuáles ya salieron hoy.`,
         });
     }
@@ -172,10 +175,12 @@ function homeFaqs(pricing, vicLocations, {templates, cityLabels} = {}) {
     faqs.push(
         {
             question: "¿Dónde abordo?",
+            covered: true, // pestaña Mapa
             answer: `Hay un punto de salida en ${vic} y otro en ${lle}. En la pestaña Mapa ves la ubicación y puedes abrir la ruta en Google Maps.`,
         },
         {
             question: "¿Hacen paradas en ejidos?",
+            covered: true, // tarifas por parada
             answer: stops.length
                 ? `Sí. Hacemos parada en ${joinList(stops.map((loc) => plainStopName(loc.label)))}. Al reservar elige tu ejido como origen o destino y el precio se ajusta solo.`
                 : "Sí, hay paradas en ejidos del camino. Al reservar elige tu ejido como origen o destino y el precio se ajusta solo.",
@@ -323,7 +328,8 @@ function offerCatalog(baseUrl, pricing) {
 
 function homeJsonLd({baseUrl, templates, pricing, vicLocations} = {}) {
     const site = cleanBaseUrl(baseUrl);
-    const faqs = homeFaqs(pricing, vicLocations, {templates});
+    // Solo las dudas que la portada muestra; las demás ya se ven como horarios, mapa, tarifas y pasos
+    const faqs = homeFaqs(pricing, vicLocations, {templates}).filter((item) => !item.covered);
     const graph = [
         localBusinessNode(site, {templates, pricing}),
         websiteNode(site),

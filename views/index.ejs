@@ -10,8 +10,8 @@
     }) %>
 
     <link rel="preload" as="image" href="/assets/logo-hero.webp" type="image/webp">
-    <link rel="preload" as="image" href="/assets/hero-road-800.webp" type="image/webp" media="(max-width: 900px)">
-    <link rel="preload" as="image" href="/assets/hero-road.webp" type="image/webp" media="(min-width: 901px)">
+    <link rel="preload" as="image" href="/assets/hero-road-full.jpg" type="image/jpeg" media="(max-width: 900px)">
+    <link rel="preload" as="image" href="/assets/hero-road-full.jpg" type="image/jpeg" media="(min-width: 901px)">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -54,7 +54,7 @@
                 </div>
                 <div class="home-brand-body">
                     <% if (isNavidad) { %>
-                    <p class="xmas-greeting"><%- include('partials/icon', { name: 'snowflake', size: 14 }) %> ¡Felices fiestas!</p>
+                    <p class="xmas-greeting"><%- include('partials/icon', { name: 'snowflake', size: 16 }) %><span class="xmas-greeting-copy"><b>¡Felices fiestas!</b></span></p>
                     <% } %>
                     <% if (nyYear) { %>
                     <p class="ny-greeting"><%- include('partials/icon', { name: 'party-popper', size: 14 }) %> <%= anioNuevoSaludo %></p>
@@ -159,7 +159,6 @@
                     <div class="schedule-legend" id="scheduleLegend">
                         <ul class="schedule-legend-list">
                             <li><span class="legend-chip is-next" aria-hidden="true"></span>Próxima</li>
-                            <li><span class="legend-chip" aria-hidden="true"></span>Disponible</li>
                             <li><span class="legend-chip is-past" aria-hidden="true"></span>Ya salió</li>
                         </ul>
                         <div class="schedule-status">
@@ -383,9 +382,6 @@
                                     </a>
                                 </div>
                                 <div class="map-actions-more">
-                                    <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="<%= firstView.open %>" data-map-open>
-                                        <%- include('partials/icon', { name: 'external-link', size: 15 }) %> Maps
-                                    </a>
                                     <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="<%= firstView.waze %>" data-map-waze>
                                         <%- include('partials/icon', { name: 'car', size: 15 }) %> Waze
                                     </a>
@@ -413,9 +409,11 @@
                     const packPrice = Number((typeof pricing !== "undefined" && pricing && pricing.package_price_mxn) || 120);
                     const mxn = (n) => `$${Number(n || 0).toFixed(0)}`;
                     const stops = (typeof vicLocations !== "undefined" && vicLocations) ? vicLocations : [];
-                    const faqItems = (typeof faqs !== "undefined" && Array.isArray(faqs) && faqs.length)
+                    const faqAll = (typeof faqs !== "undefined" && Array.isArray(faqs) && faqs.length)
                             ? faqs
                             : ((typeof homeFaqs === "function") ? homeFaqs(typeof pricing !== "undefined" ? pricing : null, stops) : []);
+                    // Las dudas que ya responden los horarios, el mapa, las tarifas o los pasos no se repiten aquí
+                    const faqItems = faqAll.filter((item) => !item.covered);
 
                     function groupStopsByPrice(priceKey) {
                         const byPrice = new Map();
@@ -450,6 +448,7 @@
                                             </div>
                                             <% } %>
                                         </div>
+                                        <p class="home-stops-hint">Toca tu parada para reservar con ese precio.</p>
                                         <% stopBoxes.forEach((box, i) => { %>
                                         <div class="home-stop-groups" data-home-stopbox="<%= box.key %>"<%= i === 0 ? '' : ' hidden' %>>
                                             <% box.groups.forEach((group) => { %>
@@ -476,7 +475,6 @@
                                 <section class="home-quote" aria-labelledby="quoteTitle">
                                     <div class="home-quote-head">
                                         <h4 id="quoteTitle"><span class="home-block-ico" aria-hidden="true"><%- include('partials/icon', { name: 'calculator', size: 16 }) %></span>Calcula tu viaje</h4>
-                                        <small>Directo Victoria / Llera</small>
                                     </div>
                                     <div class="home-quote-rows">
                                         <div class="home-quote-row">
@@ -528,12 +526,23 @@
 
                                 <aside class="home-faq" id="preguntas">
                                     <h4 class="home-block-title"><span class="home-block-ico" aria-hidden="true"><%- include('partials/icon', { name: 'circle-help', size: 16 }) %></span>Dudas frecuentes</h4>
-                                    <% faqItems.forEach((item) => { %>
-                                        <details class="home-faq-item">
-                                            <summary><%= item.question %></summary>
-                                            <p><%= item.answer %></p>
-                                        </details>
+                                    <div class="home-faq-grid">
+                                    <% faqItems.forEach((item) => {
+                                        const faqIcon = /paquete|envi/i.test(item.question) ? 'package' : (/persona|niñ/i.test(item.question) ? 'users' : 'circle-help');
+                                        // Resalta precios y cantidades para que se lean de un vistazo
+                                        const faqMark = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                                            .replace(/(\$\d[\d,]*|\b\d+ (?:personas|años)\b)/g, '<strong>$1</strong>');
+                                        const faqParts = String(item.answer).split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/).filter(Boolean).reduce((acc, part) => { if (acc.length && acc[acc.length - 1].length < 6) acc[acc.length - 1] += ' ' + part; else acc.push(part); return acc; }, []);
+                                    %>
+                                        <article class="home-faq-item">
+                                            <span class="home-faq-ico" aria-hidden="true"><%- include('partials/icon', { name: faqIcon, size: 18 }) %></span>
+                                            <div class="home-faq-copy">
+                                                <h5><%= item.question %></h5>
+                                                <% faqParts.forEach((part) => { %><p><%- faqMark(part) %></p><% }) %>
+                                            </div>
+                                        </article>
                                     <% }) %>
+                                    </div>
                                 </aside>
                             </div>
                         </div>
@@ -979,7 +988,6 @@
         const reserveLabel = root.querySelector("[data-map-reserve-label]");
         const go = root.querySelector("[data-map-go]");
         const goLabel = root.querySelector("[data-map-go-label]");
-        const open = root.querySelector("[data-map-open]");
         const waze = root.querySelector("[data-map-waze]");
         const share = root.querySelector("[data-map-share]");
         const shareLabel = root.querySelector("[data-map-share-label]");
@@ -1021,7 +1029,7 @@
             });
             go.href = view.go;
             goLabel.textContent = view.goLabel;
-            [[open, view.open], [waze, view.waze]].forEach(([link, url]) => {
+            [[waze, view.waze]].forEach(([link, url]) => {
                 link.hidden = !url;
                 if (url) link.href = url;
             });

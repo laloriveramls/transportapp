@@ -78,14 +78,13 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                 <p class="xmas-greeting"><%- include('partials/icon', { name: 'snowflake', size: 13 }) %> ¡Felices fiestas!</p>
                 <% } else if (rvYear) { %>
                 <p class="ny-greeting"><%- include('partials/icon', { name: 'party-popper', size: 13 }) %> <%= anioNuevoSaludo %></p>
-                <% } else { %>
-                <p class="home-kicker">Victoria - Llera</p>
                 <% } %>
                 <h1 class="home-brand-name">Reserva tu viaje<span class="visually-hidden"> Victoria - Llera</span></h1>
                 <p class="home-brand-tag">Pasaje y paquetería entre Ciudad Victoria y Llera de Canales.</p>
             </div>
         </div>
 
+        <%- include('partials/bole', { name: 'reserva', size: 150, cls: 'hero-bole' }) %>
         <div class="hero-actions home-reveal home-reveal-delay">
             <a class="btn home-cta-ghost" href="/">
                 <span class="btn-ico"><%- include('partials/icon', { name: 'house', size: 18 }) %></span>
@@ -121,18 +120,23 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                             <button type="button" class="nav-link wizard-step" data-step-target="2">
                                 <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'user', size: 14 }) %></span>
                                 <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
-                                <span class="wizard-lbl">Datos</span>
+                                <span class="wizard-lbl">Contacto</span>
                             </button>
                             <button type="button" class="nav-link wizard-step" data-step-target="3">
                                 <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'credit-card', size: 14 }) %></span>
                                 <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
-                                <span class="wizard-lbl">Pago</span>
+                                <span class="wizard-lbl">Método</span>
                             </button>
                             <button type="button" class="nav-link wizard-step" data-step-target="4">
                                 <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
                                 <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
-                                <span class="wizard-lbl">Listo</span>
+                                <span class="wizard-lbl">Confirmar</span>
                             </button>
+                            <span class="nav-link wizard-step wizard-step-pay" id="wizardPayStep" hidden aria-hidden="true">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'lock', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Pagar</span>
+                    </span>
                         </div>
                         <a class="home-tabs-wa" href="tel:+528344756376" title="Llamar al 834 475 6376">
                             <span class="home-tabs-wa-ico" aria-hidden="true"><%- include('partials/icon', { name: 'phone', size: 16 }) %></span>
@@ -461,7 +465,12 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                                     </button>
                                     <div class="rv-method-body d-none" id="onlineWrap">
                                         <p class="rv-method-lead">Pagas <b data-pay-amount>$0</b> con tarjeta.</p>
-                                        <p class="rv-method-note">Pagas después de confirmar, en la página de pago. La reserva queda pendiente hasta que lo completes.</p>
+                                        <ul class="rv-online-perks">
+                                            <li><span aria-hidden="true"><%- include('partials/icon', { name: 'shield-check', size: 18 }) %></span><div><b>Pago seguro</b><small>Lo procesa Stripe. No guardamos los datos de tu tarjeta.</small></div></li>
+                                            <li><span aria-hidden="true"><%- include('partials/icon', { name: 'credit-card', size: 18 }) %></span><div><b>Crédito o débito</b><small>Con la tarjeta que prefieras.</small></div></li>
+                                            <li><span aria-hidden="true"><%- include('partials/icon', { name: 'ticket', size: 18 }) %></span><div><b>Boleto al momento</b><small>Se confirma en cuanto se aprueba el pago.</small></div></li>
+                                        </ul>
+                                        <p class="rv-method-note">Pagas al confirmar, en la página siguiente. La reserva queda pendiente hasta que termines.</p>
                                     </div>
                                 </div>
                             </div>
@@ -543,7 +552,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
             </div>
 
             <aside class="reserve-summary" aria-live="polite" aria-label="Resumen de tu viaje">
-                <h2 class="reserve-summary-title"><%- include('partials/icon', { name: 'ticket', size: 15 }) %> Tu viaje</h2>
+                <h2 class="reserve-summary-title"><%- include('partials/icon', { name: 'ticket', size: 15 }) %> Resumen</h2>
 
                 <div class="rs-trip">
                     <small>Ruta</small>
@@ -641,7 +650,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
 
     const formEl = document.getElementById("reserveForm");
     const stepPanels = [...document.querySelectorAll(".form-step")];
-    const stepDots = [...document.querySelectorAll(".wizard-step")];
+    const stepDots = [...document.querySelectorAll(".wizard-step[data-step-target]")];
 
     const TOTAL_STEPS = 4;
     let currentStep = 1;
@@ -1193,6 +1202,8 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         transferWrap.classList.toggle("d-none", !isTransfer);
         onlineWrap.classList.toggle("d-none", !isOnline);
         syncPaymentPills();
+        const payStepEl = document.getElementById("wizardPayStep");
+        if (payStepEl) { payStepEl.hidden = !isOnline; payStepEl.setAttribute("aria-hidden", isOnline ? "false" : "true"); }
         updatePriceUI();
         writeDraft();
     }

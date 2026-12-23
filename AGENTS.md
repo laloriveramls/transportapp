@@ -42,6 +42,12 @@ Lucide is the official icon library. Do not hand-draw SVG icons or use emojis in
 - If an exact Lucide glyph does not exist (for example a brand logo), pick the closest official Lucide equivalent.
 - Rebuild the client helper with `npm run icons` after changing the icon set in `src/icons.js`.
 
+## Design System
+
+Las reglas visuales (color, tipografía, radio, espaciado, componentes) están en `docs/DESIGN_SYSTEM.md` y sus
+tokens en `public/css/theme.css`. Usa los tokens existentes (`--ui-radius`, `--space-*`, `--text-*`, colores) en lugar
+de valores sueltos, y actualiza el documento si agregas uno nuevo.
+
 ## Testing Guidelines
 
 There is currently no automated test suite configured (`package.json` has no `test` script). For now:

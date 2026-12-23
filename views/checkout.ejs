@@ -8,15 +8,45 @@
     noindex: true
     }) %>
 
+    <link href="/css/home.css" rel="stylesheet">
+    <link href="/css/reserve.css" rel="stylesheet">
     <!-- Stripe (must be in <head> or before use) -->
     <script src="https://js.stripe.com/v3/"></script>
 </head>
 
-<body class="page-checkout">
+<body class="page-checkout page-reserve home-page">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar') %>
 
-<main class="container py-3 page-wrap">
+<% const payUrl = "/pay/t/" + encodeURIComponent(publicToken || ""); %>
+<section class="home-hero reserve-hero checkout-hero" aria-label="Pago">
+    <div class="home-hero-media" role="img" aria-label="Carretera hacia el destino"></div>
+    <div class="home-hero-veil" aria-hidden="true"></div>
+    <div class="container home-hero-inner">
+        <div class="home-brand home-reveal">
+            <div class="logo-wrap">
+                <a href="/" aria-label="Ir al inicio">
+                    <img class="home-brand-logo" src="/assets/logo-hero.webp" alt="Servicio de Transporte Victoria - Llera" width="308" height="348" decoding="async">
+                </a>
+            </div>
+            <div class="home-brand-copy">
+                <h1 class="home-brand-name">Confirmar pago</h1>
+                <p class="home-brand-tag">Revisa tu reserva y paga con tarjeta. Tu boleto se confirma al instante.</p>
+            </div>
+        </div>
+        <%- include('partials/bole', { name: 'pago', size: 150, cls: 'hero-bole' }) %>
+        <div class="hero-actions home-reveal home-reveal-delay">
+            <a class="btn home-cta-ghost" target="_blank" rel="noopener noreferrer"
+               href="https://wa.me/528344756376?text=<%= encodeURIComponent('Hola, necesito ayuda con el pago de mi reserva ' + folio + '.') %>">
+                <span class="btn-ico"><%- include('partials/icon', { name: 'message-circle', size: 18 }) %></span>
+                Ayuda con el pago
+            </a>
+        </div>
+    </div>
+</section>
+
+<main class="home-main reserve-main">
+<section class="container" aria-label="Pago">
     <%
     const type = String(r.type || "").toUpperCase();
     const isPassenger = type === "PASSENGER";
@@ -42,159 +72,129 @@
     const canMount = (canPay && !isPaid && isOnline);
 
     const token = publicToken || "";
-    const payUrl = `/pay/t/${encodeURIComponent(token)}`;
     %>
 
-    <section class="hero">
-        <div class="hero-inner d-flex flex-wrap justify-content-between align-items-start gap-3">
-            <div>
-                <div class="d-flex gap-2 flex-wrap align-items-center">
-                    <span class="pill">Pago seguro</span>
-                    <span class="pill">Stripe</span>
-                </div>
-
-                <h1 class="h3 hero-title mt-2">Confirmar pago</h1>
-                <div class="hero-sub">
-                    Revisa tu reserva. Al pagar, tu ticket queda confirmado automáticamente.
+<%
+    const dm = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(r.trip_date || ""));
+    const dateTxt = dm ? new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3])).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "").replace(/,/g, "").replace(" de ", " ").toLowerCase() : String(r.trip_date || "");
+    const tm = /^(\d{1,2}):(\d{2})/.exec(String(r.depart_time || ""));
+    const timeTxt = tm ? (((Number(tm[1]) + 11) % 12) + 1) + ":" + tm[2] + (Number(tm[1]) >= 12 ? " p. m." : " a. m.") : String(r.depart_time || "");
+    const routeTxt = typeof routeLabel !== "undefined" ? routeLabel : directionLabel(r.direction);
+    %>
+    <div class="reserve-layout">
+        <div class="tabs-card home-tabs reserve-shell">
+            <div class="home-tabs-head">
+                <h2 class="home-section-title">Tu reserva</h2>
+                <div class="home-tabs-tools">
+                    <div class="nav nav-tabs home-seg wizard-steps" role="list" aria-label="Progreso de la reserva">
+                    <span class="nav-link wizard-step is-done">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'map', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Viaje</span>
+                    </span>
+                    <span class="nav-link wizard-step is-done">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'user', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Contacto</span>
+                    </span>
+                    <span class="nav-link wizard-step is-done">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'credit-card', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Método</span>
+                    </span>
+                    <span class="nav-link wizard-step is-done">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Confirmar</span>
+                    </span>
+                    <span class="nav-link wizard-step is-active active" aria-current="step">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'lock', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Pagar</span>
+                    </span>
+                    </div>
+                    <a class="home-tabs-wa" href="tel:+528344756376" title="Llamar al 834 475 6376">
+                        <span class="home-tabs-wa-ico" aria-hidden="true"><%- include('partials/icon', { name: 'phone', size: 16 }) %></span>
+                        <span class="home-tabs-wa-phone">834 475 6376</span>
+                    </a>
                 </div>
             </div>
 
-            <div class="d-flex gap-2 flex-wrap">
-                <a class="btn btn-solid btn-xs" href="<%= payUrl %>">Volver</a>
-                <a class="btn btn-solid btn-xs" href="/">Inicio</a>
+            <div class="home-tabs-body">
+                <div class="form-step is-active">
+                    <div class="step-card rv-pay">
+                        <header class="rv-step-head">
+                            <span class="rv-step-ico" aria-hidden="true"><%- include('partials/icon', { name: 'credit-card', size: 22 }) %></span>
+                            <div>
+                                <h2 class="step-title">Pago con tarjeta</h2>
+                                <p class="rv-step-sub">Se abre un panel seguro de Stripe.</p>
+                            </div>
+                        </header>
+
+                        <% if (!isOnline) { %>
+                            <div class="note danger">Esta reserva no está configurada como <strong>Pago en línea</strong>.</div>
+                        <% } %>
+                        <% if (isPaid) { %>
+                            <div class="note note-with-ico">
+                                <%- include('partials/icon', { name: 'check', size: 16, icoClass: 'note-ico' }) %>
+                                Este pago ya está <strong>pagado</strong>. Puedes ver tu boleto en el resumen.
+                            </div>
+                        <% } %>
+
+                        <div class="reserve-panel rv-card">
+                            <h3 class="rv-card-title"><%- include('partials/icon', { name: 'user-round', size: 16 }) %> Contacto</h3>
+                            <ul class="co-list">
+                                <li><span class="co-k"><%- include('partials/icon', { name: 'user', size: 16 }) %> Nombre</span><b><%= (r.customer_name || "-") %></b></li>
+                                <li><span class="co-k"><%- include('partials/icon', { name: 'phone', size: 16 }) %> Teléfono</span><b><%= (r.phone || "-") %></b></li>
+                                <li><span class="co-k"><%- include('partials/icon', { name: 'hash', size: 16 }) %> Folio</span><b class="mono"><%= folio %></b></li>
+                            </ul>
+                        </div>
+
+                        <p class="rv-privacy"><%- include('partials/icon', { name: 'lock', size: 14 }) %> No guardamos los datos de tu tarjeta. Si ya pagaste y sigue pendiente, espera unos segundos y recarga.</p>
+
+                        <div class="step-actions">
+                            <a class="btn btn-ghost" href="/mis-boletos">
+                                <%- include('partials/icon', { name: 'clock', size: 16 }) %> Pagar después
+                            </a>
+                            <% if (isOnline && !isPaid) { %>
+                                <button id="openPayDrawer" class="btn btn-wine" type="button" <% if (!canMount) { %>disabled<% } %>>
+                                    <%- include('partials/icon', { name: 'lock', size: 16 }) %> Pagar ahora
+                                </button>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div class="steps">
-            <div class="step">
-                <span class="dot">1</span>
-                <span>Reserva</span>
+        <aside class="reserve-summary" aria-label="Resumen de tu viaje">
+            <h2 class="reserve-summary-title"><%- include('partials/icon', { name: 'ticket', size: 15 }) %> Resumen</h2>
+            <div class="rs-trip">
+                <small>Ruta</small>
+                <p class="rs-route"><%= routeTxt %></p>
             </div>
-            <span class="chev">›</span>
-            <div class="step active">
-                <span class="dot">2</span>
-                <span>Pago</span>
-            </div>
-            <span class="chev">›</span>
-            <div class="step">
-                <span class="dot">3</span>
-                <span>Ticket</span>
-            </div>
-        </div>
-    </section>
-
-    <div class="grid">
-        <!-- LEFT: RESUMEN -->
-        <section class="card-soft">
-            <div class="card-head">
-                <div>
-                    <h2 class="card-title">Resumen</h2>
-                    <p class="card-sub">Verifica ruta, fecha y datos de contacto.</p>
+            <div class="rs-when">
+                <div class="rs-when-item">
+                    <small><%- include('partials/icon', { name: 'calendar', size: 13 }) %> Fecha</small>
+                    <b class="co-date"><%= dateTxt %></b>
                 </div>
-                <div class="pill"><%= typeLabel() %></div>
+                <div class="rs-when-item">
+                    <small><%- include('partials/icon', { name: 'clock', size: 13 }) %> Salida</small>
+                    <b><%= timeTxt %></b>
+                </div>
             </div>
-
-            <div class="card-body">
-                <% if (!isOnline) { %>
-                    <div class="note danger mb-3">
-                        Esta reserva no está configurada como <strong>Pago en línea</strong>.
-                    </div>
+            <ul class="rs-list">
+                <% if (isPassenger) { %>
+                    <li><span><%- include('partials/icon', { name: 'users', size: 14 }) %> Viajeros</span><b><%= Math.max(1, Number(seats || 1)) %></b></li>
                 <% } %>
-
-                <% if (isPaid) { %>
-                    <div class="note mb-3 note-with-ico">
-                        <%- include('partials/icon', { name: 'check', size: 16, icoClass: 'note-ico' }) %>
-                        Este pago ya aparece como <strong>Pagado</strong>.
-                    </div>
+                <% if (isPackage) { %>
+                    <li><span><%- include('partials/icon', { name: 'package', size: 14 }) %> Detalle</span><b><%= (r.package_details || "-") %></b></li>
                 <% } %>
-
-                <ul class="kv mb-3">
-                    <li><span class="k">Folio</span><span class="v mono"><%= folio %></span></li>
-                    <li><span class="k">Ruta</span><span class="v"><%= typeof routeLabel !== "undefined" ? routeLabel : directionLabel(r.direction) %></span></li>
-                    <li><span class="k">Fecha</span><span class="v"><%= r.trip_date %></span></li>
-                    <li><span class="k">Hora</span><span class="v"><%= String(r.depart_time || "").slice(0, 5) %></span></li>
-
-                    <% if (isPassenger) { %>
-                        <li><span class="k">Pasajeros</span><span
-                                    class="v"><%= Math.max(1, Number(seats || 1)) %></span></li>
-                    <% } %>
-
-                    <% if (isPackage) { %>
-                        <li><span class="k">Detalle</span><span class="v"><%= (r.package_details || "-") %></span></li>
-                    <% } %>
-
-                    <li><span class="k">Contacto</span><span class="v"><%= (r.customer_name || "-") %></span></li>
-                    <li><span class="k">Teléfono</span><span class="v"><%= (r.phone || "-") %></span></li>
-                </ul>
-
-                <div class="note">
-                    <strong>Importante:</strong> tus datos de tarjeta no se almacenan en este sitio.
-                    El pago se procesa directamente en Stripe.
-                </div>
-            </div>
-        </section>
-
-        <!-- RIGHT: PAGO CTA -->
-        <aside class="card-soft">
-            <div class="card-head">
-                <div>
-                    <h2 class="card-title">Pago</h2>
-                    <p class="card-sub">Abre el panel y paga en línea.</p>
-                </div>
-                <div class="pill">MXN</div>
-            </div>
-
-            <div class="card-body">
-                <div class="pay-cta">
-                    <div class="total-box">
-                        <div class="rowline">
-                            <span>Subtotal</span>
-                            <span><strong><%= fmtMXN(totalSafe) %></strong></span>
-                        </div>
-                        <div class="rowline">
-                            <span>Comisión</span>
-                            <span><strong>$0.00 MXN</strong></span>
-                        </div>
-                        <div class="rowline big">
-                            <span>Total</span>
-                            <span><%= fmtMXN(totalSafe) %></span>
-                        </div>
-                    </div>
-
-                    <% if (!isOnline) { %>
-                        <div class="note danger">
-                            Selecciona <strong>Pago en línea</strong> para poder pagar con tarjeta.
-                        </div>
-                    <% } else if (isPaid) { %>
-                        <div class="note note-with-ico">
-                            <%- include('partials/icon', { name: 'check', size: 16, icoClass: 'note-ico' }) %>
-                            Este pago ya está <strong>pagado</strong>. Puedes ver tu ticket en el resumen.
-                        </div>
-                    <% } else { %>
-                        <button
-                                id="openPayDrawer"
-                                class="btn btn-primary btn-xs"
-                                type="button"
-                                <% if (!canMount) { %>disabled
-                                <% } %>
-                        >
-                            <%- include('partials/icon', { name: 'lock', size: 16 }) %> Pagar ahora
-                        </button>
-
-                        <p class="hint m-0">
-                            Se abre un panel con Stripe. Si ya pagaste y aparece pendiente, espera unos segundos y
-                            recarga.
-                        </p>
-                    <% } %>
-                </div>
-            </div>
+            </ul>
+            <div class="rs-total"><span>Total a pagar</span><b>$<%= Number(totalSafe).toLocaleString("es-MX", { maximumFractionDigits: 2 }) %></b></div>
         </aside>
     </div>
-
-    <div class="actions">
-        <a class="btn btn-solid btn-xs" href="<%= payUrl %>">Ver resumen</a>
-        <a class="btn btn-solid btn-xs" href="/reserve">Nueva reserva</a>
-    </div>
+</section>
 </main>
 
 <%- include('partials/site-footer') %>
@@ -212,21 +212,18 @@
 
     <div class="panel" role="dialog" aria-modal="true" aria-label="Pago en línea">
         <div class="drawer-head">
-            <div>
-                <div class="pill">Pago en línea</div>
-                <h3 class="drawer-title mt-2">Completa tu pago</h3>
-                <p class="drawer-sub">Total: <strong><%= fmtMXN(totalSafe) %></strong></p>
+            <%- include('partials/bole', { name: 'pago', size: 64, cls: 'drawer-bole' }) %>
+            <div class="drawer-copy">
+                <h3 class="drawer-title">Paga tu boleto</h3>
+                <p class="drawer-sub"><%= routeTxt %></p>
+                <p class="drawer-sub drawer-when"><%= dateTxt %>, <%= timeTxt %></p>
             </div>
-
             <button id="drawerClose" class="close-btn" type="button" data-close-drawer="1" aria-label="Cerrar">
                 <%- include('partials/icon', { name: 'x', size: 18 }) %>
             </button>
         </div>
 
         <div class="drawer-body">
-            <div class="note">
-                <strong>Seguro:</strong> el formulario pertenece a Stripe. Este sitio no guarda tu tarjeta.
-            </div>
 
             <div class="embed-shell">
                 <!-- Loading overlay (NOT inside mount) -->
@@ -239,14 +236,14 @@
                 <div id="embedded-checkout" class="embed-mount"></div>
             </div>
 
-            <div class="note">
-                Si al finalizar no regresa solo, cierra el panel y vuelve al resumen.
-            </div>
         </div>
+
+        <p class="drawer-foot"><%- include('partials/icon', { name: 'info', size: 14 }) %> Si al terminar no regresa solo, cierra el panel y vuelve al resumen.</p>
     </div>
 </div>
 
 <script src="/js/theme.js"></script>
+<script src="/js/icons.js"></script>
 
 <script>
     (() => {
@@ -269,11 +266,71 @@
         let checkoutInitPromise = null;
 
         let mounting = false;
+        let attempt = 0; // cada intento invalida los temporizadores del anterior
         let mountedOnce = false;
 
         function setLoading(on) {
             if (!loadingEl) return;
             loadingEl.style.display = on ? "flex" : "none";
+        }
+
+        // Mensaje claro y salida con botón cuando algo falla (en lugar de texto técnico)
+        function showError(err) {
+            setLoading(false);
+            const raw = String((err && err.message) || err || "");
+            let code = "";
+            try { code = JSON.parse(raw).error || ""; } catch (e) { /* no era JSON */ }
+            const known = {
+                ALREADY_PAID: "Esta reserva ya está pagada.",
+                EXPIRED: "El tiempo para pagar esta reserva terminó. Haz una nueva reserva.",
+                NOT_FOUND: "No encontramos esta reserva.",
+                NOT_ONLINE_PAYMENT: "Esta reserva no es de pago en línea.",
+                STRIPE_NOT_CONFIGURED: "El pago en línea no está disponible por ahora. Intenta más tarde o paga en taquilla.",
+            };
+            const message = known[code] || "No pudimos abrir el formulario de pago. Intenta de nuevo.";
+            console.error("[checkout]", raw);
+
+            const box = document.createElement("div");
+            box.className = "embed-error";
+            box.setAttribute("role", "alert");
+            const ico = document.createElement("span");
+            ico.className = "embed-error-ico";
+            ico.innerHTML = (window.Icons && window.Icons.svg) ? window.Icons.svg("triangle-alert", {size: 22}) : "!";
+            const txt = document.createElement("p");
+            txt.textContent = message;
+            box.append(ico, txt);
+
+            const actions = document.createElement("div");
+            actions.className = "embed-error-actions";
+            if (code === "ALREADY_PAID" || code === "EXPIRED") {
+                const a = document.createElement("a");
+                a.className = "btn btn-wine";
+                a.href = "/pay/t/" + encodeURIComponent(publicToken || "");
+                a.textContent = code === "EXPIRED" ? "Ver mi reserva" : "Ver mi boleto";
+                actions.append(a);
+            } else if (code !== "NOT_FOUND" && code !== "NOT_ONLINE_PAYMENT") {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn btn-wine";
+                b.textContent = "Reintentar";
+                b.addEventListener("click", async () => {
+                    b.disabled = true;
+                    b.textContent = "Reintentando…";
+                    // Stripe solo permite una instancia: destruyo la anterior antes de crear otra
+                    try { if (checkout && typeof checkout.destroy === "function") checkout.destroy(); } catch (e) { /* ya estaba destruida */ }
+                    checkout = null;
+                    checkoutInitPromise = null;
+                    mountedOnce = false;
+                    mounting = false;
+                    mountEl.classList.remove("danger");
+                    mountEl.replaceChildren();
+                    await ensureMountedOnce();
+                });
+                actions.append(b);
+            }
+            box.append(actions);
+            mountEl.classList.add("danger");
+            mountEl.replaceChildren(box);
         }
 
         function openDrawer() {
@@ -318,7 +375,7 @@
             return data.clientSecret;
         }
 
-        function watchIframeAndHideLoading() {
+        function watchIframeAndHideLoading(myAttempt) {
             if (mountEl.querySelector("iframe")) {
                 setLoading(false);
                 return;
@@ -338,6 +395,11 @@
             let ticks = 0;
             const timer = setInterval(() => {
                 ticks++;
+                if (myAttempt !== attempt) {
+                    clearInterval(timer);
+                    try { obs.disconnect(); } catch (e) { /* nada */ }
+                    return;
+                }
                 if (mountEl.querySelector("iframe")) {
                     setLoading(false);
                     clearInterval(timer);
@@ -353,9 +415,7 @@
                         obs.disconnect();
                     } catch {
                     }
-                    setLoading(false);
-                    mountEl.classList.add("danger");
-                    mountEl.textContent = "No se pudo cargar el formulario. Cierra y vuelve a intentar.";
+                    showError("timeout");
                 }
             }, 120);
         }
@@ -364,9 +424,6 @@
             if (checkout) return checkout;
 
             if (!publishableKey) {
-                setLoading(false);
-                mountEl.classList.add("danger");
-                mountEl.textContent = "Falta STRIPE_PUBLISHABLE_KEY.";
                 throw new Error("Missing STRIPE_PUBLISHABLE_KEY");
             }
 
@@ -374,8 +431,11 @@
 
             // I init only once (promise cache).
             if (!checkoutInitPromise) {
+                // Pido la sesión yo mismo: si falla, Stripe solo muestra su error genérico dentro del panel
+                // y no me avisa; así puedo mostrar el mío con su botón de reintento.
+                const clientSecret = await fetchClientSecret();
                 checkoutInitPromise = stripe.initEmbeddedCheckout({
-                    fetchClientSecret,
+                    fetchClientSecret: async () => clientSecret,
                     onComplete: () => {
                         const tok = encodeURIComponent(publicToken || "");
                         const sid = encodeURIComponent(sessionId || "");
@@ -405,16 +465,15 @@
                 }
 
                 setLoading(true);
-                watchIframeAndHideLoading();
+                attempt += 1;
+                watchIframeAndHideLoading(attempt);
 
                 const c = await ensureCheckoutInitialized();
                 c.mount("#embedded-checkout");
 
                 mountedOnce = true;
             } catch (e) {
-                setLoading(false);
-                mountEl.classList.add("danger");
-                mountEl.textContent = `Error al cargar pago: ${String(e.message || e)}`;
+                showError(e);
             } finally {
                 mounting = false;
             }

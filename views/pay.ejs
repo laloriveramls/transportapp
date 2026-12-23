@@ -10,16 +10,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="/css/home.css" rel="stylesheet">
+    <link href="/css/reserve.css" rel="stylesheet">
     <link href="/css/pay.css" rel="stylesheet">
 </head>
 
-<body class="page-pay">
+<body class="page-pay page-reserve home-page">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar') %>
 
-<main class="container pay-main">
-
-    <%
+<%
+%>
+<%
     const type = (r.type || "").toUpperCase();
     const isPassenger = type === "PASSENGER";
     const isPackage = type === "PACKAGE";
@@ -145,17 +147,81 @@
     const waIsMain = !isInactive && !isPendingOnline && !(isPaid && hasTicket);
     %>
 
-    <div class="pay-layout">
-        <article class="pay-pass <%= heroTone %>">
-            <header class="pay-head">
-                <span class="pay-head-ico" aria-hidden="true"><%- include('partials/icon', { name: heroIcon, size: 28 }) %></span>
-                <div class="pay-head-copy">
-                    <h1 class="pay-title"><%= titleText() %></h1>
-                    <p class="pay-meta"><%= headerMeta() %></p>
+    
+<section class="home-hero reserve-hero pay-hero" aria-label="Estado de tu reserva">
+    <div class="home-hero-media" role="img" aria-label="Carretera hacia el destino"></div>
+    <div class="home-hero-veil" aria-hidden="true"></div>
+    <div class="container home-hero-inner">
+        <div class="home-brand home-reveal">
+            <div class="logo-wrap">
+                <a href="/" aria-label="Ir al inicio">
+                    <img class="home-brand-logo" src="/assets/logo-hero.webp" alt="Servicio de Transporte Victoria - Llera" width="308" height="348" decoding="async">
+                </a>
+            </div>
+            <div class="home-brand-copy">
+                <h1 class="home-brand-name"><%= titleText() %></h1>
+                <p class="home-brand-tag"><%= headerMeta() %></p>
+            </div>
+        </div>
+        <%
+        const boleName = isPaid ? 'confirmada' : (status === 'CANCELLED' ? 'error' : (status === 'EXPIRED' ? 'ayuda' : (isPendingOnline ? 'pago' : 'reserva')));
+        %><%- include('partials/bole', { name: boleName, size: 150, cls: 'hero-bole' }) %>
+        <% if (!isInactive) { %>
+        <div class="hero-actions home-reveal home-reveal-delay">
+            <a class="btn btn-wine home-cta-primary" href="/reserve">
+                <span class="btn-ico"><%- include('partials/icon', { name: 'plus', size: 18 }) %></span>
+                Nueva reserva
+            </a>
+        </div>
+        <% } %>
+    </div>
+</section>
+
+
+
+<main class="container pay-main">
+    <% if (isOnline && !isInactive) { %>
+    <div class="tabs-card home-tabs pay-steps-bar">
+        <div class="home-tabs-head">
+            <h2 class="home-section-title">Tu reserva</h2>
+            <div class="home-tabs-tools">
+                <div class="nav nav-tabs home-seg wizard-steps" role="list" aria-label="Progreso de la reserva">
+                    <span class="nav-link wizard-step is-done">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'map', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Viaje</span>
+                    </span>
+                    <span class="nav-link wizard-step is-done">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'user', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Contacto</span>
+                    </span>
+                    <span class="nav-link wizard-step is-done">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'credit-card', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Método</span>
+                    </span>
+                    <span class="nav-link wizard-step is-done">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Confirmar</span>
+                    </span>
+                    <% if (isPaid) { %><span class="nav-link wizard-step is-done">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'lock', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Pagar</span>
+                    </span><% } else { %><span class="nav-link wizard-step is-active active" aria-current="step">
+                        <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'lock', size: 14 }) %></span>
+                        <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                        <span class="wizard-lbl">Pagar</span>
+                    </span><% } %>
                 </div>
-                <% if (isPaid) { %><%- include('partials/bole', { name: 'confirmada', size: 96, cls: 'pay-bole' }) %>
-                <% } else if (isPendingOnline) { %><%- include('partials/bole', { name: 'pago', size: 96, cls: 'pay-bole' }) %><% } %>
-            </header>
+            </div>
+        </div>
+    </div>
+    <% } %>
+    <div class="pay-layout" data-pay-ready="<%= (isPaid && hasTicket) ? '1' : '0' %>">
+        <article class="pay-pass <%= heroTone %>">
 
             <div class="pay-trip">
                 <% if (routeParts.length === 2) { %>
@@ -202,9 +268,9 @@
                     <span><%= isPaid ? 'Total pagado' : (isInactive ? 'Total' : 'Total a pagar') %></span>
                     <strong><%= fmtMXN(total) %></strong>
                 </div>
-                <div class="pay-pills">
-                    <span class="pay-pill <%= statusClass() %>"><%- include('partials/icon', { name: isPaid ? 'circle-check' : (isInactive ? 'circle-x' : 'clock'), size: 14 }) %> <%= statusText() %></span>
-                    <span class="pay-pill"><%- include('partials/icon', { name: payment === 'ONLINE' ? 'credit-card' : (payment === 'TRANSFERENCIA' ? 'landmark' : 'banknote'), size: 14 }) %> <%= paymentLabel() %></span>
+                <div class="pay-tags">
+                    <% if (!isPaid && !isInactive) { %><span class="pay-tag <%= statusClass() %>"><%- include('partials/icon', { name: isPaid ? 'circle-check' : (isInactive ? 'circle-x' : 'clock'), size: 14 }) %> <%= statusText() %></span><% } %>
+                    <span class="pay-tag"><%- include('partials/icon', { name: payment === 'ONLINE' ? 'credit-card' : (payment === 'TRANSFERENCIA' ? 'landmark' : 'banknote'), size: 14 }) %> <%= paymentLabel() %></span>
                 </div>
 
                 <div class="pay-actions">
@@ -215,10 +281,14 @@
                         <button type="button" class="pay-btn is-ghost" id="refreshStatusBtn"><%- include('partials/icon', { name: 'refresh-cw', size: 16 }) %> Actualizar estado</button>
                     <% } %>
 
-                    <% if (isPaid && !hasTicket) { %>
-                        <p class="pay-hint"><b>Generando tu boleto.</b> Si no aparece todavía, presiona Actualizar.</p>
-                        <button type="button" class="pay-btn is-ghost" id="refreshStatusBtn2"><%- include('partials/icon', { name: 'refresh-cw', size: 16 }) %> Actualizar</button>
-                    <% } %>
+                    <div class="pay-wait" id="payWait" role="status" aria-live="polite" <%- (isPaid && !hasTicket) ? '' : 'hidden' %>>
+                        <span class="pay-wait-ico" id="payWaitIco" aria-hidden="true"><span class="pay-spinner"></span></span>
+                        <div class="pay-wait-copy">
+                            <b id="payWaitTitle"><%= isPaid ? 'Preparando tu boleto' : 'Confirmando tu pago' %></b>
+                            <span id="payWaitText">Son unos segundos. Esta página se actualiza sola.</span>
+                        </div>
+                        <button type="button" class="pay-btn is-ghost is-small" id="payWaitBtn" hidden><%- include('partials/icon', { name: 'refresh-cw', size: 16 }) %> Actualizar</button>
+                    </div>
 
                     <% if (isPaid && hasTicket) { %>
                         <a class="pay-btn is-primary" href="/ticket/<%= tkCode %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'ticket', size: 18 }) %> Ver boleto</a>
@@ -232,16 +302,10 @@
                     <a class="pay-btn <%= waIsMain ? 'is-wa' : 'is-ghost' %>" id="waBtn" target="_blank" rel="noopener" href="#"><%- include('partials/icon', { name: 'message-circle', size: 18 }) %> Enviar folio por WhatsApp</a>
                 </div>
 
-                <p class="pay-note"><%- include('partials/icon', { name: 'info', size: 16 }) %> <span><%= noteText() %></span></p>
-            </div>
-
-            <nav class="pay-links" aria-label="Más opciones">
-                <a href="/mis-boletos#guardados"><%- include('partials/icon', { name: 'ticket', size: 16 }) %> Mis boletos</a>
-                <% if (!isInactive) { %>
-                <a href="/reserve"><%- include('partials/icon', { name: 'plus', size: 16 }) %> Nueva reserva</a>
+                <% if (payment === "TAQUILLA" && !isPaid && !isInactive) { %>
+                <p class="pay-note"><%- include('partials/icon', { name: 'info', size: 16 }) %> <span>El pago se realiza en taquilla antes de abordar.</span></p>
                 <% } %>
-                <a href="/"><%- include('partials/icon', { name: 'house', size: 16 }) %> Inicio</a>
-            </nav>
+            </div>
         </aside>
 
         <div class="pay-extra">
@@ -460,22 +524,58 @@
     const refreshBtn2 = document.getElementById("refreshStatusBtn2");
     refreshBtn2?.addEventListener("click", () => location.reload());
 
-    (function autoRefreshAfterStripe() {
-        const params = new URLSearchParams(window.location.search);
-        const sid = params.get("session_id");
-        if (!sid) return;
+    (function watchPayment() {
+        const wrap = document.getElementById("payWait");
+        if (!wrap) return;
+        const layout = document.querySelector(".pay-layout");
+        if (layout?.dataset.payReady === "1") return;
 
-        const st = String(data.status || "").toUpperCase();
-        if (st === "PAID") return;
+        const hasSession = new URLSearchParams(window.location.search).has("session_id");
+        const paidNoTicket = String(data.status || "").toUpperCase() === "PAID";
+        if (!hasSession && !paidNoTicket) return;
 
-        let tries = 0;
-        const maxTries = 5;
+        wrap.hidden = false;
+        if (!paidNoTicket) {
+            // Volví de Stripe y falta la confirmación: el banner no debe decir que falta pagar
+            const heroTitle = document.querySelector(".pay-hero .home-brand-name");
+            const heroTag = document.querySelector(".pay-hero .home-brand-tag");
+            if (heroTitle) heroTitle.textContent = "Confirmando tu pago";
+            if (heroTag) heroTag.textContent = "Estamos confirmando tu pago con Stripe.";
+        }
+        const title = document.getElementById("payWaitTitle");
+        const text = document.getElementById("payWaitText");
+        const ico = document.getElementById("payWaitIco");
+        const btn = document.getElementById("payWaitBtn");
+        btn?.addEventListener("click", () => location.reload());
 
-        const timer = setInterval(() => {
-            tries++;
-            if (tries > maxTries) return clearInterval(timer);
-            location.reload();
-        }, 2500);
+        const startedAt = Date.now();
+        const maxMs = 60000;
+        let timer = null;
+
+        async function check() {
+            try {
+                const res = await fetch(location.href, {cache: "no-store", headers: {"X-Requested-With": "fetch"}});
+                const html = await res.text();
+                if (/data-pay-ready="1"/.test(html)) {
+                    clearInterval(timer);
+                    if (title) title.textContent = "Pago confirmado";
+                    if (text) text.textContent = "Cargando tu boleto…";
+                    window.location.replace(location.pathname);
+                    return;
+                }
+            } catch (e) { /* reintento en el siguiente ciclo */ }
+            if (Date.now() - startedAt > maxMs) {
+                clearInterval(timer);
+                wrap.classList.add("is-late");
+                if (ico) ico.innerHTML = "";
+                if (title) title.textContent = "Tu pago sigue en revisión";
+                if (text) text.textContent = "Puede tardar unos minutos. Si ya pagaste, tu boleto aparecerá aquí y en Mis boletos.";
+                if (btn) btn.hidden = false;
+            }
+        }
+
+        timer = setInterval(check, 3000);
+        check();
     })();
 </script>
 <script>

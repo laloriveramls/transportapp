@@ -2598,3 +2598,244 @@ html[data-theme="dark"] .page-reserve .form-step .step-card.rv-pay .rv-receipt-a
     .page-reserve .form-step .step-card.rv-done .rv-trip { padding: 1.1rem 1.4rem 1.2rem; }
     .page-reserve .form-step .step-card.rv-done .rv-due { padding: 1.2rem 1.5rem 1.2rem 1.7rem; }
 }
+
+/* =====================================================================
+   Pasos de la reserva: indicador de progreso con insignia y conector
+   ===================================================================== */
+.page-reserve .wizard-steps.home-seg {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.page-reserve .wizard-step {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 40px;
+    padding: 0.25rem 0.7rem 0.25rem 0.3rem;
+    border: 0;
+    border-radius: var(--ui-radius, 8px);
+    background: transparent;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.92rem;
+    box-shadow: none;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+.page-reserve .wizard-step:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); }
+/* Insignia del paso */
+.page-reserve .wizard-step .wizard-ico {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--ui-radius, 8px);
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+}
+.page-reserve .wizard-step .wizard-ico-done { display: none; }
+/* Conector hacia el paso siguiente */
+.page-reserve .wizard-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    right: -0.85rem;
+    top: 50%;
+    width: 0.9rem;
+    height: 2px;
+    transform: translateY(-50%);
+    background: var(--border);
+    border-radius: 2px;
+    pointer-events: none;
+}
+.page-reserve .wizard-step:not(:last-child) { margin-right: 1rem; }
+/* Activo */
+.page-reserve .wizard-step.is-active { color: var(--text); background: transparent; }
+.page-reserve .wizard-step.is-active .wizard-ico-now { background: var(--wine); border-color: var(--wine); color: #fff; }
+.page-reserve .wizard-step.is-active .wizard-lbl { font-weight: 700; }
+/* Completado */
+.page-reserve .wizard-step.is-done:not(.is-active) { color: var(--text); background: transparent; }
+.page-reserve .wizard-step.is-done:not(.is-active) .wizard-ico-now { display: none; }
+.page-reserve .wizard-step.is-done:not(.is-active) .wizard-ico-done {
+    display: grid;
+    background: color-mix(in srgb, var(--wine) 12%, var(--card));
+    border-color: color-mix(in srgb, var(--wine) 40%, var(--border));
+    color: var(--wine);
+}
+.page-reserve .wizard-step.is-done:not(:last-child)::after { background: var(--wine); }
+html[data-theme="dark"] .page-reserve .wizard-step.is-done:not(.is-active) .wizard-ico-done { color: #ffb3c1; }
+html[data-theme="dark"] .page-reserve .wizard-step.is-done:not(.is-active) { background: transparent; color: var(--text); }
+.page-reserve .wizard-step:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+/* Celular: solo la insignia, y el nombre solo en el paso activo */
+@media (max-width: 560px) {
+    .page-reserve .wizard-step { padding: 0.25rem; gap: 0.4rem; }
+    .page-reserve .wizard-step:not(.is-active) .wizard-lbl { display: none; }
+    .page-reserve .wizard-step:not(:last-child) { margin-right: 0.8rem; }
+    .page-reserve .wizard-step:not(:last-child)::after { right: -0.7rem; width: 0.7rem; }
+}
+.page-reserve .wizard-steps.home-seg .wizard-step.active,
+.page-reserve .wizard-steps.home-seg .wizard-step.is-active,
+html[data-theme="dark"] .page-reserve .wizard-steps.home-seg .wizard-step.active {
+    background: transparent;
+    box-shadow: none;
+    color: var(--text);
+    border: 0;
+}
+
+/* Pasos sin líneas conectoras */
+.page-reserve .wizard-step:not(:last-child)::after { content: none; display: none; }
+.page-reserve .wizard-step:not(:last-child) { margin-right: 0.35rem; }
+@media (max-width: 560px) { .page-reserve .wizard-step:not(:last-child) { margin-right: 0.2rem; } }
+
+/* =====================================================================
+   Pestañas de la reserva: acabado plano y consistente con el sistema de diseño
+   (sin degradados ni sombras vino, un solo radio, jerarquía clara)
+   ===================================================================== */
+/* Encabezado de cada paso: icono neutro, título y ayuda */
+.page-reserve .rv-step-head { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.1rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--border); }
+.page-reserve .rv-step-ico {
+    width: 40px; height: 40px;
+    border-radius: var(--ui-radius, 8px);
+    background: color-mix(in srgb, var(--text) 4%, var(--card));
+    border: 1px solid var(--border);
+    color: var(--wine);
+    box-shadow: none;
+}
+html[data-theme="dark"] .page-reserve .rv-step-ico { color: #ffb3c1; }
+.page-reserve .rv-step-head h2, .page-reserve .rv-step-head h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+
+/* Resumen lateral: cabecera sin franja de color y total sin tinte */
+.page-reserve .reserve-summary { border-radius: var(--ui-radius, 8px); box-shadow: none; border: 1px solid var(--border); padding: 1rem 1.1rem; overflow: hidden; }
+.page-reserve .reserve-summary-title {
+    display: flex; align-items: center; gap: 0.5rem;
+    margin: -1rem -1.1rem 0; padding: 0.75rem 1.1rem;
+    background: color-mix(in srgb, var(--text) 3%, var(--card));
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.95rem; font-weight: 700; letter-spacing: 0; text-transform: none;
+}
+.page-reserve .reserve-summary-title svg { color: var(--wine); }
+html[data-theme="dark"] .page-reserve .reserve-summary-title svg { color: #ffb3c1; }
+.page-reserve .rs-total { background: transparent; border-top: 1px solid var(--border); margin: 0.2rem -1.1rem -1rem; padding: 0.8rem 1.1rem 0.95rem; }
+.page-reserve .rs-total b { color: var(--text); font-size: 1.6rem; }
+
+/* Controles seleccionados: vino plano, sin brillo */
+.page-reserve .seg-pill.is-on,
+.page-reserve .pay-pill.is-on,
+.page-reserve .date-card.is-on, .page-reserve .date-card[aria-pressed="true"], .page-reserve .date-card.active,
+.page-reserve .slot-pill[aria-selected="true"], .page-reserve .slot-pill[aria-selected="true"]:hover,
+.page-reserve .scope-card.is-on {
+    background: var(--wine);
+    border-color: var(--wine);
+    color: #fff;
+    box-shadow: none;
+}
+.page-reserve .step-actions .btn-wine, .page-reserve .step-actions .btn-primary { background: var(--wine); border-color: var(--wine); box-shadow: none; }
+.page-reserve .step-actions .btn-wine:hover { background: var(--wine-2); }
+.page-reserve .route-swap { background: var(--wine); box-shadow: none; }
+.page-reserve .seg-pills { background: color-mix(in srgb, var(--text) 4%, var(--card)); border: 1px solid var(--border); }
+
+/* Fecha: tarjetas más ligeras y parejas */
+.page-reserve .date-card { background: var(--card); border: 1px solid var(--border); box-shadow: none; }
+.page-reserve .date-card:hover { border-color: color-mix(in srgb, var(--wine) 45%, var(--border)); }
+
+/* Horarios: dos columnas iguales, mañana y tarde alineadas */
+.page-reserve #sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1.2rem; }
+.page-reserve #sections.d-none { display: none; }
+.page-reserve .slot-section { margin: 0; min-width: 0; }
+.page-reserve .slot-pill { background: var(--card); border: 1px solid var(--border); box-shadow: none; }
+.page-reserve .slot-pill:hover { border-color: color-mix(in srgb, var(--wine) 45%, var(--border)); background: color-mix(in srgb, var(--wine) 5%, var(--card)); }
+@media (max-width: 640px) { .page-reserve #sections { grid-template-columns: 1fr; } }
+
+/* Paso de pago y confirmación */
+.page-reserve .pay-pill { box-shadow: none; }
+.page-reserve .rv-receipt, .page-reserve .rv-ticket { box-shadow: none; }
+.page-reserve .rv-step-head p, .page-reserve .rv-step-head .subtle { color: var(--muted); }
+.page-reserve .seg-pills .seg-pill.is-on { background: var(--wine) !important; box-shadow: none !important; border-color: var(--wine) !important; color: #fff; }
+.page-reserve .seg-pills { box-shadow: none !important; }
+.page-reserve .slot-pill[aria-selected="true"] { background: var(--wine) !important; box-shadow: none !important; }
+
+/* Pasos más juntos */
+.page-reserve .wizard-steps.home-seg { gap: 0.1rem; }
+.page-reserve .wizard-step { padding: 0.25rem 0.5rem 0.25rem 0.25rem; gap: 0.4rem; }
+.page-reserve .wizard-step:not(:last-child) { margin-right: 0; }
+@media (max-width: 560px) { .page-reserve .wizard-step { padding: 0.25rem; } .page-reserve .wizard-step:not(:last-child) { margin-right: 0; } }
+
+/* =====================================================================
+   Datos y Pago
+   ===================================================================== */
+/* Datos: tarjeta de contacto limpia, campos altos y parejos */
+.page-reserve .rv-card { border: 1px solid var(--border); border-radius: var(--ui-radius, 8px); background: var(--card); box-shadow: none; padding: 1.1rem 1.2rem; }
+.page-reserve .rv-card-title { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.9rem; font-size: 1rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); }
+.page-reserve .rv-card-title svg { color: var(--wine); }
+html[data-theme="dark"] .page-reserve .rv-card-title svg { color: #ffb3c1; }
+.page-reserve .rv-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.2rem; }
+@media (max-width: 640px) { .page-reserve .rv-fields { grid-template-columns: 1fr; } }
+.page-reserve .rv-field .form-label { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem; }
+.page-reserve .rv-input .form-control { min-height: 48px; }
+.page-reserve .rv-input-ico { color: var(--muted); }
+.page-reserve .rv-input-ok { color: var(--ok, #1e8e4e); }
+.page-reserve .field-help { display: block; margin-top: 0.35rem; font-size: 0.82rem; color: var(--muted); }
+.page-reserve .rv-names-row { align-items: center; }
+.page-reserve .rv-names-ico { width: 40px; height: 40px; border: 1px solid var(--border); background: color-mix(in srgb, var(--text) 4%, var(--card)); color: var(--wine); }
+html[data-theme="dark"] .page-reserve .rv-names-ico { color: #ffb3c1; }
+.page-reserve .rv-names-title { font-weight: 700; font-size: 0.98rem; }
+.page-reserve .rv-privacy { display: flex; align-items: center; gap: 0.45rem; margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--muted); }
+
+/* Pago: tres métodos grandes, iguales, con radio a la derecha */
+.page-reserve .rv-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; align-items: start; }
+@media (max-width: 760px) { .page-reserve .rv-methods { grid-template-columns: 1fr; } }
+.page-reserve .rv-method { display: contents; }
+.page-reserve .rv-method > .pay-pill {
+    display: flex; flex-direction: row; align-items: center; gap: 0.8rem;
+    min-height: 76px; padding: 0.9rem 1rem; text-align: left;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--ui-radius, 8px);
+    color: var(--text); box-shadow: none;
+}
+.page-reserve .rv-method > .pay-pill .pay-pill-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--ui-radius, 8px); border: 1px solid var(--border); background: color-mix(in srgb, var(--text) 4%, var(--card)); color: var(--wine); }
+.page-reserve .rv-method > .pay-pill .pay-pill-title { display: block; font-size: 1rem; font-weight: 700; }
+.page-reserve .rv-method > .pay-pill .pay-pill-sub { display: block; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+.page-reserve .rv-method > .pay-pill:hover { border-color: color-mix(in srgb, var(--wine) 45%, var(--border)); }
+/* Seleccionado: borde vino y tinte suave, sin bloque sólido */
+.page-reserve .rv-method > .pay-pill.is-on {
+    background: color-mix(in srgb, var(--wine) 7%, var(--card));
+    border-color: var(--wine);
+    box-shadow: inset 0 0 0 1px var(--wine);
+    color: var(--text);
+}
+.page-reserve .rv-method > .pay-pill.is-on .pay-pill-ico { background: var(--wine); border-color: var(--wine); color: #fff; }
+.page-reserve .rv-method > .pay-pill.is-on .pay-pill-sub { color: var(--muted); }
+/* Detalle del método elegido: ocupa todo el ancho debajo de las tres opciones */
+.page-reserve .rv-method-body { grid-column: 1 / -1; order: 10; margin-top: 0.3rem; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: var(--ui-radius, 8px); background: color-mix(in srgb, var(--text) 3%, var(--card)); }
+.page-reserve .rv-method-body.d-none { display: none !important; }
+.page-reserve .rv-method-lead { margin: 0 0 0.25rem; font-size: 1.05rem; font-weight: 600; }
+.page-reserve .rv-method-lead b { font-weight: 800; }
+.page-reserve .rv-method-note { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.page-reserve .rv-method > .pay-pill::after { top: 50%; transform: translateY(-50%); right: 1rem; border: 2px solid var(--border); background: var(--card); box-shadow: none; }
+.page-reserve .rv-method > .pay-pill.is-on::after { border-color: var(--wine); background: radial-gradient(circle, var(--wine) 0 45%, var(--card) 50%); }
+
+/* Pago en línea: garantías en tres columnas */
+.page-reserve .rv-online-perks { list-style: none; margin: 0.7rem 0 0.8rem; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+@media (max-width: 760px) { .page-reserve .rv-online-perks { grid-template-columns: 1fr; } }
+.page-reserve .rv-online-perks li { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.75rem 0.8rem; border: 1px solid var(--border); border-radius: var(--ui-radius, 8px); background: var(--card); }
+.page-reserve .rv-online-perks li > span { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--ui-radius, 8px); border: 1px solid var(--border); background: color-mix(in srgb, var(--text) 4%, var(--card)); color: var(--wine); }
+html[data-theme="dark"] .page-reserve .rv-online-perks li > span { color: #ffb3c1; }
+.page-reserve .rv-online-perks b { display: block; font-size: 0.92rem; font-weight: 700; }
+.page-reserve .rv-online-perks small { display: block; margin-top: 0.1rem; font-size: 0.8rem; line-height: 1.35; color: var(--muted); }
+
+/* Quinto paso (Pagar): solo con pago en línea */
+.page-reserve .wizard-step[hidden] { display: none !important; }
+.page-reserve .wizard-step.wizard-step-pay { cursor: default; pointer-events: none; }
+.page-pay .pay-steps-bar { max-width: 1040px; margin: 0 auto 1rem; }
+
+/* Celular: con cinco pasos los inactivos van solo con su icono, juntos */
+@media (max-width: 560px) {
+    .page-reserve .wizard-steps.home-seg { gap: 0.1rem; min-width: 0; flex: 1 1 auto; }
+    .page-reserve .wizard-step:not(.is-active) { padding: 0.15rem; gap: 0; flex: none; }
+    .page-reserve .wizard-step.is-active { flex: none; }
+}

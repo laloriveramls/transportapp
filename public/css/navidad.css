@@ -310,3 +310,39 @@ body.home-index.is-navidad .xmas-greeting .ico {
 @keyframes xmas-flake {
     to { transform: rotate(360deg); }
 }
+
+/* Saludo de la portada: mensaje en dos líneas, sin mayúsculas sostenidas */
+body.home-index.is-navidad .xmas-greeting {
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.4rem 1rem 0.4rem 0.4rem;
+    text-transform: none;
+    letter-spacing: 0;
+}
+body.home-index.is-navidad .xmas-greeting .ico { padding: 6px; }
+body.home-index.is-navidad .xmas-greeting-copy { display: flex; flex-direction: column; text-align: left; line-height: 1.15; }
+body.home-index.is-navidad .xmas-greeting-copy b { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; color: #ffd778; }
+body.home-index.is-navidad .xmas-greeting-copy small { font-size: 0.74rem; font-weight: 500; color: rgba(255, 241, 201, 0.82); }
+@media (min-width: 901px) and (min-height: 540px) and (max-height: 760px) {
+    body.home-index.is-navidad .xmas-greeting { padding-block: 0.25rem; }
+    body.home-index.is-navidad .xmas-greeting-copy b { font-size: 0.98rem; }
+    body.home-index.is-navidad .xmas-greeting-copy small { font-size: 0.7rem; }
+}
+
+/* Saludo de la portada en la paleta de la marca: cristal oscuro, texto blanco y copo vino */
+body.home-index.is-navidad .xmas-greeting {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+body.home-index.is-navidad .xmas-greeting .ico {
+    color: #fff;
+    background: var(--wine, #6b1020);
+    animation: none;
+}
+body.home-index.is-navidad .xmas-greeting-copy b { color: #fff; }
+body.home-index.is-navidad .xmas-greeting-copy small { color: rgba(255, 255, 255, 0.78); }
+body.home-index.is-navidad .xmas-greeting { padding-block: 0.3rem; }
+body.home-index.is-navidad .xmas-greeting-copy b { font-size: 1rem; }

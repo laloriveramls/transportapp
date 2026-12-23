@@ -161,9 +161,9 @@ body.page-pay {
 .page-pay .pay-amount span { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .page-pay .pay-amount strong { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
 
-.page-pay .pay-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.65rem; }
+.page-pay .pay-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.65rem; }
 
-.page-pay .pay-pill {
+.page-pay .pay-tag {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
@@ -174,9 +174,9 @@ body.page-pay {
     background: color-mix(in srgb, var(--text) 6%, var(--card));
 }
 
-.page-pay .pay-pill.pill--ok { background: color-mix(in srgb, #1e8e4e 18%, var(--card)); color: color-mix(in srgb, #1e8e4e 70%, var(--text)); }
-.page-pay .pay-pill.pill--warn { background: color-mix(in srgb, #d98a00 18%, var(--card)); color: color-mix(in srgb, #b87400 62%, var(--text)); }
-.page-pay .pay-pill.pill--bad { background: color-mix(in srgb, #d33 16%, var(--card)); color: color-mix(in srgb, #d33 68%, var(--text)); }
+.page-pay .pay-tag.pill--ok { background: color-mix(in srgb, #1e8e4e 18%, var(--card)); color: color-mix(in srgb, #1e8e4e 70%, var(--text)); }
+.page-pay .pay-tag.pill--warn { background: color-mix(in srgb, #d98a00 18%, var(--card)); color: color-mix(in srgb, #b87400 62%, var(--text)); }
+.page-pay .pay-tag.pill--bad { background: color-mix(in srgb, #d33 16%, var(--card)); color: color-mix(in srgb, #d33 68%, var(--text)); }
 
 .page-pay .pay-actions { display: grid; gap: 0.55rem; margin-top: 1rem; }
 
@@ -350,3 +350,38 @@ html[data-theme="dark"] .page-pay .pay-btn.is-primary { background: var(--wine-2
 
 .page-pay .pay-bole { flex: none; margin: -0.9rem 0 -0.9rem auto; }
 @media (max-width: 520px) { .page-pay .pay-bole { display: none; } }
+
+/* Espera de confirmación después de pagar */
+.page-pay .pay-wait { display: flex; align-items: center; gap: 0.8rem; padding: 0.85rem 1rem; margin-bottom: 0.8rem; border: 1px solid var(--border); border-radius: var(--ui-radius, 8px); background: color-mix(in srgb, var(--text) 3%, var(--card)); }
+.page-pay .pay-wait[hidden] { display: none; }
+.page-pay .pay-wait-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--ui-radius, 8px); border: 1px solid var(--border); background: var(--card); }
+.page-pay .pay-spinner { width: 18px; height: 18px; border: 2px solid color-mix(in srgb, var(--wine) 25%, transparent); border-top-color: var(--wine); border-radius: 50%; animation: pay-spin 0.8s linear infinite; }
+@keyframes pay-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .page-pay .pay-spinner { animation-duration: 2.4s; } }
+.page-pay .pay-wait-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.page-pay .pay-wait-copy b { font-weight: 700; }
+.page-pay .pay-wait-copy span { font-size: 0.88rem; color: var(--muted); }
+.page-pay .pay-wait.is-late .pay-wait-ico { display: none; }
+
+/* Pase y tarjetas planas, un solo radio */
+.page-pay .pay-pass, .page-pay .pay-card { border-radius: var(--ui-radius, 8px); box-shadow: none; }
+.page-pay .pay-pass { overflow: hidden; }
+.page-pay .pay-hero { min-height: 0; }
+.page-pay .pay-hero .home-hero-inner { padding-block: 1.6rem; }
+.page-pay .pay-main { padding-top: 1.25rem; }
+.page-pay .pay-tag { border-radius: var(--ui-radius, 8px); }
+.page-pay .pay-btn { border-radius: var(--ui-radius, 8px); }
+
+/* Bole en el banner */
+.page-pay .pay-hero .pay-bole { flex: none; margin: 0 0 0 auto; align-self: flex-end; max-height: 150px; width: auto; }
+.page-pay .pay-hero .home-hero-inner { align-items: center; }
+@media (max-width: 700px) { .page-pay .pay-hero .pay-bole { display: none; } }
+/* El banner se alinea con el ancho de las tarjetas */
+.page-pay .pay-hero .home-hero-inner { max-width: 1040px; margin-inline: auto; padding-inline: 12px; }
+.page-pay .pay-hero .home-brand { flex: 1 1 320px; min-width: min(100%, 280px); }
+.page-pay .pay-hero .pay-bole { margin: 0 1rem 0 auto; }
+.page-pay .pay-hero .hero-actions { flex: none; }
+@media (min-width: 1000px) {
+    .page-pay .pay-hero .home-hero-inner { flex-wrap: nowrap; }
+    .page-pay .pay-hero .hero-actions { flex-wrap: nowrap; white-space: nowrap; }
+}

@@ -1,0 +1,261 @@
+/* public/css/ui-radius.css
+   Radio único del sistema de diseño (docs/DESIGN_SYSTEM.md). Se carga al final del <head>
+   y usa !important para que ninguna hoja de página lo pise.
+   Circular (50%) queda solo para puntos indicadores y la escena de la carretera. */
+
+/* Pastillas y etiquetas */
+.pill, .btn-xs, .btn-ghost, .btn-wine, .btn-wa, .btn-pdf, .btn-solid, .toast.app-toast,
+.app-toast-icon, .app-toast-close, .cdlg-ico,
+.page-pay .pay-pill, .page-pay .pay-route-ico,
+.page-ticket .pass-chip, .page-ticket .pass-journey-ico, .page-ticket .tk-back,
+.page-ticket .ticket-toolbar-actions .btn-xs, .page-ticket .pass-copy .btn-xs, .page-ticket .pass-qr-code,
+.page-ticket .pass-qr-frame, .page-ticket .pass-kv li,
+.page-checkout .pill, .page-maintenance .pill,
+.page-login .login-submit, .page-login .form-control, .page-login .login-card, .page-login .input-group,
+.page-404 .btn,
+
+/* Reserva */
+.page-reserve .tbtn, .page-reserve .confirm-pill, .page-reserve .route-swap,
+.page-reserve .seg-pills, .page-reserve .seg-pill, .page-reserve .step-actions .btn,
+.page-reserve .price-breakdown-item, .page-reserve .price-breakdown-item .mini-tag,
+.page-reserve .rv-link, .page-reserve .rv-pax-label em, .page-reserve .stepper,
+.page-reserve .btn-step, .page-reserve .transfer-tip, .page-reserve .transfer-grid,
+.page-reserve .form-control, .page-reserve .form-select,
+.page-reserve .date-card, .page-reserve .pay-pill, .page-reserve .pay-pill .pay-pill-ico,
+.page-reserve .scope-card, .page-reserve .rv-method, .page-reserve .rv-method-body,
+.page-reserve .rv-names-ico, .page-reserve .rv-step-ico, .page-reserve .rv-receipt,
+.page-reserve .rv-ticket, .page-reserve .rv-card, .page-reserve .reserve-panel,
+.page-reserve .reserve-summary,
+
+/* Mis boletos */
+.page-my-tickets .mt-card, .page-my-tickets .mt-row, .page-my-tickets .mt-btn,
+.page-my-tickets .mt-input, .page-my-tickets .mt-date, .page-my-tickets .mt-forget,
+.page-my-tickets .mt-mock, .page-my-tickets .mt-mock-code, .page-my-tickets .mt-mock-logo,
+.page-my-tickets .mt-count, .page-my-tickets .mt-skeleton, .page-my-tickets .mt-empty-box,
+.page-my-tickets .mt-empty-box .btn, .page-my-tickets .mt-row .pill,
+.page-my-tickets .btn, .page-my-tickets .btn-wine, .page-my-tickets .home-cta-ghost,
+
+/* Barra superior y botones comunes */
+.app-nav-link, .app-nav-cta, .theme-btn, .road-toggle, .btn,
+.form-control, .form-select, .input-group, .input-group > .form-control, .input-group-text,
+.card, .modal-content, .dropdown-menu, .alert, .badge.rounded-pill
+{ border-radius: var(--ui-radius, 8px) !important; }
+
+/* Contadores y números en círculo se vuelven cuadros del mismo radio (no son puntos indicadores) */
+.page-reserve .rv-pax-num, .page-my-tickets .mt-empty-ico, .page-reserve .step-card .rv-steps li::before
+{ border-radius: var(--ui-radius, 8px) !important; }
+
+
+/* Barra de pasos y pestañas de la reserva, 404 y acceso */
+.page-reserve .home-tabs.tabs-card, .page-reserve .home-tabs-head, .page-reserve .home-tabs-wa,
+.page-reserve .nav-tabs, .page-reserve .wizard-step, .page-reserve .scope-ico,
+.page-404 .nf-lost, .page-404 .nf-lost-field, .page-404 .nf-lost-ico, .page-404 .nf-way-ico, .page-404 .broken-bubble,
+.page-login .pass-toggle, .page-special .home-tabs.tabs-card
+{ border-radius: var(--ui-radius, 8px) !important; }
+.page-reserve .home-tabs-head { border-radius: 0 !important; }
+
+/* =====================================================================
+   Página de pago en línea (checkout): tarjetas planas y un solo radio
+   ===================================================================== */
+.page-checkout .hero, .page-checkout .card-soft, .page-checkout .kv, .page-checkout .note,
+.page-checkout .total-box, .page-checkout .close-btn, .page-checkout .embed-shell,
+.page-checkout .embed-loading, .page-checkout .embed-mount, .page-checkout .dot,
+.page-checkout .btn, .page-checkout .pill
+{ border-radius: var(--ui-radius, 8px) !important; }
+.page-checkout .hero { background: var(--card) !important; box-shadow: none !important; }
+.page-checkout .card-soft { box-shadow: none !important; background: var(--card); border: 1px solid var(--border); }
+.page-checkout .kv { overflow: hidden; }
+.page-checkout .total-box { background: color-mix(in srgb, var(--text) 3%, var(--card)) !important; border: 1px solid var(--border); }
+.page-checkout .note { background: color-mix(in srgb, var(--text) 3%, var(--card)); }
+.page-checkout .pill { background: color-mix(in srgb, var(--text) 5%, var(--card)); color: var(--text); border: 1px solid var(--border); }
+.page-checkout .btn-wine, .page-checkout .btn.btn-wine { background: var(--wine); border-color: var(--wine); box-shadow: none !important; }
+.page-checkout .embed-shell { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3) !important; }
+
+/* Checkout: banner compacto, pasos y botón dentro del sistema */
+.page-checkout .checkout-hero { min-height: 0; }
+.page-checkout .checkout-hero .home-hero-inner { padding-block: 1.6rem; }
+.page-checkout .checkout-steps { display: flex; justify-content: center; gap: 1.5rem; margin: 0 0 1rem; }
+.page-checkout .checkout-steps .step { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--muted); }
+.page-checkout .checkout-steps .step.active { color: var(--text); }
+.page-checkout .checkout-steps .dot { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border); background: var(--card); font-size: 0.85rem; }
+.page-checkout .checkout-steps .step.done .dot { background: color-mix(in srgb, var(--wine) 12%, var(--card)); border-color: color-mix(in srgb, var(--wine) 40%, var(--border)); color: var(--wine); }
+.page-checkout .checkout-steps .step.active .dot { background: var(--wine); border-color: var(--wine); color: #fff; }
+.page-checkout .btn.btn-wine { min-height: var(--control-h, 48px); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; color: #fff; }
+.page-checkout .btn.btn-wine:hover { background: var(--wine-2); }
+.page-checkout .hint { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.85rem; color: var(--muted); }
+.page-checkout .hint svg { flex: none; margin-top: 2px; }
+.page-checkout .total-box .rowline.big { align-items: baseline; }
+.page-checkout .page-wrap > .grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 1rem; align-items: start; max-width: 1000px; margin-inline: auto; }
+@media (max-width: 860px) { .page-checkout .page-wrap > .grid { grid-template-columns: minmax(0, 1fr); } }
+.page-checkout .kv li:nth-child(even) { background: transparent; }
+.page-checkout .kv li + li { border-top: 1px solid var(--border); }
+.page-checkout .total-box .rowline.big { border-top: 0; margin-top: 0; padding-top: 0; }
+.page-checkout .pay-cta .hint { text-align: left; }
+
+/* Checkout: resumen de la reserva */
+.page-checkout .co-trip { padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: var(--ui-radius, 8px); background: color-mix(in srgb, var(--text) 3%, var(--card)); }
+.page-checkout .co-route { margin: 0 0 0.8rem; font-size: 1.45rem; font-weight: 800; line-height: 1.15; color: var(--text); }
+.page-checkout .co-when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--border); }
+.page-checkout .co-when b { display: block; margin-top: 0.15rem; font-size: 1.2rem; font-weight: 800; }
+.page-checkout .co-when b:not(.co-hour)::first-letter { text-transform: uppercase; }
+.page-checkout .co-k { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+.page-checkout .co-list { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.page-checkout .co-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 0.1rem; }
+.page-checkout .co-list li + li { border-top: 1px solid var(--border); }
+.page-checkout .co-list b { font-weight: 700; text-align: right; }
+
+/* Checkout: pasos con el mismo lenguaje que la reserva */
+.page-checkout .checkout-steps { max-width: 1000px; margin: 0 auto 1rem; padding: 0.5rem 0.7rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--ui-radius, 8px); display: block; }
+.page-checkout .checkout-steps ol { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 0.3rem; }
+.page-checkout .checkout-steps li { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.6rem 0.25rem 0.25rem; font-weight: 600; color: var(--muted); }
+.page-checkout .checkout-steps .cs-badge { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--ui-radius, 8px); border: 1px solid var(--border); background: var(--card); color: var(--muted); }
+.page-checkout .checkout-steps li.is-done .cs-badge { background: color-mix(in srgb, var(--wine) 10%, var(--card)); border-color: color-mix(in srgb, var(--wine) 35%, var(--border)); color: var(--wine); }
+.page-checkout .checkout-steps li.is-done { color: var(--text); }
+.page-checkout .checkout-steps li.is-active { color: var(--text); font-weight: 700; }
+.page-checkout .checkout-steps li.is-active .cs-badge { background: var(--wine); border-color: var(--wine); color: #fff; }
+html[data-theme="dark"] .page-checkout .checkout-steps li.is-done .cs-badge { color: #ffb3c1; }
+@media (max-width: 520px) { .page-checkout .checkout-steps li:not(.is-active) .cs-label { display: none; } }
+
+/* Checkout: panel de Stripe */
+.page-checkout .drawer .panel { width: min(520px, 100%); box-shadow: -12px 0 40px rgba(0, 0, 0, 0.2); border-radius: 0; }
+@media (max-width: 768px) { .page-checkout .drawer .panel { border-radius: var(--ui-radius, 8px) var(--ui-radius, 8px) 0 0 !important; } }
+.page-checkout .drawer-head { align-items: center; gap: 0.8rem; padding: 1rem 1.1rem; background: var(--card); backdrop-filter: none; }
+.page-checkout .drawer-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--ui-radius, 8px); background: var(--wine); color: #fff; }
+.page-checkout .drawer-copy { flex: 1; min-width: 0; }
+.page-checkout .drawer-title { font-size: 1.1rem; font-weight: 800; letter-spacing: 0; }
+.page-checkout .drawer-sub { margin: 0.1rem 0 0; font-size: 0.9rem; }
+.page-checkout .drawer-sub strong { color: var(--text); font-weight: 800; }
+.page-checkout .drawer-body { flex: 1; min-height: 0; padding: 1rem 1.1rem; display: flex; flex-direction: column; overflow: auto; }
+.page-checkout .embed-shell { flex: 1; display: flex; flex-direction: column; min-height: 420px; background: transparent; }
+.page-checkout .embed-mount { flex: 1; max-height: none; min-height: 420px; overflow: visible; border: 0; background: transparent; border-radius: var(--ui-radius, 8px); }
+.page-checkout .embed-loading { inset: 0; border-radius: var(--ui-radius, 8px); font-weight: 600; background: var(--card); backdrop-filter: none; }
+.page-checkout .drawer-foot { display: flex; gap: 0.45rem; align-items: flex-start; margin: 0; padding: 0.8rem 1.1rem; border-top: 1px solid var(--border); font-size: 0.82rem; color: var(--muted); background: color-mix(in srgb, var(--text) 3%, var(--card)); }
+.page-checkout .drawer-foot svg { flex: none; margin-top: 2px; }
+.page-checkout .drawer { z-index: 3000; }
+
+/* Checkout con el mismo armazón que la reserva */
+.page-checkout .step-actions { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.7rem; }
+.page-checkout .step-actions .btn { width: auto; flex: 0 0 auto; padding-inline: 1.2rem; }
+body.page-checkout.page-reserve .step-actions { display: flex !important; flex-direction: row !important; justify-content: space-between !important; align-items: center; }
+body.page-checkout.page-reserve .step-actions .btn { width: auto !important; flex: 0 0 auto !important; }
+
+/* Bole en los banners de reserva, pago y checkout */
+.home-hero-inner > .hero-bole { flex: none; align-self: flex-end; width: auto; height: auto; max-height: 150px; margin: 0 1rem -1.4rem auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
+@media (max-width: 760px) {
+    .home-hero-inner { position: relative; }
+    .home-hero-inner > .hero-bole { position: absolute; right: 0.7rem; top: 0.5rem; height: 92px; max-height: 92px; margin: 0; }
+    .home-hero-inner .home-brand-name { padding-right: 84px; }
+}
+
+/* Checkout: contacto en columnas, sin separar etiqueta y dato a los extremos */
+.page-checkout .rv-card .co-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem 1.2rem; margin: 0; }
+.page-checkout .rv-card .co-list li { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0.25rem; padding: 0; border: 0; }
+.page-checkout .rv-card .co-list li + li { border-top: 0; }
+.page-checkout .rv-card .co-list b { text-align: left; font-size: 1.02rem; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .page-checkout .rv-card .co-list { grid-template-columns: 1fr; } }
+
+/* Panel de Stripe: estado de error */
+.page-checkout .embed-mount.danger { display: grid; place-items: center; padding: 1.5rem 1rem; background: color-mix(in srgb, var(--text) 3%, var(--card)); border: 1px solid var(--border); }
+.page-checkout .embed-error { max-width: 360px; text-align: center; display: grid; gap: 0.8rem; justify-items: center; color: var(--text); }
+.page-checkout .embed-error p { margin: 0; font-weight: 600; line-height: 1.45; }
+.page-checkout .embed-error-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--ui-radius, 8px); border: 1px solid color-mix(in srgb, var(--danger, #c0392b) 40%, var(--border)); background: color-mix(in srgb, var(--danger, #c0392b) 10%, var(--card)); color: var(--danger, #c0392b); }
+.page-checkout .embed-error-actions { display: flex; gap: 0.6rem; justify-content: center; }
+
+/* Panel de Stripe: encabezado con Bole, viaje y total */
+.page-checkout .drawer-head { gap: 0.75rem; padding: 0.8rem 1rem; align-items: center; }
+.page-checkout .drawer-head .drawer-bole { flex: none; width: auto; height: 64px; margin: -0.2rem 0; }
+.page-checkout .drawer-title { font-size: 1.1rem; }
+.page-checkout .drawer-sub { margin: 0.05rem 0 0; font-size: 0.88rem; font-weight: 600; color: var(--text); }
+.page-checkout .drawer-sub.drawer-when { font-weight: 500; color: var(--muted); }
+.page-checkout .drawer-total { flex: none; text-align: right; display: grid; line-height: 1.1; padding-left: 0.8rem; border-left: 1px solid var(--border); }
+.page-checkout .drawer-total small { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.page-checkout .drawer-total b { font-size: 1.5rem; font-weight: 800; color: var(--wine); }
+html[data-theme="dark"] .page-checkout .drawer-total b { color: #ffb3c1; }
+@media (max-width: 420px) { .page-checkout .drawer-head .drawer-bole { height: 48px; } }
+
+/* Celular: el resumen y la frase del banner no se ocultan en checkout ni en pago */
+@media (max-width: 959px) {
+    body.page-checkout .reserve-layout { display: flex !important; flex-direction: column; gap: 0.8rem; }
+    body.page-checkout .reserve-summary { display: block !important; order: -1; position: static; }
+}
+body.page-checkout .home-brand-tag, body.page-pay .home-brand-tag { display: block !important; }
+@media (max-width: 959px) {
+    body.page-checkout .reserve-summary { padding: 0 !important; overflow: hidden; background: var(--card); border: 1px solid var(--border); border-radius: var(--ui-radius, 8px); }
+    body.page-checkout .reserve-summary-title { padding: 0.7rem 1rem; margin: 0; border-bottom: 1px solid var(--border); }
+    body.page-checkout .rs-trip { padding: 0.8rem 1rem 0; }
+    body.page-checkout .rs-trip small, body.page-checkout .rs-when-item small { display: flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    body.page-checkout .rs-route { margin: 0.15rem 0 0; font-size: 1.25rem; font-weight: 800; }
+    body.page-checkout .rs-when { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; padding: 0.7rem 1rem; }
+    body.page-checkout .rs-when-item b { display: block; margin-top: 0.1rem; font-size: 1.05rem; font-weight: 800; }
+    body.page-checkout .rs-list { margin: 0; padding: 0 1rem; list-style: none; }
+    body.page-checkout .rs-list li { padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.92rem; }
+    body.page-checkout .rs-list span { display: inline-flex; align-items: center; gap: 0.4rem; }
+    body.page-checkout .rs-total { display: flex; justify-content: space-between; align-items: baseline; padding: 0.8rem 1rem; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--text) 3%, var(--card)); }
+    body.page-checkout .rs-total b { font-size: 1.4rem; font-weight: 800; }
+}
+@media (max-width: 959px) { body.page-checkout .rs-total { margin: 0 !important; width: auto; } body.page-checkout .rs-break { display: none; } }
+
+/* Celular: banner con logo y título en una fila, frase completa debajo */
+@media (max-width: 760px) {
+    .reserve-hero .home-hero-inner { padding-block: 1rem 1.1rem; gap: 0.8rem; }
+    .reserve-hero .home-brand { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 0.85rem; align-items: center; }
+    .reserve-hero .home-brand .logo-wrap { grid-column: 1; grid-row: 1; }
+    .reserve-hero .home-brand .home-brand-logo { width: 76px; height: auto; }
+    .reserve-hero .home-brand-copy { display: contents; }
+    .reserve-hero .home-brand-name { grid-column: 2; grid-row: 1; margin: 0; font-size: 1.45rem; line-height: 1.1; }
+    .reserve-hero .home-brand-tag { display: block !important; grid-column: 1 / -1; grid-row: 2; margin: 0.7rem 0 0; max-width: none; font-size: 0.92rem; line-height: 1.4; }
+}
+
+/* Pantallas muy angostas: los botones de acción se apilan a todo el ancho */
+@media (max-width: 400px) {
+    body.page-checkout.page-reserve .step-actions { flex-direction: column-reverse !important; align-items: stretch !important; }
+    body.page-checkout.page-reserve .step-actions .btn { width: 100% !important; justify-content: center; }
+}
+
+/* Áreas táctiles mínimas en celular */
+@media (max-width: 760px) {
+    .page-reserve .wizard-step { min-width: 36px; min-height: 40px; justify-content: center; }
+    .road-toggle { min-width: 36px; min-height: 36px; }
+    .page-pay #bankClabe, .page-pay .transfer-clabe { padding-block: 0.4rem; }
+}
+
+/* Botones en celular: misma altura, una sola línea y ancho completo cuando van solos */
+@media (max-width: 760px) {
+    .hero-actions { width: 100%; display: flex; gap: 0.6rem; }
+    .hero-actions .btn { flex: 1 1 0; min-width: 0; min-height: 44px; white-space: nowrap; justify-content: center; }
+    body.page-reserve .step-actions .btn, body.page-checkout .step-actions .btn { min-height: 48px; height: auto; }
+    .page-pay .pay-btn { min-height: 48px; padding-inline: 0.7rem; white-space: nowrap; }
+}
+@media (max-width: 360px) {
+    .hero-actions .btn { font-size: 0.9rem; padding-inline: 0.5rem; }
+    .page-pay .pay-btn { font-size: 0.95rem; gap: 0.4rem; }
+}
+@media (max-width: 760px) {
+    body .reserve-hero .hero-actions { width: 100% !important; max-width: none !important; display: flex !important; gap: 0.6rem; }
+    body .reserve-hero .hero-actions .btn { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; min-height: 44px !important; height: auto !important; white-space: nowrap; }
+    body.page-checkout .step-actions .btn { padding-block: 0.55rem !important; min-height: 48px !important; }
+}
+@media (max-width: 360px) {
+    body .reserve-hero .hero-actions .btn { font-size: 0.85rem; padding-inline: 0.4rem; gap: 0.3rem; }
+}
+
+/* Celular: la barra superior siempre en una sola fila */
+@media (max-width: 575px) {
+    .app-navbar > .container { flex-wrap: nowrap !important; gap: 0.5rem !important; }
+    .app-navbar .navbar-brand { margin-right: 0; min-width: 0; }
+    .app-navbar .brand-name { font-size: 1.05rem; }
+    .app-navbar .container > div:last-child { flex: none; gap: 0.4rem !important; }
+    .app-navbar .app-nav-link { padding-inline: 0.55rem; }
+    .app-navbar .theme-btn { min-width: 40px; min-height: 36px; justify-content: center; }
+}
+@media (max-width: 340px) {
+    .app-navbar .app-nav-link span { display: none; }
+    .app-navbar .app-nav-link { min-width: 40px; min-height: 36px; justify-content: center; }
+}
+
+/* Portada en celular: el título nunca parte una palabra */
+body.home-index .home-brand-name { overflow-wrap: normal; word-break: normal; hyphens: none; }
+@media (max-width: 480px) {
+    body.home-index .home-brand-name { font-size: clamp(1.3rem, 5.6vw, 1.6rem) !important; line-height: 1.1; }
+    body.home-index .home-brand-logo { max-width: min(104px, 28vw); max-height: 118px; }
+}
