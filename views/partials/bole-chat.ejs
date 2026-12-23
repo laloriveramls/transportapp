@@ -19,6 +19,12 @@
             <button type="button" class="bole-close" id="boleClose" aria-label="Cerrar chat"><%- include('icon', { name: 'x', size: 18 }) %></button>
         </header>
 
+        <div class="bole-mode" id="boleMode" hidden>
+            <%- include('icon', { name: 'list-checks', size: 16 }) %>
+            <strong>Llenado guiado</strong>
+            <span id="boleModeStep"></span>
+            <button type="button" id="boleModeExit">Salir</button>
+        </div>
         <div class="bole-log" id="boleLog" role="log" aria-live="polite"></div>
         <button type="button" class="bole-down" id="boleDown" aria-label="Ir al último mensaje" hidden><%- include('icon', { name: 'chevron-down', size: 18 }) %></button>
         <div class="bole-chips" id="boleChips"></div>

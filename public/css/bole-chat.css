@@ -1393,3 +1393,25 @@ html.bole-lock body { overflow: hidden; }
 .bole-filled { animation: boleFilled 1.1s ease-out; }
 @keyframes boleFilled { 0% { outline: 2px solid var(--wine); outline-offset: 3px; } 100% { outline: 2px solid transparent; outline-offset: 6px; } }
 @media (prefers-reduced-motion: reduce) { .bole-filled { animation: none; } }
+
+/* ===== Modo "Llenado guiado": se distingue de la conversación normal ===== */
+.bole-mode {
+    flex: none; display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px; font-size: .8rem; line-height: 1.2;
+    background: color-mix(in srgb, var(--wine) 14%, var(--card));
+    color: var(--text); border-bottom: 1px solid color-mix(in srgb, var(--wine) 30%, var(--border));
+}
+.bole-mode[hidden] { display: none; }
+.bole-mode svg { flex: none; color: var(--wine); }
+[data-theme="dark"] .bole-mode svg { color: #fff; }
+.bole-mode strong { font-weight: 700; }
+.bole-mode span { color: var(--muted, var(--text)); opacity: .8; }
+.bole-mode button {
+    margin-left: auto; padding: 4px 12px; border-radius: var(--ui-radius, 8px);
+    border: 1px solid color-mix(in srgb, var(--wine) 50%, var(--border)); background: transparent;
+    color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+}
+.bole-mode button:hover { background: var(--wine); color: #fff; border-color: var(--wine); }
+.bole-mode button:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+/* El campo de escribir también cambia: borde vino mientras Bole te hace preguntas del llenado */
+.bole-chat.is-guided #boleInput { border-color: var(--wine); }

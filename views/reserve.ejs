@@ -2209,6 +2209,17 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
             if (window.BoleCursor) window.BoleCursor.done();
             return {moved: currentStep !== before, step: currentStep, last: false};
         },
+        /* Pulsa "Anterior" del paso actual (con el cursor de Bole). Lo ya llenado se conserva. */
+        async prev() {
+            const before = currentStep;
+            const btn = [...document.querySelectorAll("[data-prev-step]")].find((b) => b.offsetParent !== null);
+            if (!btn || before <= 1) return {moved: false, step: before, first: true};
+            if (window.BoleCursor) await window.BoleCursor.pick(btn, null);
+            btn.click();
+            await new Promise((r) => setTimeout(r, 450));
+            if (window.BoleCursor) window.BoleCursor.done();
+            return {moved: currentStep !== before, step: currentStep, first: false};
+        },
         /* Lo que ya hay en el formulario, solo para uso local del chat (incluye nombre y teléfono; no se envía a ningún lado) */
         read() {
             const v = (el) => (el ? String(el.value || "").trim() : "");

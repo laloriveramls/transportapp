@@ -137,6 +137,7 @@ const CLIENT_ICONS = [
     "repeat",
     "refresh-cw",
     "message-square-plus",
+    "list-checks",
     "mouse-pointer-2",
     "sun",
     "sunrise",

@@ -909,6 +909,7 @@
         });
         if (!tabs.length || !panes.horarios) return;
 
+        let tabsReady = false;   // hasta terminar de armar la página no se toca la dirección
         function showTab(name) {
             const key = panes[name] ? name : "horarios";
             Object.entries(panes).forEach(([id, el]) => {
@@ -924,6 +925,8 @@
             });
 
             try { sessionStorage.setItem(storageKey, key); } catch (e) { /* sin almacenamiento */ }
+            // La dirección sigue a la pestaña: un #mapa viejo ya no le gana a la que se eligió después
+            if (tabsReady && location.hash !== "#" + key) { try { window.history.replaceState(null, "", "#" + key); } catch (e) { /* sin historial */ } }
             fitPage();
         }
 
@@ -980,6 +983,7 @@
         window.addEventListener("home:tab", (e) => { if (panes[e.detail]) showTab(e.detail); });
 
         showTab(tabFromLocation());
+        tabsReady = true;
     })();
 
     /* ===== Mapa: elegir punto o recorrido ===== */

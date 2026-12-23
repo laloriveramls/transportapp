@@ -71,9 +71,16 @@ const NEXT = /\b(que sigue|que sigo|que hago|y ahora|ahora que|siguiente paso|qu
 /** Respuesta según la página y el paso, o null si el mensaje no pregunta por "esto". */
 // Dentro de la reserva, estas palabras sueltas significan "avanza al siguiente paso" (nunca "próxima salida")
 const GO = /^(siguiente|continuar|continua|avanzar|avanza|adelante|seguir|sigue|next)$/;
+const BACK = /^(anterior|atras|regresar|regresa|volver|vuelve|paso anterior|ir atras|back)$/;
 
 function answer(message, page) {
     const said = norm(message);
+    if (page && page.id === "reserve" && BACK.test(said)) {
+        const n = Math.max(1, Math.min(4, page.step || 1));
+        return n === 1
+            ? {text: "Estás en el primer paso, no hay uno anterior. Si quieres salir, usa **Inicio** arriba.", chips: ["¿Qué sigue?"]}
+            : {text: "Para volver al paso anterior toca **Anterior**, abajo a la izquierda del formulario. Lo que ya llenaste se queda.", chips: ["¿Qué sigue?", "¿Puedo cambiar mi reserva?"]};
+    }
     if (!page || !(NEXT.test(said) || (page.id === "reserve" && GO.test(said)))) return null;
 
     if (page.id === "reserve") {

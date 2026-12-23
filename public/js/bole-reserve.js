@@ -6,7 +6,7 @@
     if (!B) return;
 
     const CANCEL = Symbol("cancel");
-    const api = {active: false, start};
+    const api = {active: false, start, cancel: () => { if (cancelFn) cancelFn(); }};
     window.BoleReserve = api;
 
     /* ---------- Utilidades ---------- */
@@ -112,6 +112,11 @@
     let progress = {at: 0, total: 0};
     const tag = (text) => (progress.total > 1 && progress.at ? `${text}\n> Paso ${progress.at} de ${progress.total}` : text);
 
+    let cancelFn = null;   // salir del llenado desde la barra "Llenado guiado"
+    // ¿Es una pregunta normal ("¿cuánto cuesta?") y no una respuesta al paso?
+    const QUESTION = /[?¿]|^(cuanto|cual|cuales|que|como|donde|cuando|hay|puedo|se puede|a que hora|quien|por que|cuantos|cuantas)\b/;
+    const looksLikeQuestion = (t) => String(t || "").trim().length >= 4 && QUESTION.test(norm(t));
+
     // Pregunta con botones; también acepta que la persona escriba (opts.parse o coincidir con un botón)
     function choose(text, items, o = {}) {
         return new Promise((resolve, reject) => {
@@ -123,6 +128,7 @@
                 B.setChips([]);
                 fn(v);
             };
+            cancelFn = () => { if (!done) { B.userSays("Cancelar"); finish(reject, CANCEL); } };
             const cancelChip = {label: "Cancelar", subtle: true, onClick: () => { B.userSays("Cancelar"); finish(reject, CANCEL); }};
             const show = () => B.setChips(items.map((it) => ({
                 label: it.label, primary: !!it.primary,
@@ -145,6 +151,11 @@
                         const v = o.parse(typed, n);
                         if (v !== undefined && v !== null) return finish(resolve, v);
                     }
+                    if (looksLikeQuestion(typed)) {
+                        await B.aside(typed);
+                        await B.say("Cuando quieras seguimos con tu reserva: elige una opción de abajo.", {fast: true});
+                        return;
+                    }
                     await B.say(o.hint || "No te entendí. Elige una opción de abajo o escribe **cancelar** para salir.", {fast: true});
                 }, {placeholder: o.placeholder, inputMode: o.inputMode});
             }).catch(reject);
@@ -162,10 +173,16 @@
                 B.setChips([]);
                 fn(v);
             };
+            cancelFn = () => { if (!done) { B.userSays("Cancelar"); finish(reject, CANCEL); } };
             const attempt = async (typed) => {
                 if (CANCEL_RE.test(norm(typed))) return finish(reject, CANCEL);
                 const r = validate(typed);
                 if (r.ok) return finish(resolve, r.value);
+                if (looksLikeQuestion(typed)) {
+                    await B.aside(typed);
+                    await B.say("Cuando quieras seguimos con tu reserva: escribe tu respuesta.", {fast: true});
+                    return;
+                }
                 await B.say(r.message, {fast: true});
             };
             B.say(text, {pose: o.pose || "reserva", actions: o.actions}).then(() => {
@@ -455,6 +472,7 @@
         const go = async (needed, step, pageStep) => {
             if (!needed) return;
             progress = {at: total - pending() + 1, total};
+            B.setMode(progress);
             await step();
             await mirror(pageStep);
         };
@@ -520,6 +538,7 @@
     async function start(prefill = {}) {
         if (api.active) return;
         api.active = true;
+        B.setMode({at: 0, total: 0});
         if (B.track) B.track("flow_start");
         B.open();
         s = fresh();
@@ -576,6 +595,8 @@
             }
         } finally {
             api.active = false;
+            cancelFn = null;
+            B.setMode(null);
             B.captureInput(null);
             B.setChips(["¿A qué hora sale el próximo?", "¿Cuánto cuesta?", "Reservar"]);
         }

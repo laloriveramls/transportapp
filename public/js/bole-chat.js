@@ -490,6 +490,23 @@
     let inputHandler = null;
     let inputMask = false;
 
+    /* Modo "Llenado guiado": una barra bajo la cabecera deja claro que Bole está llenando la reserva, en qué paso va y cómo salir */
+    const modeEl = document.getElementById("boleMode");
+    const modeStep = document.getElementById("boleModeStep");
+    function setMode(info) {
+        root.classList.toggle("is-guided", !!info);
+        modeEl.hidden = !info;
+        modeStep.textContent = info && info.total > 1 && info.at ? "Paso " + info.at + " de " + info.total : "";
+    }
+    document.getElementById("boleModeExit").addEventListener("click", () => { if (window.BoleReserve && window.BoleReserve.cancel) window.BoleReserve.cancel(); });
+    // Pregunta normal en medio del llenado: se contesta sin salir del flujo
+    async function aside(text) {
+        const prior = history.filter((m) => !m.divider).slice(-6).map((m) => ({role: m.role, text: m.text}));
+        addMessage("user", text);
+        history.push({role: "user", text});
+        save();
+        await reply(text, prior, true);
+    }
     function captureInput(handler, opts = {}) {
         inputHandler = handler;
         inputMask = !!opts.mask;
@@ -533,6 +550,7 @@
 
     const GO_RE = /^(siguiente|continuar|continua|avanzar|avanza|adelante|seguir|sigue)$/;
     const plainText = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/ +/g, " ").trim();
+    const BACK_RE = /^(anterior|atras|regresar|regresa|volver|vuelve|paso anterior|ir atras|back)$/;
     async function send(text) {
         chipsOpen = false;
         const message = String(text || "").trim();
@@ -547,6 +565,20 @@
         showChips([]);
         if (isStale() && !queue.length && !busy) newConversation();
         touch();
+        // En la reserva (escritorio), "anterior / atrás / volver" pulsa el botón Anterior de la página
+        if (BACK_RE.test(plainText(message)) && window.BolePage && window.BolePage.prev && !phoneForm() && !busy) {
+            addMessage("user", message);
+            history.push({role: "user", text: message});
+            save();
+            busy = true;
+            try {
+                const r = await window.BolePage.prev();
+                if (r.first) await say(pickFresh("backFirst", ["Estás en el primer paso, no hay uno anterior.", "Aquí es el inicio de la reserva; atrás ya no hay más pasos."]), {chips: ["¿Qué sigue?"]});
+                else if (r.moved) { const tip = STEP_TIPS[r.step] || "el paso anterior"; await say(pickFresh("backMoved", [`Listo, regresamos al paso ${r.step} de 4: ${tip}. Lo que llenaste se conserva.`, `Volví a ${tip} (paso ${r.step} de 4). No se perdió nada.`, `Aquí estamos de nuevo en ${tip}. Cambia lo que necesites.`]), {chips: ["¿Qué sigue?"]}); }
+                else await say("No pude regresar desde aquí. Toca **Anterior** en la página.", {chips: ["¿Qué sigue?"]});
+            } finally { busy = false; }
+            return;
+        }
         // En la reserva (escritorio), "siguiente / continuar" pulsa el botón Siguiente de la página
         if (GO_RE.test(plainText(message)) && window.BolePage && window.BolePage.next && !phoneForm() && !busy) {
             addMessage("user", message);
@@ -583,7 +615,7 @@
         if (!coarse || document.activeElement === input) input.focus({preventScroll: true});
     }
 
-    async function reply(message, prior) {
+    async function reply(message, prior, aside) {
         await pause(calm ? 100 : 350 + Math.random() * 450);   // "leyendo"
         typing(true);
         const startedAt = Date.now();
@@ -614,12 +646,13 @@
             }
             typing(false);
             const last = i === parts.length - 1;
-            const actions = last ? data.actions : [];
+            const actions = last ? (aside ? (data.actions || []).filter((x) => !x.flow) : data.actions) : [];   // en el llenado guiado no se ofrece iniciar otra reserva
             const maps = i === mapAt ? data.maps : [];
             addMessage("bot", parts[i], actions, maps).classList.add("is-fresh");
             history.push({role: "assistant", text: parts[i], actions: actions || [], maps: maps || [], pose: data.pose || "principal"});
             if (!last) await pause(calm ? 80 : 180);
         }
+        if (aside) { save(); return; }   // pregunta al margen durante el llenado guiado: el flujo conserva sus propias opciones
         state.intent = data.intent || "";
         state.dir = data.dir || "";
         state.stop = data.stop || "";
@@ -873,7 +906,7 @@ Si me dices tu destino, te armo el viaje: salida, precio y lugar.`,
     }
 
     window.BoleChat = {
-        say, userSays, captureInput, track,
+        say, userSays, captureInput, track, setMode, aside,
         setChips: (list) => { state.chips = []; showChips(list, 16); },
         open: () => { if (panel.hidden) open(); },
         close: () => { if (!panel.hidden) close(); },
@@ -913,7 +946,6 @@ Si me dices tu destino, te armo el viaje: salida, precio y lugar.`,
         if (!target) return;
         e.preventDefault();
         window.dispatchEvent(new CustomEvent("home:tab", {detail: id}));
-        try { history.replaceState(null, "", "#" + id); } catch (err) { /* sin historial */ }
         if (window.matchMedia("(max-width: 760px)").matches) close();
         target.scrollIntoView({block: "start", behavior: "smooth"});
     });
