@@ -1,7 +1,7 @@
 # Sistema de diseño
 
-Reglas visuales del sitio público (portada, reserva, pago, boleto, Mis boletos). El panel de administración
-usa `public/css/admin.css` y sigue sus propias reglas, pero comparte la paleta y los iconos.
+Reglas visuales del sitio público (portada, reserva, pago, boleto, Mis boletos) y del asistente Bole. El panel de administración
+usa `public/css/admin.css`, comparte la paleta, los iconos y el radio único, y tiene sus propias reglas de datos (ver «Panel de administración»).
 
 Los valores viven en `public/css/theme.css` como variables CSS; `public/css/ui-radius.css` (cargada al final del `<head>`) impone el radio único en las páginas que aún tienen reglas propias. **No se escriben colores, radios ni tamaños sueltos
 en una página si ya existe el token.** Si falta un token, se agrega en `theme.css` y aquí.
@@ -52,9 +52,9 @@ Reglas:
 | Token | Valor | Uso |
 | --- | --- | --- |
 | `--ui-radius` | `8px` | **Todo**: tarjetas, botones, etiquetas, campos, contadores, iconos en cuadro, mapa |
-| círculo (`50%`) | — | Solo puntos indicadores (hora actual, pulso, marca) y piezas de la escena de la carretera |
+| círculo (`50%` o `999px`) | — | Solo indicadores: puntos de estado, medidores y barras de avance, interruptores (su pista y su perilla), botones redondos del chat de Bole y piezas de la escena de la carretera |
 
-- Nada de píldoras (`999px`) ni radios de 12, 16 o 20 px.
+- Nada de píldoras (`999px`) ni radios de 9, 10, 12, 14, 16 o 20 px en botones, etiquetas, campos, pestañas, avisos ni tarjetas.
 - Los contenedores que parten en secciones (barra de pestañas con su cuerpo) recortan con `overflow: hidden`
   y sus piezas interiores van sin radio.
 - Borde: `1px solid var(--border)`. No hay bordes dobles ni anillos de color.
@@ -109,12 +109,46 @@ Escala de 4 px: `--space-1` .25 · `--space-2` .5 · `--space-3` .75 · `--space
 **Mapa**
 - Selector de punto a la izquierda, mapa a la derecha (min. 440 px de alto en escritorio), acciones al fondo.
 
+## Panel de administración
+
+`public/css/admin.css` se carga **después** de `ui-radius.css`, así que el radio único se escribe ahí con `var(--ui-radius, 8px)`; no se confía en el archivo global.
+
+- **Controles** (botones, pastillas, buscadores, campos, selectores, etiquetas de estado, avisos, pestañas del menú y el recuadro que envuelve la página): `--ui-radius`.
+- **Datos** (tablas, listas de reservas, franjas de resumen, filtros por estado con cifras, días de la semana, recuadros de «sin resultados»): esquinas rectas, `border-radius: 0`.
+- **Indicadores** (puntos, medidores, barras de avance, interruptores): circulares, como en la tabla de Forma.
+- Para sobreescribir un estilo heredado de `home.css` (por ejemplo `.home-tabs .nav-tabs.home-seg`) hay que igualar o superar su especificidad.
+
+## Bole (asistente)
+
+Estilos en `public/css/bole-chat.css`; lógica en `public/js/bole-chat.js`, `bole-reserve.js` y `bole-cursor.js`.
+
+- **Excepción de forma**: el chat es una superficie flotante de mensajería y conserva sus propias formas (panel y burbujas de 14 px, chips y botones redondos). No se copian a otras páginas; todo lo demás sigue `--ui-radius`.
+- **Panel**: 396 px de ancho en escritorio; a pantalla completa en celular, con la cabecera compacta y respetando las zonas seguras.
+- **Botones de la cabecera** (conversación nueva y cerrar): redondos, 34 px en escritorio y 40 px en celular, iconos Lucide de 18 px.
+- **Burbujas**: 13.6 px en escritorio y 14.4 px en celular, relleno 7 × 11 px, hasta 92–94 % del ancho. Un avatar por racha de mensajes.
+- **Sugerencias**: una sola fila con desplazamiento horizontal, chips de 32 px (36 px en celular). Se pliegan en «Sugerencias» tras dos preguntas y se reemplazan por el autocompletado mientras se escribe. No se repiten las ya hechas.
+- **Opciones de un flujo** (horarios, días, resumen): chips pequeños que se acomodan solos, máximo 92 px de alto (108 px en celular).
+- **Scroll**: una respuesta más alta que el chat se queda mostrando su inicio; si cabe, baja al último mensaje. El botón redondo de flecha aparece cuando hay contenido oculto abajo.
+- **Cerrar** (celular): el botón «atrás» del teléfono cierra el chat, deslizar la cabecera hacia abajo también; el panel entra desde abajo con una animación corta.
+- **Llenado guiado** (solo escritorio, en `/reserve`): una barra bajo la cabecera con «Llenado guiado», el paso y el botón **Salir**; el campo de escribir toma borde vino mientras dura. En celular no se ofrece porque el chat taparía el formulario.
+- **Cursor de Bole**: flecha vino con la etiqueta «Bole» y recuadro del campo; hace clic, escribe letra por letra y deja un destello al terminar cada campo. Se aparta si la persona toca el formulario y respeta `prefers-reduced-motion`.
+- **Voz**: tuteo en español de México, frases cortas con una sola instrucción, día relativo («hoy», «mañana») y rutas con flecha («Victoria → Llera»). Cada tipo de mensaje tiene varias variantes que no se repiten seguidas. Nunca promete avisos que el sitio no envía.
+
+## Temporadas
+
+Navidad y Año Nuevo se calculan por solicitud en `src/season.js`; Año Nuevo reemplaza a Navidad.
+
+- Todas las páginas con banner incluyen `partials/season-head` (hoja de estilos de la temporada) y `partials/season-hero` (decoración del banner), y ponen `seasonClass` en el `<body>`. Así los banners se sincronizan solos.
+- El saludo de la portada usa cristal oscuro con el icono en círculo vino; sin subtítulo.
+- Lo decorativo (gorro, fuegos artificiales, letrero del año) vive en los CSS de temporada, nunca en las hojas de página.
+
 ## Patrones de página
 
 - Contenedor `.container`, máximo 1200 px. Margen lateral mínimo 16 px en móvil.
 - Puntos de corte: 560, 720, 820, 920 y 1100 px. Móvil primero: una columna y luego dos o tres.
 - Portada: hero con foto y tarjeta de cristal «Próximas salidas», contenedor de pestañas (Horarios, Mapa, Info),
-  carretera y pie.
+  carretera y pie. La dirección (`#horarios`, `#mapa`, `#info`) siempre sigue a la pestaña visible.
+- Botones del banner: solo la acción propia de la página (no repetir lo que ya está en la barra superior).
 - Información que cambia con la hora (próxima salida, tiempo restante) se recalcula cada 30 s.
 
 ## Contenido

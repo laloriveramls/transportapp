@@ -85,7 +85,7 @@ body.admin-app .pill {
     align-items: center;
     gap: 0.45rem;
     padding: 0.42rem 0.72rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     border: none;
     background: color-mix(in srgb, var(--muted) 8%, var(--card));
     color: var(--text);
@@ -100,7 +100,7 @@ body.admin-app .btn-ghost {
     border: none;
     background: transparent;
     color: var(--text);
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-weight: 650;
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
     transition: background 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
@@ -116,7 +116,7 @@ body.admin-app .form-control,
 body.admin-app .form-select {
     min-height: 40px;
     border: none;
-    border-radius: 10px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     color: var(--text);
     font-weight: 600;
@@ -153,7 +153,7 @@ body.admin-app .card-soft {
     box-shadow:
         0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent),
         0 12px 32px rgba(2, 6, 23, 0.07);
-    border-radius: var(--home-radius, 16px);
+    border-radius: var(--ui-radius, 8px);
     overflow: hidden;
 }
 
@@ -221,7 +221,7 @@ body.admin-app .badge-soft {
     border: none;
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
     padding: 0.33rem 0.55rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-weight: 700;
     font-size: 0.82rem;
     display: inline-flex;
@@ -255,7 +255,7 @@ body.admin-app .b-board {
 }
 
 body.admin-app .btn-wine {
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-weight: 700;
 }
 
@@ -275,7 +275,7 @@ body.admin-app .admin-shell .horarios-card.card-soft {
 }
 
 body.admin-app .admin-shell .filter-card {
-    border-radius: var(--home-radius, 16px);
+    border-radius: var(--ui-radius, 8px);
 }
 
 body.admin-app .home-tabs-tools {
@@ -291,7 +291,7 @@ body.admin-app .admin-filter-seg {
     display: inline-flex;
     align-items: stretch;
     padding: 0.18rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     background: color-mix(in srgb, var(--muted) 8%, var(--card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 50%, transparent);
 }
@@ -305,7 +305,7 @@ body.admin-app .admin-filter-seg button {
     min-height: 32px;
     padding: 0.2rem 0.72rem;
     border: 0;
-    border-radius: 9px;
+    border-radius: var(--ui-radius, 8px);
     text-decoration: none;
     font-weight: 650;
     font-size: 0.8rem;
@@ -475,7 +475,7 @@ body.page-agenda .agenda-date-input {
     display: block;
     min-width: 0;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
 }
@@ -514,7 +514,7 @@ body.page-agenda .agenda-day-arrow {
     align-items: center;
     justify-content: center;
     min-width: 2.15rem;
-    border-radius: 10px;
+    border-radius: var(--ui-radius, 8px);
     color: var(--text);
     text-decoration: none;
     background: transparent;
@@ -534,7 +534,7 @@ body.page-agenda .agenda-chip {
     justify-content: center;
     min-height: 38px;
     padding: 0.32rem 0.8rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     text-decoration: none;
     font-weight: 650;
     font-size: 0.84rem;
@@ -554,7 +554,7 @@ body.page-agenda .agenda-seg {
     display: inline-flex;
     align-items: stretch;
     padding: 0.18rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     background: color-mix(in srgb, var(--muted) 8%, var(--card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 50%, transparent);
 }
@@ -565,7 +565,7 @@ body.page-agenda .agenda-seg-btn {
     justify-content: center;
     min-height: 32px;
     padding: 0.2rem 0.78rem;
-    border-radius: 9px;
+    border-radius: var(--ui-radius, 8px);
     text-decoration: none;
     font-weight: 650;
     font-size: 0.8rem;
@@ -901,7 +901,7 @@ body.page-agenda .agenda-tag {
     align-items: center;
     min-height: 1.2rem;
     padding: 0 0.5rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -1030,7 +1030,7 @@ body.page-agenda .agenda-pack {
     gap: 0.22rem;
     min-height: 1.4rem;
     padding: 0 0.4rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-size: 0.74rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -1075,7 +1075,7 @@ body.page-agenda .agenda-empty-ico {
     width: 2.6rem;
     height: 2.6rem;
     margin-bottom: 0.25rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     color: var(--wine);
     background: color-mix(in srgb, var(--wine) 10%, var(--card));
 }
@@ -1258,7 +1258,7 @@ body.page-trip .trip-chip {
     justify-content: center;
     min-height: 38px;
     padding: 0.32rem 0.8rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     text-decoration: none;
     font-weight: 650;
     font-size: 0.84rem;
@@ -1291,7 +1291,7 @@ body.page-trip .trip-summary {
 body.page-trip .trip-head-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-radius: 14px;
+    border-radius: 0;
     overflow: hidden;
     background: var(--card);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
@@ -1342,7 +1342,7 @@ body.page-trip .trip-revenue {
     justify-content: center;
     gap: 0.55rem;
     padding: 0.85rem 1rem 0.9rem;
-    border-radius: 14px;
+    border-radius: 0;
     background: var(--card);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
 }
@@ -1379,7 +1379,7 @@ body.page-trip .trip-revenue-value {
 
 body.page-trip .trip-revenue-pct {
     padding: 0.2rem 0.55rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-size: 0.72rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -1514,7 +1514,7 @@ body.page-trip .trip-empty {
     gap: 0.35rem;
     text-align: center;
     padding: 1.6rem 1rem;
-    border-radius: 16px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--muted) 4%, var(--card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
 }
@@ -1526,7 +1526,7 @@ body.page-trip .trip-empty-ico {
     width: 2.6rem;
     height: 2.6rem;
     margin-bottom: 0.25rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     color: var(--wine);
     background: color-mix(in srgb, var(--wine) 10%, var(--card));
 }
@@ -1547,7 +1547,7 @@ body.page-trip .trip-res {
     overflow: hidden;
     transition: box-shadow 0.2s ease;
     padding: 0.85rem 0.9rem 0.8rem 1.1rem;
-    border-radius: 14px;
+    border-radius: 0;
     background: var(--card);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
 }
@@ -1606,7 +1606,7 @@ body.page-trip .trip-ticket {
     align-items: center;
     gap: 0.28rem;
     padding: 0.22rem 0.5rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-size: 0.76rem;
     font-weight: 650;
     line-height: 1.15;
@@ -1636,7 +1636,7 @@ body.page-trip .trip-res-detail {
     margin-top: 0.6rem;
     margin-bottom: 0.8rem;
     padding: 0.5rem 0.65rem;
-    border-radius: 10px;
+    border-radius: 0;
     color: var(--text);
     font-size: 0.84rem;
     line-height: 1.35;
@@ -1663,7 +1663,7 @@ body.page-trip .trip-res-actions:empty { display: none; }
 
 body.page-trip .trip-res-actions .btn-xs {
     min-height: 34px;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
 }
 
 body.page-trip .btn-pdf {
@@ -2026,7 +2026,7 @@ body.page-recent .recent-btn {
     gap: 0.35rem;
     min-height: 34px;
     padding: 0.25rem 0.7rem;
-    border-radius: 9px;
+    border-radius: var(--ui-radius, 8px);
     font-size: 0.78rem;
     font-weight: 700;
     text-decoration: none;
@@ -2069,7 +2069,7 @@ body.page-recent .recent-empty-ico {
     width: 2.6rem;
     height: 2.6rem;
     margin-bottom: 0.25rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     color: var(--wine);
     background: color-mix(in srgb, var(--wine) 10%, var(--card));
 }
@@ -2102,7 +2102,7 @@ body.page-recent .recent-page {
     min-width: 2.15rem;
     min-height: 2.15rem;
     padding: 0.28rem 0.55rem;
-    border-radius: 10px;
+    border-radius: var(--ui-radius, 8px);
     text-decoration: none;
     font-weight: 650;
     font-size: 0.85rem;
@@ -2149,7 +2149,7 @@ body.page-salidas .hr-tabs {
     display: inline-flex;
     gap: 2px;
     padding: 3px;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     background: color-mix(in srgb, var(--muted) 12%, var(--card));
 }
 
@@ -2157,7 +2157,7 @@ body.page-salidas .hr-tab {
     min-height: 36px;
     padding: 0.3rem 1.15rem;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     background: transparent;
     color: var(--muted);
     font-size: 0.9rem;
@@ -2190,7 +2190,7 @@ body.page-salidas .hr-input {
     height: 40px;
     padding: 0.2rem 0.75rem;
     border: 1px solid color-mix(in srgb, var(--muted) 28%, transparent);
-    border-radius: 10px;
+    border-radius: var(--ui-radius, 8px);
     background: color-mix(in srgb, var(--muted) 5%, var(--card));
     color: var(--text);
     font-size: 0.95rem;
@@ -2213,7 +2213,7 @@ body.page-salidas .hr-icon-btn {
     height: 38px;
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--muted) 28%, transparent);
-    border-radius: 10px;
+    border-radius: var(--ui-radius, 8px);
     background: transparent;
     color: var(--text);
 }
@@ -2519,7 +2519,7 @@ body.page-horarios .btn-mini {
     gap: 0.28rem;
     min-height: 34px;
     padding: 0.4rem 0.72rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     border: 0;
     background: color-mix(in srgb, var(--card) 92%, transparent);
     color: var(--text);
@@ -2699,7 +2699,7 @@ body.page-precios .prc-tools .btn-mini {
     padding: 0.2rem 0.85rem;
 }
 
-body.page-precios .prc-search { width: 13rem; border-radius: 999px; }
+body.page-precios .prc-search { width: 13rem; border-radius: var(--ui-radius, 8px); }
 
 body.page-precios .prc-add { margin-bottom: 0.5rem; padding: 0.6rem 0.8rem; }
 
@@ -2762,7 +2762,7 @@ body.page-precios .prc-pos {
 }
 
 body.page-precios .prc-pos.is-moved {
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     color: #1d1600;
     background: #e9b10e;
 }
@@ -2919,7 +2919,7 @@ body.page-especiales .esp-alert {
     gap: 0.45rem;
     margin-bottom: 0.75rem;
     padding: 0.65rem 0.85rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     font-weight: 650;
     font-size: 0.9rem;
 }
@@ -2940,7 +2940,7 @@ body.page-especiales .esp-card {
     display: block;
     margin-bottom: 0.9rem;
     padding: 0.85rem;
-    border-radius: 16px;
+    border-radius: var(--ui-radius, 8px);
     background: color-mix(in srgb, var(--muted) 3%, var(--card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
 }
@@ -3002,7 +3002,7 @@ body.page-especiales .btn-mini.esp-danger {
 
 body.page-especiales .esp-pill {
     padding: 0.28rem 0.65rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-size: 0.74rem;
     font-weight: 750;
     color: var(--muted);
@@ -3032,7 +3032,7 @@ body.page-especiales .esp-stats li {
     gap: 0.55rem;
     min-width: 0;
     padding: 0.6rem 0.7rem;
-    border-radius: 12px;
+    border-radius: 0;
     background: var(--card);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
 }
@@ -3044,7 +3044,7 @@ body.page-especiales .esp-stat-ico {
     flex: 0 0 auto;
     width: 32px;
     height: 32px;
-    border-radius: 10px;
+    border-radius: var(--ui-radius, 8px);
     color: var(--wine);
     background: color-mix(in srgb, var(--wine) 11%, transparent);
 }
@@ -3085,7 +3085,7 @@ body.page-especiales .esp-new {
 }
 
 body.page-especiales .esp-edit {
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     background: color-mix(in srgb, var(--muted) 4%, var(--card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 50%, transparent);
 }
@@ -3097,7 +3097,7 @@ body.page-especiales .esp-new > summary {
     gap: 0.45rem;
     min-height: 44px;
     padding: 0 0.8rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     cursor: pointer;
     font-weight: 700;
     font-size: 0.9rem;
@@ -3177,7 +3177,7 @@ body.page-especiales .esp-form textarea {
     width: 100%;
     min-height: 42px;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--ui-radius, 8px);
     padding: 0.5rem 0.7rem;
     background: var(--card);
     color: var(--text);
@@ -3224,7 +3224,7 @@ body.page-especiales .esp-icon-trigger {
     max-width: 100%;
     padding: 0.35rem 0.7rem 0.35rem 0.4rem;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     color: var(--text);
     font: inherit;
@@ -3285,7 +3285,7 @@ body.page-especiales .esp-icon-pop {
     z-index: 30;
     width: min(20rem, calc(100vw - 2.5rem));
     padding: 0.6rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 80%, transparent), 0 12px 32px rgba(0, 0, 0, 0.18);
 }
@@ -3441,7 +3441,7 @@ body.page-especiales .esp-submit {
     gap: 0.4rem;
     min-height: 44px;
     padding: 0.5rem 1.2rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-weight: 750;
 }
 
@@ -3497,7 +3497,7 @@ body.page-especiales .esp-day {
     gap: 0.5rem;
     padding: 0.65rem 0.7rem;
     overflow: hidden;
-    border-radius: 12px;
+    border-radius: 0;
     background: var(--card);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
 }
@@ -3541,7 +3541,7 @@ body.page-especiales .esp-day-wd {
 
 body.page-especiales .esp-day-status {
     padding: 0.15rem 0.5rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-size: 0.7rem;
     font-weight: 700;
     white-space: nowrap;
@@ -3757,7 +3757,7 @@ body.page-trip .trip-res-pay {
 body.page-trip .trip-btn-group {
     display: inline-flex;
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 85%, transparent);
 }
@@ -3807,7 +3807,7 @@ body.page-trip .trip-res-more > summary {
     gap: 0.35rem;
     min-height: 34px;
     padding: 0 0.7rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-size: 0.78rem;
     font-weight: 650;
     color: var(--muted);
@@ -3843,7 +3843,7 @@ body.page-trip .trip-res-more-menu {
     gap: 0.4rem;
     margin-top: 0.55rem;
     padding: 0.6rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     background: color-mix(in srgb, #e04555 5%, var(--card));
     box-shadow: 0 0 0 1px color-mix(in srgb, #e04555 18%, var(--border));
 }
@@ -3863,7 +3863,7 @@ body.admin-app .admin-title-ico {
     justify-content: center;
     width: 2.3rem;
     height: 2.3rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     color: var(--wine);
     background: color-mix(in srgb, var(--wine) 10%, var(--card));
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wine) 14%, transparent);
@@ -4036,7 +4036,7 @@ body.page-trip .trip-search {
     gap: 0.55rem;
     min-height: 44px;
     padding: 0 0.85rem;
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     color: var(--muted);
     background: var(--card);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 80%, transparent);
@@ -4077,7 +4077,7 @@ body.page-trip .trip-fchip {
     min-height: 38px;
     padding: 0 0.8rem;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     cursor: pointer;
     font: inherit;
     font-size: 0.84rem;
@@ -4112,7 +4112,7 @@ body.page-trip .trip-fchip.is-on b { color: rgba(255, 255, 255, 0.85); }
 body.page-trip .trip-nomatch {
     padding: 1.4rem 1rem;
     text-align: center;
-    border-radius: 16px;
+    border-radius: 0;
     background: color-mix(in srgb, var(--muted) 4%, var(--card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
 }
@@ -4126,7 +4126,7 @@ body.page-trip .trip-toast {
     z-index: 50;
     transform: translateX(-50%);
     padding: 0.6rem 1rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-size: 0.88rem;
     font-weight: 650;
     color: #fff;
@@ -4279,7 +4279,7 @@ body.page-bole .bole-search input {
     height: 40px;
     padding: 0 0.9rem 0 2.3rem;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     color: var(--text);
     font: inherit;
@@ -4332,7 +4332,7 @@ body.page-bole .bole-ico-btn {
     height: 36px;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     color: var(--text);
     cursor: pointer;
@@ -4382,7 +4382,7 @@ body.page-bole .bole-test-form input {
     height: 40px;
     padding: 0 0.9rem;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     color: var(--text);
     font: inherit;
@@ -4418,7 +4418,7 @@ body.page-bole .bole-tag {
     display: inline-block;
     padding: 0.15rem 0.55rem;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     font-size: 0.76rem;
     color: var(--muted);
@@ -4444,7 +4444,7 @@ body.page-bole .bole-toast {
     transform: translateX(-50%);
     max-width: calc(100vw - 32px);
     padding: 0.65rem 1.1rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     background: #14161c;
     color: #fff;
     font-size: 0.88rem;
@@ -4487,7 +4487,7 @@ body.page-bole .home-seg-mini {
     display: inline-flex;
     gap: 3px;
     padding: 3px;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     background: color-mix(in srgb, var(--muted) 10%, var(--card));
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
 }
@@ -4497,7 +4497,7 @@ body.page-bole .home-seg-mini .btn-mini {
     align-items: center;
     min-height: 34px;
     padding: 0.35rem 0.85rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     font-size: 0.82rem;
     font-weight: 650;
     text-decoration: none;
@@ -4517,7 +4517,7 @@ body.page-bole .bole-teach-btn {
     height: 36px;
     padding: 0 0.85rem 0 0.7rem;
     border: 1px solid var(--wine);
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--wine);
     color: #fff;
     font: inherit;
@@ -4560,7 +4560,7 @@ html[data-theme="dark"] body.page-bole .bole-flash svg { color: #34d399; }
     max-height: calc(100dvh - 24px);
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     color: var(--text);
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
@@ -4578,7 +4578,7 @@ html[data-theme="dark"] body.page-bole .bole-flash svg { color: #34d399; }
     width: 100%;
     padding: 0.6rem 0.8rem;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--ui-radius, 8px);
     background: var(--card);
     color: var(--text);
     font: inherit;
@@ -4646,7 +4646,7 @@ body.page-bole .bd-subnav-a {
     display: inline-flex; align-items: center; gap: 0.4rem;
     padding: 0.4rem 0.85rem;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: var(--ui-radius, 8px);
     color: var(--muted);
     font-size: 0.85rem; font-weight: 650;
     text-decoration: none;
@@ -4654,7 +4654,7 @@ body.page-bole .bd-subnav-a {
 }
 body.page-bole .bd-subnav-a:hover { color: var(--text); }
 body.page-bole .bd-subnav-a.is-on { color: var(--text); border-color: color-mix(in srgb, var(--wine) 55%, var(--border)); background: color-mix(in srgb, var(--wine) 8%, var(--card)); }
-body.page-bole .bd-subnav-n { min-width: 1.35rem; padding: 0 0.4rem; border-radius: 999px; background: var(--wine); color: #fff; font-size: 0.72rem; font-weight: 700; text-align: center; line-height: 1.35rem; }
+body.page-bole .bd-subnav-n { min-width: 1.35rem; padding: 0 0.4rem; border-radius: var(--ui-radius, 8px); background: var(--wine); color: #fff; font-size: 0.72rem; font-weight: 700; text-align: center; line-height: 1.35rem; }
 
 body.page-bole .bd-kpis {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden;
@@ -4776,4 +4776,15 @@ body.page-bole .bd-pend-n { flex: 0 0 auto; color: var(--muted); font-variant-nu
         padding: 0.4rem 0.95rem;
         white-space: nowrap;
     }
+}
+
+/* Radio único del sistema (--ui-radius) también en el marco y el menú del admin */
+body.admin-app .tabs-card.admin-shell,
+body.admin-app .home-tabs-head,
+body.admin-app .home-tabs .nav-tabs.home-seg,
+body.admin-app .home-tabs .nav-tabs.home-seg .nav-link,
+body.admin-app .home-seg,
+body.admin-app .home-seg .nav-link,
+body.admin-app .home-seg .nav-link.active {
+    border-radius: var(--ui-radius, 8px);
 }
