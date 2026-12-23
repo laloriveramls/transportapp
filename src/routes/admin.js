@@ -698,6 +698,28 @@ function buildRecentWhere(f) {
     return {folioExpr, where, params, countsWhereSql, countsParams, whereSql};
 }
 
+/* Folio, viaje y estado del otro tramo de los boletos de ida y vuelta: una sola consulta para las filas que se muestran
+   (hacerlo con subconsultas por fila en la lista principal la volvía lentísima con muchas reservas). */
+async function attachRoundTripPartners(rows) {
+    const groups = [...new Set((rows || []).map((r) => r.round_trip_group).filter(Boolean))];
+    if (!groups.length) return rows;
+    const [partners] = await pool.query(
+        `SELECT pr.id, pr.round_trip_group, pr.trip_id, pr.status,
+                CONCAT('RES-', DATE_FORMAT(pt.trip_date,'%Y%m%d'), '-', LPAD(COALESCE(NULLIF(pr.daily_seq,0), pr.id),3,'0')) AS folio
+         FROM transporte_reservations pr
+                  JOIN transporte_trips pt ON pt.id = pr.trip_id
+         WHERE pr.round_trip_group IN (?)`,
+        [groups]
+    );
+    for (const r of rows) {
+        const other = r.round_trip_group ? partners.find((p) => p.round_trip_group === r.round_trip_group && Number(p.id) !== Number(r.id)) : null;
+        r.partner_trip_id = other ? other.trip_id : null;
+        r.partner_folio = other ? other.folio : null;
+        r.partner_status = other ? other.status : null;
+    }
+    return rows;
+}
+
 function recentBaseSql(folioExpr) {
     return `
             SELECT r.id,
@@ -721,13 +743,6 @@ function recentBaseSql(folioExpr) {
                    dt.depart_time,
 
                    (${folioExpr}) AS folio,
-                   (SELECT pr.trip_id FROM transporte_reservations pr
-                    WHERE pr.round_trip_group = r.round_trip_group AND pr.id <> r.id LIMIT 1) AS partner_trip_id,
-                   (SELECT CONCAT('RES-', DATE_FORMAT(pt.trip_date,'%Y%m%d'), '-', LPAD(COALESCE(NULLIF(pr.daily_seq,0), pr.id),3,'0'))
-                    FROM transporte_reservations pr JOIN transporte_trips pt ON pt.id = pr.trip_id
-                    WHERE pr.round_trip_group = r.round_trip_group AND pr.id <> r.id LIMIT 1) AS partner_folio,
-                   (SELECT pr.status FROM transporte_reservations pr
-                    WHERE pr.round_trip_group = r.round_trip_group AND pr.id <> r.id LIMIT 1) AS partner_status,
 
                    (SELECT tk.code
                     FROM transporte_tickets tk
@@ -837,6 +852,7 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
         `,
         [...params, pageSize, offset]
     );
+    await attachRoundTripPartners(recentRows);
 
     const from = total === 0 ? 0 : offset + 1;
     const to = total === 0 ? 0 : Math.min(offset + recentRows.length, total);
@@ -891,6 +907,7 @@ router.get("/recent/export", requireAdmin, requireDb, async (req, res) => {
         `,
         params
     );
+    await attachRoundTripPartners(rows);
 
     const dayFmt = new Intl.DateTimeFormat("en-CA", {timeZone: "America/Monterrey"});
     const hourFmt = new Intl.DateTimeFormat("es-MX", {timeZone: "America/Monterrey", hour: "numeric", minute: "2-digit", hour12: true});
