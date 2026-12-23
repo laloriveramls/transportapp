@@ -5342,7 +5342,7 @@ body.page-agenda .agenda-col-empty { padding: 1.1rem 1rem; }
 body.page-agenda .agenda-col-cols,
 body.page-agenda .agenda-trip {
     display: grid;
-    grid-template-columns: 4rem minmax(0, 1fr) 6.2rem 1.6rem;
+    grid-template-columns: 4rem minmax(0, 1fr) 6.2rem 4.4rem;
     gap: 0 0.85rem;
     align-items: center;
 }
@@ -5363,7 +5363,10 @@ body.page-agenda .agenda-trip-tags { margin: 0; flex: 0 0 auto; }
 body.page-agenda .agenda-trip-meter-row { flex: 1 1 auto; min-width: 0; }
 body.page-agenda .agenda-trip-status { flex: 0 0 auto; margin: 0; font-size: 0.76rem; white-space: nowrap; }
 body.page-agenda .agenda-trip-money { min-width: 0; align-items: flex-end; text-align: right; }
-body.page-agenda .agenda-trip-aside { justify-self: end; }
+body.page-agenda .agenda-trip-aside { justify-self: end; min-width: 0; gap: 0.4rem; }
+/* La insignia de paquetes y la flecha caben en su columna sin invadir el precio */
+body.page-agenda .agenda-trip-aside .agenda-pack.has-pack { flex: 0 0 auto; }
+body.page-agenda .agenda-trip-money { white-space: nowrap; }
 @media (max-width: 700px) {
     body.page-agenda .agenda-col-cols { display: none; }
     body.page-agenda .agenda-trip { grid-template-columns: 3.4rem minmax(0, 1fr) auto auto; }
