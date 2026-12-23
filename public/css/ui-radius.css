@@ -259,3 +259,15 @@ body.home-index .home-brand-name { overflow-wrap: normal; word-break: normal; hy
     body.home-index .home-brand-name { font-size: clamp(1.3rem, 5.6vw, 1.6rem) !important; line-height: 1.1; }
     body.home-index .home-brand-logo { max-width: min(104px, 28vw); max-height: 118px; }
 }
+
+/* Resumen: encabezado guinda con texto e icono blancos (reserva y checkout) */
+body.page-reserve .reserve-summary-title,
+body.page-checkout .reserve-summary-title {
+    background: var(--wine) !important;
+    color: #fff !important;
+    border-bottom: 0 !important;
+}
+body.page-reserve .reserve-summary-title svg,
+body.page-checkout .reserve-summary-title svg,
+html[data-theme="dark"] body.page-reserve .reserve-summary-title svg,
+html[data-theme="dark"] body.page-checkout .reserve-summary-title svg { color: #fff !important; }

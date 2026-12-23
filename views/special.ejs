@@ -17,15 +17,17 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="/css/home.css" rel="stylesheet">
     <link href="/css/reserve.css" rel="stylesheet">
+    <%- include('partials/season-head') %>
 </head>
 
-<body class="page-reserve page-special home-page">
+<body class="page-reserve page-special home-page<%= (typeof seasonClass !== 'undefined') ? seasonClass : '' %>">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar') %>
 
 <section class="home-hero" aria-label="<%= ev.title %>">
     <div class="home-hero-media" role="img" aria-label="Carretera hacia el destino"></div>
     <div class="home-hero-veil" aria-hidden="true"></div>
+    <%- include('partials/season-hero') %>
 
     <div class="container home-hero-inner">
         <div class="home-brand home-reveal">

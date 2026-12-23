@@ -1,0 +1,6 @@
+<%# Hoja de estilos de la temporada activa (Año Nuevo reemplaza a Navidad). Se calcula en server.js/src/season.js. %>
+<% if (typeof anioNuevo !== 'undefined' && anioNuevo) { %>
+    <link href="/css/anio-nuevo.css" rel="stylesheet">
+<% } else if (typeof navidadSitio !== 'undefined' && navidadSitio) { %>
+    <link href="/css/navidad.css" rel="stylesheet">
+<% } %>

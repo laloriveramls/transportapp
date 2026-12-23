@@ -3,6 +3,7 @@
 const express = require("express");
 const {loadFacts} = require("../bole/facts");
 const {think, factSheet} = require("../bole/brain");
+const pageCtx = require("../bole/page");
 const llm = require("../bole/llm");
 const boleLog = require("../bole/log");
 const boleEvents = require("../bole/events");
@@ -57,6 +58,14 @@ router.post("/bole/chat", express.json({limit: "8kb"}), async (req, res) => {
 
     try {
         const facts = await loadFacts();
+        // Lo que la persona está viendo (sin datos personales): sirve para "¿qué sigue?" y para la IA
+        const page = pageCtx.clean(req.body?.context?.page);
+        const here = pageCtx.answer(rawMessage, page);
+        if (here) {
+            if (req.body?.test !== true) boleEvents.record({kind: "msg", sid: req.body?.context?.sid, intent: "page", lang: "es", outcome: "rules"});
+            const split = bubbles(here.text);
+            return res.json({text: here.text, parts: split.parts, mapIndex: split.mapIndex, pose: "principal", actions: [], chips: here.chips || [], intent: "page", maps: [], dir: "", stop: "", confused: false, lang: "es"});
+        }
         const prevIntent = String(req.body?.context?.intent || "").slice(0, 20);
         const prevDir = ["VIC_TO_LLE", "LLE_TO_VIC"].includes(req.body?.context?.dir) ? req.body.context.dir : "";
         const prevStop = String(req.body?.context?.stop || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20);
@@ -74,7 +83,7 @@ router.post("/bole/chat", express.json({limit: "8kb"}), async (req, res) => {
 
         // Reglas seguras primero (precios y horarios exactos); la IA solo cuando no se entendió
         if (!answer.confident && !isTest && llm.enabled()) {
-            const text = await llm.ask(message, cleanHistory(req.body?.history), factSheet(facts), answer.lang);
+            const text = await llm.ask(message, cleanHistory(req.body?.history), factSheet(facts), answer.lang, pageCtx.describe(page));
             if (text) {
                 boleEvents.record({kind: "msg", sid: req.body?.context?.sid, intent: "ai", lang: answer.lang, outcome: "ai"});
                 const en = answer.lang === "en";

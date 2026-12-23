@@ -132,6 +132,7 @@ app.use((req, res, next) => {
     const season = getSeason();
     res.locals.navidadSitio = season.navidad;
     res.locals.anioNuevo = season.anioNuevo;
+    res.locals.seasonClass = season.anioNuevo ? " is-anio-nuevo" : (season.navidad ? " is-navidad" : "");
     res.locals.anioNuevoSaludo = season.anioNuevoSaludo;
     res.locals.anioNuevoPie = season.anioNuevoPie;
     if (seo.isNoindexPath(req.path)) {

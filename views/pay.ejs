@@ -13,9 +13,10 @@
     <link href="/css/home.css" rel="stylesheet">
     <link href="/css/reserve.css" rel="stylesheet">
     <link href="/css/pay.css" rel="stylesheet">
+    <%- include('partials/season-head') %>
 </head>
 
-<body class="page-pay page-reserve home-page">
+<body class="page-pay page-reserve home-page<%= (typeof seasonClass !== 'undefined') ? seasonClass : '' %>">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar') %>
 
@@ -151,6 +152,7 @@
 <section class="home-hero reserve-hero pay-hero" aria-label="Estado de tu reserva">
     <div class="home-hero-media" role="img" aria-label="Carretera hacia el destino"></div>
     <div class="home-hero-veil" aria-hidden="true"></div>
+    <%- include('partials/season-hero') %>
     <div class="container home-hero-inner">
         <div class="home-brand home-reveal">
             <div class="logo-wrap">
@@ -585,6 +587,12 @@
         if (draft && draft.pending) localStorage.removeItem("reserve_form_draft_v1");
     } catch (e) { /* sin almacenamiento */ }
 </script>
+
+<script>
+    // Lo que ve la persona ahora, sin datos personales: Bole lo usa para ayudar según el estado
+    window.BolePage = {id: "pay", info: {status: <%- JSON.stringify(status) %>, pay: <%- JSON.stringify(payment) %>, hasTicket: <%= hasTicket ? "true" : "false" %>}};
+</script>
+<%- include('partials/bole-chat', { quiet: true }) %>
 
 </body>
 </html>

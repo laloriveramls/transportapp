@@ -10,11 +10,12 @@
 
     <link href="/css/home.css" rel="stylesheet">
     <link href="/css/reserve.css" rel="stylesheet">
+    <%- include('partials/season-head') %>
     <!-- Stripe (must be in <head> or before use) -->
     <script src="https://js.stripe.com/v3/"></script>
 </head>
 
-<body class="page-checkout page-reserve home-page">
+<body class="page-checkout page-reserve home-page<%= (typeof seasonClass !== 'undefined') ? seasonClass : '' %>">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar') %>
 
@@ -22,6 +23,7 @@
 <section class="home-hero reserve-hero checkout-hero" aria-label="Pago">
     <div class="home-hero-media" role="img" aria-label="Carretera hacia el destino"></div>
     <div class="home-hero-veil" aria-hidden="true"></div>
+    <%- include('partials/season-hero') %>
     <div class="container home-hero-inner">
         <div class="home-brand home-reveal">
             <div class="logo-wrap">

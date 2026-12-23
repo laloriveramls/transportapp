@@ -225,6 +225,10 @@ function intents(f) {
                 `${hello}${how} Soy **Bole**, el asistente de Transporte Victoria.\n¿Buscas horarios, precios o quieres reservar?`,
                 `${hello}${how} Qué bueno verte por aquí.\nSoy **Bole**: pregúntame lo que quieras del viaje.${eta}`,
                 `${hello}${how} Soy **Bole**.\nDime a dónde vas y te digo a qué hora sale, cuánto cuesta y si hay lugar.`,
+                `${hello}${how} Soy **Bole**, tu guía de Victoria a Llera.\n¿Qué necesitas saber de tu viaje?${eta}`,
+                `${hello}${how} Aquí **Bole**, para servirte.\nPregúntame por salidas, tarifas o cómo reservar.`,
+                `${hello}${how} Soy **Bole**.\n¿Viajas hoy o quieres planear otro día? Te ayudo con las dos.${eta}`,
+                `${hello}${how} Soy **Bole**.\nEscríbeme como si le preguntaras a alguien del mostrador.`,
             ]), {pose: "bienvenida", chips: CHIPS_HOME});
         },
 

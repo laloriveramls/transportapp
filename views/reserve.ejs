@@ -2144,6 +2144,93 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
     // horarios
     loadAvailability();
     updateSummary();
+
+    // Lo que ve la persona ahora, sin datos personales: Bole lo usa para ayudar según el paso
+    window.BolePage = {
+        id: "reserve",
+        /* Bole llena el formulario real a medida que avanza en el chat. Es idempotente: solo toca lo que ya tiene valor.
+           No confirma nada: la persona revisa y toca "Confirmar". */
+        async fill(s, step) {
+            let reload = false;
+            const cur = window.BoleCursor;
+            const differs = (el, v) => !!el && v !== null && v !== undefined && el.value !== String(v);
+            const set = (el, v) => { el.value = String(v); };
+            // Con el cursor de Bole: va al campo, hace clic y cambia el valor. Sin cursor, cambia directo.
+            const act = async (el, apply) => { if (cur) await cur.pick(el, apply); else apply(); };
+            const write = async (el, v) => { if (cur) await cur.type(el, v); else { set(el, v); el.dispatchEvent(new Event("input", {bubbles: true})); } };
+            if (s.type && differs(typeSel, s.type)) { await act(typeSel, () => { set(typeSel, s.type); updateUIByType(); }); reload = true; }
+            if (s.from && s.to && (differs(fromCity, s.from) || differs(toCity, s.to))) {
+                if (differs(fromCity, s.from)) await act(fromCity, () => set(fromCity, s.from));
+                if (differs(toCity, s.to)) await act(toCity, () => set(toCity, s.to));
+                syncDirection("from"); reload = true;
+            }
+            if (s.type !== "PACKAGE") {
+                if (s.adults !== null && s.adults !== undefined && getAdultSeats() !== Number(s.adults)) {
+                    await act(Number(s.adults) > getAdultSeats() ? plusBtn : minusBtn, () => setAdultSeats(Number(s.adults)));
+                    reload = true;
+                }
+                if (s.children !== null && s.children !== undefined && getChildSeats() !== Number(s.children)) {
+                    await act(Number(s.children) > getChildSeats() ? childPlusBtn : childMinusBtn, () => setChildSeats(Number(s.children)));
+                    reload = true;
+                }
+                renderPassengerInputs();
+            } else if (s.details) {
+                const d = document.getElementById("package_details");
+                if (differs(d, s.details)) await write(d, s.details);
+            }
+            if (s.date && differs(tripDate, s.date)) { await act(tripDate, () => set(tripDate, s.date)); reload = true; }
+            if (reload) { updateSummary(); await loadAvailability(); }
+            if (s.timeRaw) {
+                const hhmm = toHHMM(s.timeRaw);
+                const pill = document.querySelector(`.slot-pill[data-time="${hhmm}"]`);
+                if (pill && chosenTime !== hhmm) await act(pill, () => { chosenTime = hhmm; setSelectedTime(hhmm); });
+            }
+            if (s.name && differs(customerName, s.name)) await write(customerName, s.name);
+            const phoneEl = document.getElementById("phone");
+            if (s.phone && differs(phoneEl, s.phone)) await write(phoneEl, s.phone);
+            if (s.method && differs(paymentMethod, s.method)) await act(paymentMethod, () => { set(paymentMethod, s.method); updateUIByPayment(); });
+            updateSummary();
+            writeDraft();
+            if (step && step !== currentStep && cur) {
+                const next = document.querySelector("[data-next-step]");
+                if (next && step > currentStep) await cur.pick(next, null);
+            }
+            if (step) goToStep(step, true);
+            if (cur) cur.done();
+        },
+        /* Pulsa "Siguiente" del paso actual (con el cursor de Bole). Devuelve si realmente avanzó: si falta algo, la página lo marca y no avanza. */
+        async next() {
+            const before = currentStep;
+            const btn = [...document.querySelectorAll("[data-next-step]")].find((b) => b.offsetParent !== null);
+            if (!btn) return {moved: false, step: before, last: true};
+            if (window.BoleCursor) await window.BoleCursor.pick(btn, null);
+            btn.click();
+            await new Promise((r) => setTimeout(r, 450));
+            if (window.BoleCursor) window.BoleCursor.done();
+            return {moved: currentStep !== before, step: currentStep, last: false};
+        },
+        /* Lo que ya hay en el formulario, solo para uso local del chat (incluye nombre y teléfono; no se envía a ningún lado) */
+        read() {
+            const v = (el) => (el ? String(el.value || "").trim() : "");
+            return {
+                step: currentStep, type: v(typeSel), from: v(fromCity), to: v(toCity), date: v(tripDate),
+                time: v(departTimeHidden), adults: Number(v(seatsSel)) || 0, children: Number(v(childSeatsSel)) || 0,
+                details: v(document.getElementById("package_details")), name: v(customerName), phone: v(document.getElementById("phone")),
+                method: v(paymentMethod),
+            };
+        },
+        snapshot() {
+            const text = (sel) => (sel && sel.selectedOptions && sel.selectedOptions[0]) ? sel.selectedOptions[0].textContent.trim() : "";
+            return {
+                step: currentStep,
+                dir: directionInput ? directionInput.value : "",
+                from: text(fromCity), to: text(toCity),
+                date: tripDate ? tripDate.value : "", time: departTimeHidden ? departTimeHidden.value : "",
+                adults: seatsSel ? seatsSel.value : 0, kids: childSeatsSel ? childSeatsSel.value : 0,
+                pay: paymentMethod ? paymentMethod.value : "", type: typeSel ? typeSel.value : "",
+            };
+        },
+    };
 </script>
 
 
@@ -2183,6 +2270,9 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         });
     })();
 </script>
+
+<script src="/js/bole-cursor.js" defer></script>
+<%- include('partials/bole-chat', { quiet: true }) %>
 
 </body>
 </html>

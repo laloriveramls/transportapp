@@ -31,7 +31,7 @@ function getSeason(now = new Date(), env = process.env) {
     return {
         // 0 = temporada apagada
         anioNuevo: isNewYear ? target : 0,
-        anioNuevoSaludo: !isNewYear ? "" : (arrived ? `¡Feliz Año Nuevo ${target}!` : "¡Felices fiestas!"),
+        anioNuevoSaludo: !isNewYear ? "" : (arrived ? `¡Feliz Año Nuevo ${target}!` : `¡Próspero ${target}!`),
         anioNuevoPie: !isNewYear ? "" : (arrived ? `les desea un feliz Año Nuevo ${target}` : `les desea un próspero ${target}`),
         navidad: !isNewYear && envFlag(env, "HOME_NAVIDAD") === "1",
     };

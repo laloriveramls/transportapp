@@ -1,0 +1,6 @@
+<%# Decoración del banner según la temporada activa. Usar en cualquier home-hero nuevo para que siga el tema solo. %>
+<% if (typeof anioNuevo !== 'undefined' && anioNuevo) { %>
+<%- include('anio-nuevo-hero') %>
+<% } else if (typeof navidadSitio !== 'undefined' && navidadSitio) { %>
+<%- include('navidad-hero') %>
+<% } %>

@@ -1089,3 +1089,307 @@ html.bole-lock body { overflow: hidden; }
 @media (max-width: 575.98px) {
     .bole-fab-tip { padding: 8px 13px; font-size: .84rem; border-radius: 14px; }
 }
+
+/* Páginas de trámite (reserva y pago): solo el botón, sin globo ni aviso que tapen el formulario */
+.bole-chat.is-quiet .bole-fab-tip,
+.bole-chat.is-quiet .bole-badge { display: none !important; }
+.bole-chat.is-quiet .bole-fab { width: 64px; height: 64px; }
+
+/* Celular: en la reserva el botón queda sobre la barra fija de acciones; en el pago deja aire al final */
+@media (max-width: 768px) {
+    .page-reserve .bole-chat.is-quiet { --bole-bottom: 88px; right: 12px; }
+    .page-pay .bole-chat.is-quiet { right: 12px; }
+    .page-pay .pay-main { padding-bottom: 5rem; }
+}
+
+/* ===== Sugerencias y campo de texto: cuadrícula pareja, esquinas del sistema y botón de enviar claro ===== */
+.bole-chat .bole-chips,
+.bole-chat .bole-chips:not(.is-wrap),
+.bole-chat .bole-chips.is-wrap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    max-height: 176px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 10px 12px 8px;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+.bole-chat .bole-chips:empty { display: none; }
+.bole-chat .bole-chips button,
+.bole-chat .bole-chips:not(.is-wrap) button {
+    flex: none;
+    width: 100%;
+    height: auto;
+    min-height: 40px;
+    padding: 0.45rem 0.7rem;
+    border-radius: var(--ui-radius, 8px);
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card);
+    border: 1px solid color-mix(in srgb, var(--wine) 28%, var(--border));
+    box-shadow: none;
+}
+.bole-chat .bole-chips button:hover { background: color-mix(in srgb, var(--wine) 8%, var(--card)); border-color: var(--wine); }
+/* Si queda una sola al final o es la acción principal, ocupa el ancho completo */
+.bole-chat .bole-chips button:last-child:nth-child(odd),
+.bole-chat .bole-chips button.is-primary { grid-column: 1 / -1; }
+.bole-chat .bole-chips button.is-primary { background: var(--wine); border-color: var(--wine); color: #fff; }
+.bole-chat .bole-chips button.is-primary:hover { background: var(--wine-2); }
+.bole-chat .bole-chips button.is-subtle { background: transparent; border-style: dashed; color: var(--muted); }
+
+.bole-chat .bole-form { align-items: center; gap: 8px; padding: 6px 12px 12px; border-top: 0; }
+.bole-chat .bole-form input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 0.9rem;
+    border-radius: var(--ui-radius, 8px);
+    font-size: 0.92rem;
+    background: var(--card);
+}
+.bole-chat .bole-send {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--ui-radius, 8px);
+    background: var(--wine);
+    color: #fff;
+    opacity: 1 !important;
+    transform: none;
+}
+.bole-chat .bole-form:has(input:placeholder-shown) .bole-send { opacity: 0.8 !important; }
+.bole-chat .bole-send:hover { background: var(--wine-2); transform: none; }
+
+@media (max-width: 520px) {
+    .bole-chat .bole-chips,
+    .bole-chat .bole-chips:not(.is-wrap),
+    .bole-chat .bole-chips.is-wrap { max-height: 168px; padding: 8px 10px 6px; gap: 6px; }
+    .bole-chat .bole-chips button, .bole-chat .bole-chips:not(.is-wrap) button { min-height: 44px; font-size: 0.8rem; }
+    .bole-chat .bole-form { padding: 6px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+    .bole-chat[data-kb="true"] .bole-chips { max-height: 92px; }
+}
+
+/* Celular: las sugerencias van en una sola fila que se desliza para dejar espacio a la conversación */
+@media (max-width: 520px) {
+    .bole-chat .bole-chips:not(.is-wrap) {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 8px;
+        max-height: none;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 8px 12px 6px;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: 12px;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        /* El borde derecho se desvanece para avisar que hay más */
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    }
+    .bole-chat .bole-chips:not(.is-wrap)::-webkit-scrollbar { display: none; }
+    .bole-chat .bole-chips:not(.is-wrap) button {
+        flex: none;
+        width: auto;
+        min-height: 38px;
+        padding: 0.4rem 0.85rem;
+        white-space: nowrap;
+        scroll-snap-align: start;
+    }
+    .bole-chat .bole-chips:not(.is-wrap) button:last-child:nth-child(odd),
+    .bole-chat .bole-chips:not(.is-wrap) button.is-primary { grid-column: auto; }
+    .bole-chat .bole-chips.is-wrap { max-height: 128px; }
+    .bole-chat[data-kb="true"] .bole-chips:not(.is-wrap) { max-height: none; }
+}
+
+/* ===== Sugerencias discretas ===== */
+.bole-chat .bole-chips.is-typing { display: none; }
+.bole-chat .bole-chips.is-folded { display: flex; padding: 4px 12px 0; }
+.bole-chat .bole-chips button.is-more {
+    flex: none; width: auto; min-height: 28px; padding: 0.15rem 0.7rem;
+    border-style: dashed; background: transparent; box-shadow: none;
+    color: var(--muted); font-size: 0.76rem; font-weight: 600;
+}
+.bole-chat .bole-chips button.is-more:hover { color: var(--wine); border-color: var(--wine); background: transparent; }
+.bole-chat[data-kb="true"] .bole-chips:not(.is-wrap) { display: none; }
+.bole-chat .bole-chips:not(.is-wrap) button { animation: none; }
+
+/* Escritorio: sugerencias compactas de ancho natural (la acción principal ocupa toda la fila) */
+@media (min-width: 521px) {
+    .bole-chat .bole-chips:not(.is-wrap):not(.is-folded) { display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px; padding: 8px 12px 6px; }
+    .bole-chat .bole-chips:not(.is-wrap) button { width: auto; flex: 0 1 auto; min-height: 34px; padding: 0.3rem 0.8rem; }
+    .bole-chat .bole-chips:not(.is-wrap) button.is-primary { flex: 1 1 100%; }
+    .bole-chat .bole-chips:not(.is-wrap) button:last-child:nth-child(odd) { grid-column: auto; }
+}
+
+/* ===== Compactas en todos los anchos: una fila que se desliza; las opciones de un flujo, chips pequeños ===== */
+.bole-chat .bole-chips:not(.is-wrap):not(.is-folded) {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 6px 12px 4px;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.bole-chat .bole-chips:not(.is-wrap):not(.is-folded)::-webkit-scrollbar { display: none; }
+.bole-chat .bole-chips:not(.is-wrap) button,
+.bole-chat .bole-chips:not(.is-wrap) button.is-primary {
+    flex: none;
+    width: auto;
+    min-height: 32px;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+.bole-chat .bole-chips:not(.is-wrap) button:last-child:nth-child(odd) { grid-column: auto; }
+
+/* Opciones de un flujo (resumen, horarios, días): chips pequeños que se acomodan solos, con poco alto */
+.bole-chat .bole-chips.is-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 92px;
+    padding: 6px 12px 4px;
+}
+.bole-chat .bole-chips.is-wrap button {
+    flex: 0 1 auto;
+    width: auto;
+    min-height: 32px;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.78rem;
+    white-space: normal;
+}
+.bole-chat .bole-chips.is-wrap button.is-primary { flex: 1 1 100%; min-height: 36px; }
+.bole-chat .bole-chips.is-wrap button:last-child:nth-child(odd) { grid-column: auto; }
+@media (max-width: 520px) {
+    .bole-chat .bole-chips.is-wrap { max-height: 108px; }
+    .bole-chat .bole-chips:not(.is-wrap) button, .bole-chat .bole-chips.is-wrap button { min-height: 36px; }
+}
+
+/* ===== Burbujas más compactas en todos los anchos ===== */
+.bole-chat .bole-msg { max-width: 92%; gap: 4px; }
+.bole-chat .bole-msg .bole-bubble { padding: 7px 11px; border-radius: 14px; font-size: 0.85rem; line-height: 1.4; }
+.bole-chat .bole-msg.is-bot .bole-bubble { border-bottom-left-radius: 4px; }
+.bole-chat .bole-msg.is-user .bole-bubble { border-bottom-right-radius: 4px; }
+.bole-chat .is-bot .bole-bubble > * + * { margin-top: 5px; }
+.bole-chat .bole-log { gap: 8px; padding: 12px 12px 8px; }
+.bole-chat .bole-msg.is-greeting.is-bot .bole-bubble { padding: 9px 13px 11px; }
+.bole-chat .bole-msg.is-greeting.is-bot .bole-bubble > :first-child { font-size: 0.95rem; }
+.bole-chat .bole-msg.is-bot > .bole-msg-avatar { width: 26px; height: 26px; }
+
+/* Autocompletado en vivo mientras se escribe */
+.bole-chat .bole-chips.is-live { display: flex; flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.bole-chat .bole-chips.is-live button { white-space: normal; text-align: left; }
+
+/* ===== Pulido del panel ===== */
+.bole-panel { border-radius: 14px; width: min(396px, calc(100vw - 24px)); box-shadow: 0 16px 44px rgba(15, 23, 42, .26), 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent); }
+.bole-reset, .bole-close {
+    flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+    border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer;
+    transition: background .15s, transform .15s;
+}
+.bole-reset:hover, .bole-close:hover { background: rgba(255, 255, 255, .28); }
+.bole-reset:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.bole-head { gap: 8px; }
+
+/* Un solo avatar por racha de mensajes de Bole (el de la última burbuja) */
+.bole-chat .bole-msg.is-bot:has(+ .bole-msg.is-bot:not(.bole-typing)) > .bole-msg-avatar { visibility: hidden; }
+
+/* Ir al último mensaje */
+.bole-down {
+    position: absolute; right: 14px; bottom: 112px; z-index: 3;
+    display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+    border: 1px solid var(--border); border-radius: 50%;
+    background: var(--card); color: var(--wine); cursor: pointer;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .22);
+    animation: boleUp .25s ease-out both;
+}
+.bole-down[hidden] { display: none; }
+.bole-down:hover { background: var(--wine); color: #fff; border-color: var(--wine); }
+[data-theme="dark"] .bole-down { color: #fff; }
+@media (max-width: 520px) { .bole-down { bottom: 124px; } }
+
+/* ===== Celular: pantalla completa más compacta y cómoda de leer ===== */
+@media (max-width: 760px) {
+    .bole-chat[data-open="true"] .bole-head { padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px 12px; gap: 8px; }
+    .bole-chat .bole-head-img { height: 42px; margin: -2px 0; }
+    .bole-chat .bole-reset, .bole-chat .bole-close { width: 40px; height: 40px; }
+    .bole-chat .bole-log { padding: 10px 10px 6px; gap: 7px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    .bole-chat .bole-msg { max-width: 94%; }
+    .bole-chat .bole-msg .bole-bubble { font-size: 0.9rem; padding: 8px 12px; }
+    .bole-chat .bole-actions { gap: 6px; }
+    .bole-chat .bole-actions a, .bole-chat .bole-actions button { min-height: 38px; font-size: 0.82rem; }
+    .bole-chat .bole-form { gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+    .bole-chat[data-open="true"][data-kb="true"] .bole-form { padding-bottom: 8px; }
+    .bole-chat .bole-input, .bole-chat #boleInput { font-size: 16px; min-height: 44px; } /* 16 px evita el zoom automático de iOS */
+    .bole-chat .bole-down { bottom: 118px; right: 12px; }
+}
+
+/* ===== Abrir y cerrar ===== */
+/* Escritorio: mientras el chat está abierto, el botón flotante muestra una X para indicar que también cierra */
+.bole-fab-x {
+    position: absolute; top: -2px; left: -2px; z-index: 2;
+    display: none; place-items: center; width: 24px; height: 24px;
+    border-radius: 50%; background: var(--wine); color: #fff; border: 2px solid var(--card);
+}
+.bole-chat[data-open="true"] .bole-fab-x { display: grid; animation: boleUp .2s ease-out both; }
+/* Celular: el panel sube desde abajo al abrir y baja al cerrar (en vez de aparecer de golpe) */
+@media (max-width: 575.98px) {
+    .bole-fab-x { display: none !important; }
+    .bole-chat[data-open="true"] .bole-panel { animation: boleSheetIn .26s cubic-bezier(.2, .9, .3, 1) both; transition: transform .2s ease; }
+    .bole-head { touch-action: none; cursor: grab; }
+}
+@keyframes boleSheetIn { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bole-chat[data-open="true"] .bole-panel, .bole-fab-x { animation: none !important; } }
+
+/* ===== Cursor de Bole: se ve mientras llena el formulario ===== */
+.bole-cursor {
+    position: fixed; left: 0; top: 0; z-index: 1080; pointer-events: none;
+    opacity: 0; transform: translate(0, 0);
+    transition: transform .6s cubic-bezier(.45, .05, .25, 1), opacity .25s;
+    color: var(--wine);
+}
+.bole-cursor.is-on { opacity: 1; }
+.bole-cursor svg { display: block; fill: var(--wine); stroke: #fff; stroke-width: 2; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.bole-cursor-tag {
+    position: absolute; left: 20px; top: 20px; padding: 2px 8px; border-radius: var(--ui-radius, 8px);
+    background: var(--wine); color: #fff; font: 600 .72rem/1.3 inherit; white-space: nowrap;
+}
+.bole-cursor-ripple {
+    position: absolute; left: -9px; top: -9px; width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid var(--wine); opacity: 0; transform: scale(.3);
+}
+.bole-cursor.is-click .bole-cursor-ripple { animation: boleRipple .42s ease-out; }
+.bole-cursor.is-click svg { animation: boleTap .26s ease-out; }
+@keyframes boleRipple { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes boleTap { 50% { transform: scale(.85) translate(1px, 1px); } }
+.bole-cursor-ring {
+    position: fixed; z-index: 1079; pointer-events: none; opacity: 0;
+    border: 2px solid var(--wine); border-radius: var(--ui-radius, 8px);
+    transition: opacity .2s, left .35s ease, top .35s ease, width .35s ease, height .35s ease;
+}
+.bole-cursor-ring.is-on { opacity: .9; }
+/* En celular el chat ocupa toda la pantalla: se aparta mientras el cursor trabaja para que se vea el formulario */
+@media (max-width: 760px) {
+    .bole-chat.is-peek .bole-panel { opacity: 0; pointer-events: none; transition: opacity .2s; }
+}
+@media (prefers-reduced-motion: reduce) { .bole-cursor { transition: opacity .1s; } .bole-cursor.is-click .bole-cursor-ripple, .bole-cursor.is-click svg { animation: none; } }
+
+
+/* Destello en el campo que Bole acaba de llenar */
+.bole-filled { animation: boleFilled 1.1s ease-out; }
+@keyframes boleFilled { 0% { outline: 2px solid var(--wine); outline-offset: 3px; } 100% { outline: 2px solid transparent; outline-offset: 6px; } }
+@media (prefers-reduced-motion: reduce) { .bole-filled { animation: none; } }

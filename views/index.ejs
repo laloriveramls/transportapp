@@ -975,6 +975,10 @@
             });
         });
 
+        // Enlaces a una pestaña desde el mismo sitio (por ejemplo el chat de Bole)
+        window.addEventListener("hashchange", () => showTab(tabFromLocation()));
+        window.addEventListener("home:tab", (e) => { if (panes[e.detail]) showTab(e.detail); });
+
         showTab(tabFromLocation());
     })();
 

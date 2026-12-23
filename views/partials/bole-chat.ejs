@@ -1,9 +1,10 @@
 <%# Asistente Bole: botón flotante + panel de chat. Lo maneja /js/bole-chat.js y responde /bole/chat. %>
 <link rel="stylesheet" href="/css/bole-chat.css">
-<div class="bole-chat" id="boleChat" data-open="false">
+<div class="bole-chat<%= (typeof quiet !== 'undefined' && quiet) ? ' is-quiet' : '' %>" id="boleChat" data-open="false">
     <button type="button" class="bole-fab" id="boleFab" aria-expanded="false" aria-controls="bolePanel" aria-label="Hablar con Bole, asistente virtual">
         <img class="bole-fab-img" src="/assets/bole/bole-avatar-192.webp" srcset="/assets/bole/bole-avatar-96.webp 96w, /assets/bole/bole-avatar-192.webp 192w" sizes="86px" width="86" height="86" alt="" decoding="async">
         <span class="bole-fab-tip" id="boleTip">¿Necesitas ayuda?</span>
+        <span class="bole-fab-x" aria-hidden="true"><%- include('icon', { name: 'x', size: 14 }) %></span>
         <span class="bole-badge" id="boleBadge" aria-hidden="true">1</span>
     </button>
 
@@ -14,10 +15,12 @@
                 <strong>Bole</strong>
                 <small>Asistente de Transporte Victoria</small>
             </div>
+            <button type="button" class="bole-reset" id="boleReset" aria-label="Empezar una conversación nueva" title="Conversación nueva"><%- include('icon', { name: 'message-square-plus', size: 18 }) %></button>
             <button type="button" class="bole-close" id="boleClose" aria-label="Cerrar chat"><%- include('icon', { name: 'x', size: 18 }) %></button>
         </header>
 
         <div class="bole-log" id="boleLog" role="log" aria-live="polite"></div>
+        <button type="button" class="bole-down" id="boleDown" aria-label="Ir al último mensaje" hidden><%- include('icon', { name: 'chevron-down', size: 18 }) %></button>
         <div class="bole-chips" id="boleChips"></div>
 
         <form class="bole-form" id="boleForm" autocomplete="off">

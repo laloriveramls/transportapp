@@ -100,6 +100,14 @@
         name: null, phone: null, method: null, usePoints: null,
     });
 
+    /* En /reserve, Bole llena el formulario real a la vista (window.BolePage.fill) y la persona toca Confirmar.
+       En cualquier otra página sigue como antes: junta todo en el chat y envía la reserva. */
+    const onPage = () => !!(window.BolePage && typeof window.BolePage.fill === "function");
+    async function mirror(pageStep) {
+        if (!onPage()) return;
+        try { await window.BolePage.fill(s, pageStep); } catch (e) { console.error("Bole: no pude llenar el formulario:", e); }
+    }
+
     // "Paso 2 de 5": solo cuenta los pasos que faltan (los que ya traía el flujo no se preguntan)
     let progress = {at: 0, total: 0};
     const tag = (text) => (progress.total > 1 && progress.at ? `${text}\n> Paso ${progress.at} de ${progress.total}` : text);
@@ -353,7 +361,8 @@
 
         // Con saldo de puntos, se pregunta si quiere usarlos (cambian lo que paga)
         if (s.usePoints === null) {
-            if (q.pointsUsable > 0) {
+            // El formulario de la página no maneja puntos: ahí se dejan sin usar
+            if (q.pointsUsable > 0 && !onPage()) {
                 s.usePoints = await choose(
                     `Tienes **${mxn(q.balance)}** en puntos. ¿Quieres usar **${mxn(q.pointsUsable)}** en esta reserva?`,
                     [{label: "Sí, usar mis puntos", value: true, primary: true}, {label: "No, guardarlos", value: false}], {pose: "puntos"});
@@ -386,7 +395,20 @@
         if (s.type === "PASSENGER") edits.push({label: "Cambiar personas", value: "people"});
         edits.push({label: "Cambiar fecha u hora", value: "date"}, {label: "Cambiar contacto", value: "contact"}, {label: "Cambiar pago", value: "pay"});
 
-        return choose(lines.join("\n"), [{label: "Confirmar reserva", value: "ok", primary: true}].concat(edits), {pose: "confirmada"});
+        const act = await choose(lines.join("\n"), [
+            {label: onPage() ? "Llenar mi reserva" : "Confirmar reserva", value: "ok", primary: true},
+            {label: "Cambiar algo", value: "edit", aliases: ["cambiar", "modificar", "editar", "corregir"]},
+        ], {pose: "confirmada"});
+        if (act !== "edit") return act;
+        const what = await choose("¿Qué quieres cambiar?", edits.concat([{label: "Nada, volver", value: "back"}]), {pose: "reserva"});
+        return what === "back" ? summary() : what;
+    }
+
+    // En la página no se envía nada: queda todo lleno en el paso Confirmar y la persona toca el botón
+    async function finishOnPage() {
+        await mirror(4);
+        if (B.track) B.track("flow_done");
+        await B.say(pick(["Listo, ya llené tu reserva en la página. Revísala y toca **Confirmar** cuando todo esté bien.", "Quedó llena tu reserva. Échale un vistazo al resumen y, si está bien, toca **Confirmar**.", "Todo anotado en la página. Revisa los datos y confirma cuando estés listo.", "Ya está: llené el formulario por ti. Solo falta que lo revises y toques **Confirmar**."]), {pose: "confirmada", flow: false});
     }
 
     async function submit() {
@@ -430,19 +452,20 @@
             !s.date, !s.time, !s.name || !s.phone, !s.method,
         ].filter(Boolean).length;
         const total = pending();
-        const go = async (needed, step) => {
+        const go = async (needed, step, pageStep) => {
             if (!needed) return;
             progress = {at: total - pending() + 1, total};
             await step();
+            await mirror(pageStep);
         };
-        await go(!s.type, stepType);
-        await go(!s.from, stepRoute);
-        await go(s.type === "PASSENGER" && s.adults === null, stepPeople);
-        await go(s.type === "PACKAGE" && !s.details, stepDetails);
-        await go(!s.date, stepDate);
-        await go(!s.time, stepTime);
-        await go(!s.name || !s.phone, stepContact);
-        await go(!s.method, stepPay);
+        await go(!s.type, stepType, 1);
+        await go(!s.from, stepRoute, 1);
+        await go(s.type === "PASSENGER" && s.adults === null, stepPeople, 1);
+        await go(s.type === "PACKAGE" && !s.details, stepDetails, 1);
+        await go(!s.date, stepDate, 1);
+        await go(!s.time, stepTime, 1);
+        await go(!s.name || !s.phone, stepContact, 2);
+        await go(!s.method, stepPay, 3);
         progress = {at: 0, total: 0};
     }
 
@@ -450,7 +473,7 @@
         await fillMissing();
         for (;;) {
             const act = await summary();
-            if (act === "ok") return submit();
+            if (act === "ok") return onPage() ? finishOnPage() : submit();
             if (act === "route") { s.from = null; s.to = null; s.direction = null; s.time = null; s.timeRaw = null; s.usePoints = null; }
             if (act === "people") { s.adults = null; s.children = 0; s.time = null; s.timeRaw = null; s.usePoints = null; }
             if (act === "date") { s.date = null; s.time = null; s.timeRaw = null; }
@@ -458,6 +481,40 @@
             if (act === "pay") { s.method = null; s.usePoints = null; }
             await fillMissing();
         }
+    }
+
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const list = (a) => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1]);
+    /* Si la persona ya llenó algo en el formulario, Bole lo respeta. Los valores que vienen por defecto
+       (pasaje, Victoria a Llera, hoy, 1 adulto) no cuentan: solo lo que se nota que ella eligió. */
+    function takeFromPage() {
+        let f = null;
+        try { f = window.BolePage.read && window.BolePage.read(); } catch (e) { /* sin datos */ }
+        if (!f) return [];
+        const known = [];
+        const isStop = (c) => c && c !== "VIC" && c !== "LLE";
+        // El formulario preselecciona la primera hora: solo se toma como elegida si la persona ya pasó del paso 1
+        const chosenTime = f.step >= 2 && /^\d{2}:\d{2}$/.test(f.time);
+        const customRoute = f.from && f.to && f.from !== f.to && (f.from === "LLE" || isStop(f.from) || isStop(f.to));
+        const futureDate = /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.date > opts.today;
+        const crowd = f.adults > 1 || f.children > 0;
+        if (f.type === "PACKAGE") { s.type = "PACKAGE"; known.push("que es un paquete"); }
+        if ((customRoute || chosenTime) && f.from && f.to && f.from !== f.to) {
+            s.type = s.type || "PASSENGER";
+            s.from = f.from; s.to = f.to; s.direction = directionOf(f.from, f.to);
+            known.push("tu ruta");
+        }
+        if ((futureDate || chosenTime) && f.date >= opts.today) { s.date = f.date; known.push("el día"); }
+        if (f.type !== "PACKAGE" && (crowd || chosenTime) && f.adults + f.children >= 1 && f.adults + f.children <= opts.maxSeats) {
+            s.type = s.type || "PASSENGER";
+            s.adults = f.adults; s.children = f.children;
+            known.push("cuántos viajan");
+        }
+        if (f.type === "PACKAGE" && f.details.length >= 3) { s.details = f.details; known.push("lo que envías"); }
+        if (chosenTime && s.from && s.date && s.adults !== null) { s.wantTime = f.time; known.push("la hora"); }
+        const phone = f.phone.replace(/\D/g, "");
+        if (f.name.length >= 3 && phone.length === 10) { s.name = f.name; s.phone = phone; known.push("tu nombre y teléfono"); }
+        return known;
     }
 
     async function start(prefill = {}) {
@@ -503,7 +560,10 @@
                 s.children = pc;
             }
 
-            await B.say("¡Claro! Te guío paso a paso. Puedes escribir **cancelar** cuando quieras.", {pose: "reserva"});
+            const known = onPage() ? takeFromPage() : [];
+            await B.say(known.length
+                ? pick([`¡Claro! Ya tengo ${list(known)}, eso no te lo vuelvo a preguntar. Te guío con lo que falta; escribe **cancelar** cuando quieras.`, `Va. Ya tengo ${list(known)}; solo te pregunto lo que falta. Con **cancelar** sales cuando quieras.`, `Perfecto, ${list(known)} ya está. Seguimos con lo que falta (escribe **cancelar** para salir).`])
+                : pick(["¡Claro! Te guío paso a paso. Puedes escribir **cancelar** cuando quieras.", "Va, empecemos. Te voy preguntando y cuando quieras salir escribe **cancelar**.", "¡Con gusto! Contesta lo que te pregunte y yo lo anoto. Con **cancelar** sales cuando quieras.", "Listo, armamos tu reserva juntos. Si cambias de idea, escribe **cancelar**."]), {pose: "reserva"});
             await run();
         } catch (e) {
             if (e === CANCEL) {
