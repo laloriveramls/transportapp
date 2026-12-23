@@ -6478,3 +6478,16 @@ body.page-agenda .agenda-seats {
 body.page-agenda .agenda-trip-meter-row { min-width: 0; gap: 0.6rem; }
 body.page-agenda .agenda-trip-cap { flex: 0 0 auto; white-space: nowrap; }
 body.page-agenda .agenda-trip-status { min-width: 4.2rem; text-align: left; }
+
+/* Formulario de viaje especial: nombre e icono en la misma fila */
+body.page-especiales .esp-name-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3, 0.75rem);
+    align-items: end;
+    margin-bottom: var(--space-3, 0.75rem);
+}
+body.page-especiales .esp-name-row > .field { margin: 0; }
+@media (max-width: 560px) {
+    body.page-especiales .esp-name-row { grid-template-columns: minmax(0, 1fr); }
+}
