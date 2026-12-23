@@ -653,6 +653,188 @@ body.page-checkout.drawer-open {
             touch-action: none;
         }
 
+/* ===== Checkout: refinamiento visual ===== */
+.page-checkout .hero {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--wine) 7%, var(--card)), var(--card));
+    border-radius: 20px;
+    margin-bottom: 16px;
+}
+
+.page-checkout .hero-inner { padding: 20px 22px 12px; }
+
+.page-checkout .hero-title {
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+    line-height: 1.1;
+}
+
+.page-checkout .hero-sub { line-height: 1.4; }
+
+/* Pasos conectados por una línea */
+.page-checkout .steps {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 6px 22px 20px;
+}
+
+.page-checkout .chev {
+    flex: 0 1 44px;
+    min-width: 16px;
+    height: 2px;
+    font-size: 0;
+    opacity: 1;
+    border-radius: 2px;
+    background: var(--border);
+}
+
+.page-checkout .step { white-space: nowrap; gap: 8px; }
+
+.page-checkout .dot {
+    width: 28px;
+    height: 28px;
+    background: var(--card);
+}
+
+.page-checkout .step:has(~ .step.active) .dot {
+    background: color-mix(in srgb, var(--wine) 14%, var(--card));
+    border-color: color-mix(in srgb, var(--wine) 35%, var(--border));
+    color: var(--wine);
+}
+
+.page-checkout .step:has(~ .step.active) { color: var(--text); }
+
+.page-checkout .step.active .dot {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--wine) 16%, transparent);
+}
+
+/* Tarjetas */
+.page-checkout .card-soft { border-radius: 20px; }
+.page-checkout .card-head { padding: 18px 20px 14px; }
+.page-checkout .card-body { padding: 18px 20px 20px; }
+
+.page-checkout .card-title { font-size: 1.12rem; }
+
+/* Resumen como una sola lista con divisores */
+.page-checkout .kv {
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.page-checkout .kv li {
+    align-items: baseline;
+    padding: .8rem 1rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.page-checkout .kv li + li { border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+
+.page-checkout .kv li:nth-child(even) { background: color-mix(in srgb, var(--text) 2.5%, transparent); }
+
+.page-checkout .kv .k { font-size: .9rem; font-weight: 600; flex: 0 0 auto; }
+.page-checkout .kv .v { font-weight: 700; overflow-wrap: anywhere; }
+
+/* Notas */
+.page-checkout .note {
+    border-radius: 14px;
+    font-size: .9rem;
+    line-height: 1.45;
+    background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+/* Tarjeta de pago fija y total protagonista */
+.page-checkout .grid > aside.card-soft {
+    position: sticky;
+    top: 84px;
+}
+
+.page-checkout .total-box {
+    padding: 14px 16px;
+    border-radius: 16px;
+    gap: 10px;
+}
+
+.page-checkout .rowline.big {
+    align-items: baseline;
+    font-size: 1.7rem;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.page-checkout .rowline.big span:first-child {
+    font-size: .95rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: var(--muted);
+}
+
+.page-checkout #openPayDrawer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    width: 100%;
+    padding: .9rem 1rem;
+    border-radius: 14px;
+    font-size: 1.05rem;
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--wine) 28%, transparent);
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+
+.page-checkout #openPayDrawer:hover:not(:disabled) { transform: translateY(-1px); }
+.page-checkout #openPayDrawer:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
+.page-checkout #openPayDrawer:disabled { box-shadow: none; }
+
+.page-checkout #openPayDrawer:focus-visible,
+.page-checkout .btn-solid:focus-visible,
+.page-checkout .close-btn:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.page-checkout .pay-cta .hint { text-align: center; line-height: 1.4; }
+
+.page-checkout .btn-solid { box-shadow: 0 1px 2px rgba(15, 23, 42, .06); }
+
+.page-checkout .actions { margin-top: 18px; }
+
+/* Panel de Stripe */
+.page-checkout .drawer .backdrop { backdrop-filter: blur(2px); }
+.page-checkout .drawer-head { padding: 16px 18px; }
+.page-checkout .drawer-body { padding: 16px 18px 20px; }
+.page-checkout .embed-shell { padding: 0; background: transparent; }
+.page-checkout .embed-loading { inset: 0; }
+.page-checkout .embed-mount { border-radius: 16px; }
+
+@media (max-width: 992px) {
+    /* En celular el total y el botón van primero */
+    .page-checkout .grid > aside.card-soft {
+        order: -1;
+        position: static;
+    }
+}
+
+@media (max-width: 576px) {
+    .page-checkout .hero-inner { padding: 16px 16px 8px; }
+    .page-checkout .steps { padding: 4px 16px 16px; gap: 6px; }
+    .page-checkout .step { font-size: .85rem; gap: 6px; }
+    .page-checkout .chev { flex-basis: 20px; }
+    .page-checkout .card-head,
+    .page-checkout .card-body { padding-left: 16px; padding-right: 16px; }
+    .page-checkout .kv li { padding: .7rem .85rem; }
+    .page-checkout .rowline.big { font-size: 1.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-checkout #openPayDrawer,
+    .page-checkout .drawer .panel,
+    .page-checkout .drawer .backdrop { transition: none; }
+}
+
 /* ===== Ticket (screen) ===== */
 .page-ticket .ticket-shell {
             max-width: 980px;

@@ -418,7 +418,7 @@ async function respond(message, facts, now, prev, H) {
         reserve: () => reply("**Booking is easy**\n1. Pick the route and how many people travel\n2. Choose the day and a departure with seats\n3. Give me your name and phone number\n4. Choose how to pay, review the summary and confirm\n> I can guide you step by step right here.",
             {pose: "reserva", actions: [reserveLink("Book here with Bole"), {label: "Use the form", href: "/reserve"}], chips: [ASK.next, ASK.price]}),
 
-        pay: () => reply("**Ways to pay**\n• Online with a card\n• Bank transfer (SPEI or deposit)\n• At the ticket office in Llera\n> You choose the method when booking.",
+        pay: () => reply("**Ways to pay**\n• Online with a card\n• Bank transfer (SPEI or deposit)\n• Cash when boarding\n• At the ticket office in Llera\n> You choose the method when booking.",
             {pose: "pago", actions: [reserveLink()]}),
 
         points: () => reply(`**Your points**\n• You earn **${facts.earnPercent}%** of what you pay in cash\n• 1 point = **$1**\n• Use them on your next bookings\n> You need an account to collect them.`,
@@ -508,6 +508,17 @@ async function respond(message, facts, now, prev, H) {
                 stops.push(remembered);
                 result = {...T.price(), intent: "price"};
             }
+        }
+    }
+
+    // Pregunta con varias partes (hora, precio y pago): se contestan todas
+    if (!result) {
+        const asked = [
+            ["next", /\b(next|what time|when)\b/], ["price", /\b(how much|price|cost|fare)\b/], ["pay", /\b(pay|cash|card)\b/],
+        ].filter(([, re]) => re.test(typed)).map(([name]) => name);
+        if (asked.length > 1) {
+            const parts = asked.map((name) => T[name]());
+            result = {...parts[0], text: parts.map((p) => p.text).join("\n\n"), actions: parts[0].actions, intent: asked[asked.length - 1]};
         }
     }
 

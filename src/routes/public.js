@@ -1726,8 +1726,6 @@ router.post(
             }
         }
 
-        totalMxn = loyalty.amountDue({amount_total_mxn: totalMxn, points_used_mxn: r.points_used_mxn});
-
         // Stripe uses integer cents.
         const amountCents = Math.round(Number(totalMxn || 0) * 100);
         if (!amountCents || amountCents < 1) return res.status(400).json({error: "INVALID_AMOUNT"});
@@ -1852,7 +1850,6 @@ router.post("/stripe/webhook", async (req, res) => {
 
                 // ✅ issue ticket immediately
                 await ensureTicketForReservation(reservationId);
-                await loyalty.safeSync(pool, reservationId);
                 if (upd?.affectedRows === 1) notifyPaymentConfirmed(Number(reservationId));
             }
 

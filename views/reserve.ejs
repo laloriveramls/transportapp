@@ -1170,7 +1170,9 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
     function renderScopePrices() {
         const city = document.getElementById("scopePriceCity");
         const local = document.getElementById("scopePriceLocal");
-        if (city) city.textContent = formatMXNShort(Number(PRICING.package_price_mxn ?? 120));
+        // Con un ejido la tarjeta muestra el precio de esa ruta, el mismo que se cobra
+        const route = isLocalType() ? PRICING : getEffectivePricing();
+        if (city) city.textContent = formatMXNShort(Number(route.package_price_mxn ?? 120));
         if (local) local.textContent = formatMXNShort(Number(PRICING.local_package_price_mxn ?? 30));
     }
 
@@ -1607,7 +1609,8 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
             if (quoteBreakdown) quoteBreakdown.innerHTML = breakdownHtml;
             priceHint.textContent = PRICING_OK ? "Pasaje (precio actual)" : "Pasaje (estimado)";
         } else {
-            const pkgHtml = breakdownRow("1 paquete", isLocalType() ? "Tarifa local" : "Tarifa fija", packageUnit);
+            renderScopePrices();
+            const pkgHtml = breakdownRow("1 paquete", isLocalType() ? "Tarifa local" : "Tarifa de la ruta", packageUnit);
             priceBreakdown.innerHTML = pkgHtml;
             if (quoteBreakdown) quoteBreakdown.innerHTML = pkgHtml;
             priceHint.textContent = PRICING_OK ? "Paquetería (precio actual)" : "Paquetería (estimado)";

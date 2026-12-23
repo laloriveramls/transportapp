@@ -188,7 +188,7 @@ function homeFaqs(pricing, vicLocations, {templates, cityLabels} = {}) {
         },
         {
             question: "¿Puedo enviar un paquete?",
-            answer: `Sí. Un paquete cuesta ${pack} por envío. Al reservar elige la opción de paquete, el origen y el destino.`,
+            answer: `Sí. Entre Victoria y Llera un paquete cuesta ${pack} por envío; desde o hacia un ejido cuesta lo mismo que el pasaje de adulto de esa ruta. Al reservar elige la opción de paquete, el origen y el destino.`,
         },
     );
 

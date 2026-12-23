@@ -105,13 +105,31 @@
         "registrarse",
         "mis puntos",
         "canjear puntos",
-        "usar mis puntos"
+        "usar mis puntos",
+        "creo una cuenta",
+        "creo cuenta",
+        "hacer una cuenta",
+        "hago una cuenta",
+        "abrir una cuenta",
+        "abro una cuenta",
+        "tienen cuentas",
+        "hay cuentas",
+        "saldo de puntos",
+        "mi saldo",
+        "puntos tengo",
+        "programa de puntos"
       ],
-      "answer": "**Puntos y cuenta**\n• Por ahora **no hay** puntos ni cuenta de lealtad\n• Llegarán en **2027**\n> Mientras tanto reservas sin registrarte: solo necesitas tu nombre y teléfono.",
+      "answer": "**Puntos y cuenta**\n• Por ahora **no hay** programa de puntos ni cuentas en el sitio\n• Tus boletos se consultan en **Mis boletos**, sin cuenta, con tu código y tu teléfono\n> El programa de puntos y las cuentas llegan en una versión de **2027**.",
       "pose": "ayuda",
       "chips": [
         "¿Cómo reservo?",
         "¿Cuánto cuesta?"
+      ],
+      "actions": [
+        {
+          "label": "Mis boletos",
+          "href": "/mis-boletos"
+        }
       ]
     },
     {
@@ -203,6 +221,36 @@
       ],
       "chips": [
         "¿Cómo reservo?",
+        "¿A qué hora sale el próximo?"
+      ]
+    },
+    {
+      "keywords": [
+        "reservar por whatsapp",
+        "reservo por whatsapp",
+        "reserva por whatsapp",
+        "apartar por whatsapp",
+        "por whatsapp puedo reservar",
+        "reservar por telefono",
+        "reservo por telefono",
+        "reserva por telefono",
+        "reservar llamando",
+        "apartar por telefono"
+      ],
+      "answer": "**Sí, también por WhatsApp**\nEscríbenos o llama al **{telefono}** y te ayudamos a reservar.\n> En línea puedes hacerlo tú en cualquier momento.",
+      "pose": "reserva",
+      "actions": [
+        {
+          "label": "WhatsApp",
+          "href": "{whatsapp}"
+        },
+        {
+          "label": "Reservar en línea",
+          "href": "/reserve"
+        }
+      ],
+      "chips": [
+        "¿Cuánto cuesta?",
         "¿A qué hora sale el próximo?"
       ]
     }
