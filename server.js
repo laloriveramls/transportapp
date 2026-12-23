@@ -82,6 +82,9 @@ app.use(express.static(path.join(__dirname, "public"), {
     },
 }));
 
+// Versión de los archivos del panel: cambia en cada reinicio o despliegue, así el navegador no se queda con CSS o JS viejo.
+const ASSET_VERSION = Date.now().toString(36);
+
 // Body parsers
 app.use(express.urlencoded({ extended: true }));
 
@@ -132,7 +135,16 @@ app.use((req, res, next) => {
     const season = getSeason();
     res.locals.navidadSitio = season.navidad;
     res.locals.anioNuevo = season.anioNuevo;
-    res.locals.seasonClass = season.anioNuevo ? " is-anio-nuevo" : (season.navidad ? " is-navidad" : "");
+    res.locals.assetV = ASSET_VERSION;
+    res.locals.time12 = require("./src/timeFormat").time12;
+    res.locals.time12Parts = require("./src/timeFormat").time12Parts;
+    res.locals.temporada = season.temporada;
+    res.locals.temporadaSaludo = season.temporadaSaludo;
+    res.locals.temporadaPie = season.temporadaPie;
+    res.locals.seasonClass = season.anioNuevo ? " is-anio-nuevo"
+        : (season.temporada === "reyes" ? " is-reyes"
+            : (season.temporada === "san-valentin" ? " is-san-valentin"
+                : (season.navidad ? " is-navidad" : "")));
     res.locals.anioNuevoSaludo = season.anioNuevoSaludo;
     res.locals.anioNuevoPie = season.anioNuevoPie;
     if (seo.isNoindexPath(req.path)) {

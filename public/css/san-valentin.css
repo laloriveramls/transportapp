@@ -1,0 +1,186 @@
+/* Versión de San Valentín: corazones que suben despacio en tonos rosa, rosa fuerte y el vino de la marca, y un corazón sobre el logo.
+   Se carga solo del 7 al 14 de febrero (ver src/season.js). */
+
+:root {
+    --sv-rose: #ff5c8a;
+    --sv-pink: #ff9fbd;
+    --sv-blush: #ffd1de;
+    --sv-wine: #8b1530;
+    --tp-icon: #fff;
+    --tp-icon-bg: var(--sv-rose);
+}
+
+/* Encabezado: noche cálida con un toque de vino y rosa */
+body.is-san-valentin .home-hero-veil {
+    background:
+        radial-gradient(ellipse 60% 80% at 16% 50%, rgba(139, 21, 48, 0.5), transparent 70%),
+        radial-gradient(ellipse 40% 70% at 86% 20%, rgba(255, 92, 138, 0.18), transparent 70%),
+        linear-gradient(105deg, rgba(14, 7, 10, 0.9) 0%, rgba(14, 7, 10, 0.7) 50%, rgba(14, 7, 10, 0.54) 100%);
+}
+
+/* ===== Base compartida de las temporadas de Reyes y San Valentín (solo se carga una a la vez) ===== */
+
+/* El contenido queda por encima del cielo decorativo */
+body.is-san-valentin .home-hero .tp-sky { z-index: 0; }
+body.is-san-valentin .home-hero .home-hero-inner { position: relative; z-index: 1; }
+body.is-san-valentin .home-hero .home-brand-name { text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); }
+
+.tp-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+/* Saludo: cristal oscuro con el icono en un círculo de color (mismo lenguaje que Navidad y Año Nuevo) */
+.tp-greeting {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.7rem;
+    padding: 0.3rem 1rem 0.3rem 0.3rem;
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+.tp-greeting .ico {
+    box-sizing: content-box;
+    padding: 6px;
+    border-radius: 50%;
+    color: var(--tp-icon);
+    background: var(--tp-icon-bg);
+}
+
+/* Adorno sobre la esquina superior derecha del logo */
+.tp-hat {
+    position: absolute;
+    top: -19%;
+    left: 60%;
+    width: 29%;
+    pointer-events: none;
+    transform: rotate(16deg);
+    transform-origin: 50% 90%;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45));
+}
+.tp-hat .ico { display: block; width: 100%; height: auto; }
+.tp-hat-spark {
+    position: absolute;
+    right: -6%;
+    top: 4%;
+    width: 22%;
+    aspect-ratio: 1;
+    background: #fff;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+/* ===== Carretera del pie: la escena abre su parte superior para que se vea el cielo ===== */
+body .road-scene.is-temporada {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 14%);
+}
+.road-scene.is-temporada .tp-sky.is-road { z-index: -3; }
+
+
+/* ===== Portada: acomodo del saludo ===== */
+@media (max-width: 768px) {
+    /* En celular el saludo ocupa su propia fila arriba del logo y el título */
+    body.home-index.is-san-valentin .home-hero { padding-top: 1.9rem; }
+    body.home-index.is-san-valentin .tp-greeting { grid-column: 1 / -1; grid-row: 1; justify-self: start; margin: 0 0 1.25rem; }
+    body.home-index.is-san-valentin .home-brand .logo-wrap { grid-row: 2 / span 2; }
+    body.home-index.is-san-valentin .home-brand-name { grid-row: 2; }
+    body.home-index.is-san-valentin .home-brand-tag { grid-row: 3; }
+    body.home-index.is-san-valentin .home-brand .hero-actions { grid-row: 4; }
+
+    /* Reserva: el saludo toma su ancho natural en vez de quedar en la columna del logo */
+    body.page-reserve .reserve-hero .tp-greeting { grid-column: 1 / -1; justify-self: start; width: max-content; max-width: 100%; }
+
+    /* Menos adorno en pantallas angostas: se lee mejor y consume menos */
+    .tp-sky .tp-star:nth-of-type(even),
+    .tp-sky .tp-dust:nth-of-type(odd),
+    .tp-sky .tp-heart:nth-of-type(even) { display: none; }
+    body.is-san-valentin .home-hero .tp-sky { opacity: 0.6; }
+
+}
+
+/* Escritorio de poca altura (laptop de 14"): la portada debe seguir cabiendo en la ventana */
+@media (min-width: 901px) and (min-height: 540px) and (max-height: 820px) {
+    body.home-index.is-san-valentin .home-hero { padding-top: 1.2rem; padding-bottom: 4rem; }
+    body.home-index.is-san-valentin .tp-greeting { margin-bottom: 0.3rem; padding-block: 0.15rem; font-size: 0.8rem; }
+}
+
+/* Reserva y Mis boletos: saludo compacto */
+body.page-reserve .reserve-hero .tp-greeting,
+body.page-my-tickets .mt-hero .tp-greeting { margin-bottom: 0.4rem; }
+@media (min-width: 720px) and (max-height: 820px) {
+    body.page-reserve .reserve-hero .tp-greeting { margin-bottom: 0.2rem; padding-block: 0.1rem; font-size: 0.76rem; }
+}
+@media (max-width: 719px) {
+    body.page-reserve .reserve-hero .tp-greeting,
+    body.page-my-tickets .mt-hero .tp-greeting { margin-bottom: 0.25rem; padding-inline: 0.65rem; font-size: 0.74rem; }
+}
+
+/* Pago y checkout: el cielo también en sus encabezados, sin competir con el texto */
+body.page-pay.is-san-valentin .home-hero .tp-sky,
+body.page-checkout.is-san-valentin .home-hero .tp-sky { opacity: 0.7; }
+
+@media print {
+    .tp-sky, .tp-hat, .tp-greeting, .tp-car, .tp-caravan-wrap { display: none !important; }
+}
+
+/* ===== Corazones que suben ===== */
+.tp-heart { position: absolute; bottom: -8%; display: block; line-height: 0; opacity: var(--a); }
+.tp-heart .ico { width: var(--s); height: var(--s); fill: currentColor; stroke: none; }
+.tp-heart.tone-0 { color: var(--sv-rose); }
+.tp-heart.tone-1 { color: var(--sv-pink); }
+.tp-heart.tone-2 { color: var(--sv-blush); }
+.tp-heart.tone-3 { color: #d63a68; }
+
+/* Corazón sobre el logo */
+.tp-hat.is-valentin { width: 26%; top: -17%; left: 62%; }
+.tp-hat.is-valentin .ico { fill: var(--sv-rose); stroke: #fff; stroke-width: 1.8; }
+
+/* ===== Carretera ===== */
+/* Sobre el fondo claro los corazones se pintan en tonos más fuertes para que se vean */
+html:not([data-theme="dark"]) .road-scene.is-temporada .tp-sky.is-valentin .tp-heart.tone-2 { color: var(--sv-pink); }
+html:not([data-theme="dark"]) .road-scene.is-temporada .tp-sky.is-valentin .tp-heart.tone-1 { color: var(--sv-rose); }
+
+/* ===== Animaciones ===== */
+@media (prefers-reduced-motion: no-preference) {
+    .tp-heart { animation: tp-love var(--dur) ease-in var(--delay) infinite; }
+    .tp-hat { animation: tp-beat 2.4s ease-in-out infinite; }
+    .tp-hat-spark { animation: tp-glint 2.6s ease-in-out infinite; }
+    /* El botón de pausa de la carretera también detiene la fiesta */
+    body.is-san-valentin:has(.road-scene.is-paused) :is(.tp-heart, .tp-hat, .tp-hat-spark) { animation-play-state: paused; }
+}
+@keyframes tp-love {
+    from { transform: translate(0, 0) scale(0.7); opacity: 0; }
+    12% { opacity: var(--a); }
+    50% { transform: translate(calc(var(--drift) * -0.6), -55vh) scale(1); }
+    to { transform: translate(var(--drift), -115vh) scale(1.1); opacity: 0; }
+}
+@keyframes tp-beat { 0%, 60%, 100% { transform: rotate(14deg) scale(1); } 70% { transform: rotate(14deg) scale(1.14); } 80% { transform: rotate(14deg) scale(1); } 90% { transform: rotate(14deg) scale(1.1); } }
+@keyframes tp-glint { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1); } }
+
+/* ===== La camioneta lleva globos de corazón y deja una estela de corazones ===== */
+.tp-car { position: absolute; inset: 0; pointer-events: none; }
+.tp-balloon { position: absolute; left: var(--x); bottom: 78%; width: 0; height: var(--h); transform-origin: 50% 100%; }
+.tp-balloon .ico { position: absolute; left: -12px; bottom: 100%; width: 24px; height: 24px; margin-bottom: -3px; fill: currentColor; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.4; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
+.tp-string { position: absolute; left: 0; bottom: 0; width: 1px; height: 100%; background: rgba(255, 255, 255, 0.75); }
+.tp-balloon.tone-0 { color: var(--sv-rose); }
+.tp-balloon.tone-1 { color: #fff; }
+.tp-balloon.tone-3 { color: #d63a68; }
+/* Estela: corazones que se quedan atrás */
+.tp-trail { position: absolute; left: 97%; bottom: 14%; display: flex; flex-direction: row; align-items: flex-end; gap: 8px; color: var(--sv-rose); }
+.tp-trail .ico { fill: currentColor; stroke: none; opacity: 0.85; }
+.tp-trail .ico:nth-child(2) { opacity: 0.6; }
+.tp-trail .ico:nth-child(3) { opacity: 0.35; }
+@media (prefers-reduced-motion: no-preference) {
+    .tp-balloon { animation: tp-sway 3.4s ease-in-out var(--d) infinite; }
+    .tp-trail .ico { animation: tp-trail 1.6s ease-in-out infinite; }
+    .tp-trail .ico:nth-child(2) { animation-delay: 0.25s; }
+    .tp-trail .ico:nth-child(3) { animation-delay: 0.5s; }
+}
+@keyframes tp-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
+@keyframes tp-trail { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }

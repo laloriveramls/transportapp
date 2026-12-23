@@ -34,13 +34,14 @@
     <% if (typeof anioNuevo !== 'undefined' && anioNuevo) { %>
     <link href="/css/anio-nuevo.css" rel="stylesheet">
     <% } %>
+    <%- include('partials/temporada-css') %>
 </head>
 
 <%
 const rvXmas = typeof navidadSitio !== 'undefined' && !!navidadSitio;
 const rvYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0;
 %>
-<body class="page-reserve home-page<%= rvXmas ? ' is-navidad' : '' %><%= rvYear ? ' is-anio-nuevo' : '' %>">
+<body class="page-reserve home-page<%= rvXmas ? ' is-navidad' : '' %><%= rvYear ? ' is-anio-nuevo' : '' %><%= (typeof temporada !== 'undefined' && temporada) ? (temporada === 'reyes' ? ' is-reyes' : ' is-san-valentin') : '' %>">
 <%
 const rvLimits = (typeof limits !== "undefined" && limits) ? limits : {};
 const rvMaxPax = Number(rvLimits.maxPassengers) || 14;
@@ -59,6 +60,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
     <% if (rvYear) { %>
     <%- include('partials/anio-nuevo-hero') %>
     <% } %>
+    <%- include('partials/season-hero-tp') %>
 
     <div class="container home-hero-inner">
         <div class="home-brand home-reveal">
@@ -72,6 +74,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                 <% if (rvYear) { %>
                 <%- include('partials/anio-nuevo-hat') %>
                 <% } %>
+                <%- include('partials/temporada-hat') %>
             </div>
             <div class="home-brand-copy">
                 <% if (rvXmas) { %>
@@ -79,6 +82,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                 <% } else if (rvYear) { %>
                 <p class="ny-greeting"><%- include('partials/icon', { name: 'party-popper', size: 13 }) %> <%= anioNuevoSaludo %></p>
                 <% } %>
+                <%- include('partials/temporada-saludo') %>
                 <h1 class="home-brand-name">Reserva tu viaje<span class="visually-hidden"> Victoria - Llera</span></h1>
                 <p class="home-brand-tag">Pasaje y paquetería entre Ciudad Victoria y Llera de Canales.</p>
             </div>

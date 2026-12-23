@@ -183,8 +183,9 @@
                href="/admin/agenda?date=<%= encodeURIComponent(day.date) %><%= owtQ %>"
                aria-label="<%= formatAgendaDate(day.date) %><%= day.date === todayISO ? ', hoy' : '' %>: <%= day.passengers %> pasajeros, <%= day.packages %> paquetes"
                <%- isSelected ? 'aria-current="date"' : '' %>>
-                <span class="agenda-week-name"><%= weekday.charAt(0).toUpperCase() + weekday.slice(1) %> <strong><%= dayObj.getUTCDate() %></strong></span>
-                <span class="agenda-week-load"><%= load.length ? load.join(', ') : 'Sin reservas' %></span>
+                <span class="agenda-week-name"><%= weekday.toUpperCase() %></span>
+                <strong class="agenda-week-num"><%= dayObj.getUTCDate() %></strong>
+                <span class="agenda-week-load"><%= load.length ? load.join(', ') : '0 pas.' %></span>
             </a>
         <% }) %>
     </nav>
@@ -197,25 +198,26 @@
             <span class="agenda-kpi-label">Pasajeros</span>
             <% if (cancelledPax) { %><a class="agenda-kpi-extra agenda-kpi-link <%= onlyCancelled ? 'is-on' : '' %>" href="<%= cancelHref %>" aria-pressed="<%= onlyCancelled ? 'true' : 'false' %>" title="<%= onlyCancelled ? 'Quitar el filtro' : 'Ver solo las salidas con cancelados' %>"><%= cancelledPax %> cancelado<%= cancelledPax === 1 ? '' : 's' %></a><% } %>
         </div>
+        <% if (Number(totalPackages || 0) > 0 || cancelledPacks) { %>
         <div class="agenda-kpi">
             <span class="agenda-kpi-value"><%= Number(totalPackages || 0) %></span>
             <span class="agenda-kpi-label">Paquetes</span>
             <% if (cancelledPacks) { %><a class="agenda-kpi-extra agenda-kpi-link <%= onlyCancelled ? 'is-on' : '' %>" href="<%= cancelHref %>" aria-pressed="<%= onlyCancelled ? 'true' : 'false' %>" title="<%= onlyCancelled ? 'Quitar el filtro' : 'Ver solo las salidas con cancelados' %>"><%= cancelledPacks %> cancelado<%= cancelledPacks === 1 ? '' : 's' %></a><% } %>
         </div>
+        <% } %>
         <div class="agenda-kpi is-total">
             <span class="agenda-kpi-value"><%= mxn(revenueDay) %></span>
             <span class="agenda-kpi-label">Ingresos del día</span>
-        </div>
-        <div class="agenda-kpi">
-            <span class="agenda-kpi-value"><%= mxn(paidDay) %></span>
-            <span class="agenda-kpi-label"><span class="agenda-kpi-dot is-paid" aria-hidden="true"></span>Cobrado</span>
+            <% const paidPct = Number(revenueDay || 0) > 0 ? Math.min(100, Math.round(Number(paidDay || 0) / Number(revenueDay) * 100)) : 0; %>
+            <span class="agenda-kpi-bar" role="img" aria-label="<%= paidPct %>% cobrado"><span style="width: <%= paidPct %>%"></span></span>
+            <span class="agenda-kpi-sub">Cobrado <%= mxn(paidDay) %> · <%= paidPct %>%</span>
         </div>
         <div class="agenda-kpi">
             <span class="agenda-kpi-value"><%= mxn(pendingDay) %></span>
-            <span class="agenda-kpi-label"><span class="agenda-kpi-dot is-pending" aria-hidden="true"></span>Por cobrar</span>
+            <span class="agenda-kpi-label"><span class="agenda-kpi-dot is-pending" aria-hidden="true"></span>Por cobrar<span class="agenda-kpi-info" tabindex="0" role="img" aria-label="Los ingresos no incluyen reservas canceladas. Por cobrar suma pagos pendientes y cobro en taquilla." title="Los ingresos no incluyen reservas canceladas. «Por cobrar» suma pagos pendientes y cobro en taquilla."><%- include('partials/icon', { name: 'info', size: 14 }) %></span></span>
         </div>
     </div>
-    <p class="agenda-note">Los ingresos no incluyen reservas canceladas. «Por cobrar» suma pagos pendientes y cobro en taquilla.</p>
+    <p class="agenda-note is-sr">Los ingresos no incluyen reservas canceladas. «Por cobrar» suma pagos pendientes y cobro en taquilla.</p>
 
     <% if (!shownTrips.length) { %>
         <div class="agenda-empty">
@@ -253,6 +255,9 @@
                         <div class="agenda-col-empty subtle">Sin salidas en este rumbo.</div>
                     <% } %>
 
+                    <% if (group.items.length) { %>
+                    <div class="agenda-col-cols" aria-hidden="true"><span>Hora</span><span>Cupo</span><span>Cobro</span><span></span></div>
+                    <% } %>
                     <div class="agenda-col-list">
                     <% group.items.forEach((t) => {
                         const used = Number(t.used_seats || 0);
@@ -277,16 +282,16 @@
                         const isNext = isToday && group.nextKey === t.trip_id;
                         const pct = cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 0;
                         const useDots = cap > 0 && cap <= SEAT_DOTS_MAX;
-                        let statusText = 'Sin pasajeros';
-                        if (isPast) statusText = used > 0 ? 'Salió con ' + used : 'Salió sin pasajeros';
+                        let statusText = '';
+                        if (isPast) statusText = 'Ya salió';
                         else if (cap === 0) statusText = 'Sin cupo';
                         else if (used >= cap) statusText = used > cap ? 'Sobrecupo +' + (used - cap) : 'Llena';
                         else if (used > 0) statusText = remaining + (remaining === 1 ? ' libre' : ' libres');
                     %>
                     <a class="agenda-trip is-<%= tone %> <%= isSpecial ? 'is-special' : '' %> <%= isPast ? 'is-past' : '' %> <%= isNext ? 'is-next' : '' %> <%= tripOff ? 'is-off' : '' %>"
                        href="/admin/trip/<%= t.trip_id %>"
-                       aria-label="<%= isSpecial ? t.special_title + ', ' : '' %><%= routeText %> a las <%= hhmm %>, <%= used %> de <%= cap %> asientos, <%= statusText %><%= tripMxn > 0 ? ', ingresos ' + mxn(tripMxn) + (pendingMxn > 0 ? ', por cobrar ' + mxn(pendingMxn) : ', cobrado') : '' %><%= tripOff ? ', deshabilitada' : '' %>">
-                        <div class="agenda-trip-time mono"><%= hhmm %></div>
+                       aria-label="<%= isSpecial ? t.special_title + ', ' : '' %><%= routeText %> a las <%= time12(hhmm) %>, <%= used %> de <%= cap %> asientos, <%= statusText || 'sin pasajeros' %><%= tripMxn > 0 ? ', ingresos ' + mxn(tripMxn) + (pendingMxn > 0 ? ', por cobrar ' + mxn(pendingMxn) : ', cobrado') : '' %><%= tripOff ? ', deshabilitada' : '' %>">
+                        <div class="agenda-trip-time"><span class="mono"><%= time12Parts(hhmm).t %></span><small><%= time12Parts(hhmm).m %></small></div>
                         <div class="agenda-trip-body">
                             <% const cancelledHere = cancelledOf(t); %>
                             <% if (isSpecial || isNext || tripOff || (onlyCancelled && cancelledHere)) { %>
@@ -314,7 +319,7 @@
                                 <% } %>
                                 <span class="agenda-trip-cap mono"><%= used %><span class="agenda-trip-cap-sep">/</span><%= cap %></span>
                             </div>
-                            <span class="agenda-trip-status"><%= statusText %></span>
+                            <% if (statusText) { %><span class="agenda-trip-status"><%= statusText %></span><% } %>
                         </div>
                         <div class="agenda-trip-money">
                             <% if (tripMxn > 0) { %>

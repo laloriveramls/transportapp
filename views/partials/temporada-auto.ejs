@@ -1,0 +1,25 @@
+<%# Lo que lleva la camioneta en Día de Reyes (regalos en el techo y la estrella que la guía) o San Valentín (globos de corazón y corazones que la siguen). Es solo visual. %>
+<% if (typeof temporada !== 'undefined' && temporada === 'reyes') { %>
+<span class="tp-car is-reyes" aria-hidden="true">
+    <span class="tp-guide"><i class="tp-guide-beam"></i><svg class="tp-guide-star" viewBox="0 0 24 24"><path d="M12 1.500l2.600 7.200 7.700.3-6 4.800 2.100 7.400L12 16.800 5.600 21.200l2.100-7.400-6-4.800 7.700-.3z"/></svg></span>
+    <svg class="tp-gifts" viewBox="0 0 96 44">
+        <rect x="4" y="18" width="30" height="26" rx="2" fill="#5b2a86"/><rect x="16" y="18" width="6" height="26" fill="#ffd978"/><rect x="4" y="27" width="30" height="5" fill="#ffd978"/>
+        <path d="M19 18c-7-9-13-4-9 0zM19 18c7-9 13-4 9 0z" fill="#ffd978"/>
+        <rect x="38" y="6" width="26" height="38" rx="2" fill="#8b1530"/><rect x="48" y="6" width="6" height="38" fill="#ffd978"/><rect x="38" y="18" width="26" height="5" fill="#ffd978"/>
+        <path d="M51 6c-6-8-12-3-8 0zM51 6c6-8 12-3 8 0z" fill="#ffd978"/>
+        <rect x="68" y="24" width="24" height="20" rx="2" fill="#f2b53a"/><rect x="77" y="24" width="6" height="20" fill="#5b2a86"/><rect x="68" y="32" width="24" height="4" fill="#5b2a86"/>
+        <path d="M80 24c-6-8-11-3-8 0zM80 24c6-8 11-3 8 0z" fill="#5b2a86"/>
+    </svg>
+</span>
+<% } else if (typeof temporada !== 'undefined' && temporada === 'san-valentin') { %>
+<span class="tp-car is-valentin" aria-hidden="true">
+    <% [
+        {x: 34, h: 20, c: 'tone-0', d: 0},
+        {x: 49, h: 30, c: 'tone-1', d: 0.7},
+        {x: 63, h: 17, c: 'tone-3', d: 1.4},
+    ].forEach((b) => { %>
+    <span class="tp-balloon <%= b.c %>" style="--x:<%= b.x %>%;--h:<%= b.h %>%;--d:<%= b.d %>s"><i class="tp-string"></i><%- include('icon', { name: 'heart', size: 24 }) %></span>
+    <% }) %>
+    <span class="tp-trail"><%- include('icon', { name: 'heart', size: 12 }) %><%- include('icon', { name: 'heart', size: 10 }) %><%- include('icon', { name: 'heart', size: 8 }) %></span>
+</span>
+<% } %>

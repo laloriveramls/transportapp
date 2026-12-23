@@ -103,6 +103,19 @@
         "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#039;",
     }[m]));
     const hhmm = (t) => String(t || "").slice(0, 5);
+    // Lo que se muestra va en 12 h como en el sitio público; los campos de hora y las comparaciones usan 24 h
+    // Para pintar la cifra grande y el meridiano chico debajo
+    const t12Html = (t) => {
+        const full = t12(t);
+        const i = full.indexOf(" ");
+        return i === -1 ? escapeHtml(full) : `${escapeHtml(full.slice(0, i))}<small>${escapeHtml(full.slice(i + 1))}</small>`;
+    };
+    const t12 = (t) => {
+        const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ""));
+        if (!m) return String(t || "");
+        const h = Number(m[1]);
+        return `${h % 12 || 12}:${m[2]} ${h < 12 ? "a. m." : "p. m."}`;
+    };
     const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
     const routeName = (key) => {
         const d = DIRECTIONS.find((x) => x.key === key);
@@ -173,7 +186,7 @@
         let tone = "empty";
         if (cap > 0 && used >= cap) tone = "full";
         else if (used > 0) tone = left <= 2 ? "tight" : "ok";
-        const text = tone === "full" ? "Llena" : (used ? plural(left, "libre") : "Vacía");
+        const text = tone === "full" ? "Llena" : (used ? plural(left, "libre") : "Sin reservas");
         return {cap, used, tone, text, pct: cap ? Math.round((used / cap) * 100) : 0};
     }
 
@@ -188,7 +201,7 @@
         row.className = `hr-row hr-op is-${occ.tone}${baseOff || !enabled ? " is-off" : ""}`;
         row.dataset.id = data.template_id;
         row.innerHTML = `
-            <span class="hr-time">${escapeHtml(time)}</span>
+            <span class="hr-time">${t12Html(time)}</span>
             <div class="hr-load">
                 <span class="hr-status">${status}</span>
                 <span class="hr-meter" style="--w:${occ.pct}%"><span></span></span>
@@ -212,7 +225,7 @@
         const time = hhmm(data.depart_time);
         if (!enabled && Number(data.used) > 0) {
             const ok = await Confirm.ask({
-                title: `Deshabilitar la salida de las ${time}`,
+                title: `Deshabilitar la salida de las ${t12(time)}`,
                 message: `Tiene ${plural(Number(data.used), "asiento")} en uso.\nSe cancelarán las reservas sin pagar de ese día.`,
                 confirmText: "Deshabilitar",
                 tone: "danger",
@@ -247,7 +260,7 @@
 
         const cancelled = Number(r.cancelledReservations || 0);
         const rejected = Number(r.rejectedPayments || 0);
-        let message = `Salida de las ${time} ${enabled ? "habilitada" : "deshabilitada"}.`;
+        let message = `Salida de las ${t12(time)} ${enabled ? "habilitada" : "deshabilitada"}.`;
         if (!enabled && (cancelled || rejected)) {
             message += ` Reservas canceladas: ${cancelled}. Pagos pendientes rechazados: ${rejected}.`;
         }
@@ -285,7 +298,7 @@
             return;
         }
 
-        $("opsCols").innerHTML = DIRECTIONS.map((d) => column(d, "", `ops-${d.key}`)).join("");
+        $("opsCols").innerHTML = DIRECTIONS.map((d) => column(d, `<div class="hr-labels is-ops" aria-hidden="true"><span>Hora</span><span>Cupo</span><span></span><span>Este día</span><span></span></div>`, `ops-${d.key}`)).join("");
         DIRECTIONS.forEach((d, i) => {
             const rows = results[i].rows || [];
             opsData[d.key] = rows;
@@ -314,7 +327,7 @@
             row.className = "hr-row hr-off-row";
             row.innerHTML = `
                 <button type="button" class="hr-link">${escapeHtml(prettyDate(data.trip_date))}</button>
-                <span class="hr-time">${escapeHtml(hhmm(data.depart_time))}</span>
+                <span class="hr-time">${t12Html(data.depart_time)}</span>
                 <span>${routeName(data.direction)}</span>
                 <button type="button" class="btn-mini">${icon("check")} Habilitar</button>`;
             row.querySelector(".hr-link").addEventListener("click", () => setDate(data.trip_date));
@@ -324,7 +337,7 @@
                 const r = await api("/admin/api/horarios/trip", {trip_date: data.trip_date, template_id: Number(data.template_id), enabled: true});
                 setBusy(enable, false);
                 if (!r.ok) return say(r.message || "No pude habilitar la salida.", "danger");
-                say(`Salida de las ${hhmm(data.depart_time)} habilitada.`, "success");
+                say(`Salida de las ${t12(data.depart_time)} habilitada.`, "success");
                 loadDisabled();
                 loadOps();
             });
@@ -364,7 +377,7 @@
         field(row, "depart_time").value = hhmm(row.saved.depart_time);
         field(row, "capacity").value = String(row.saved.capacity_passengers);
         field(row, "active").checked = !!Number(row.saved.active);
-        const label = `${hhmm(row.saved.depart_time)}, ${routeName(row.saved.direction)}`;
+        const label = `${t12(row.saved.depart_time)}, ${routeName(row.saved.direction)}`;
         field(row, "depart_time").setAttribute("aria-label", `Hora del horario de las ${label}`);
         field(row, "capacity").setAttribute("aria-label", `Cupo del horario de las ${label}`);
         field(row, "active").setAttribute("aria-label", `Horario de las ${label} activo`);
@@ -413,7 +426,7 @@
         };
         if (Number(row.saved.active) && !body.active) {
             const ok = await Confirm.ask({
-                title: `Desactivar el horario de las ${body.depart_time}`,
+                title: `Desactivar el horario de las ${t12(body.depart_time)}`,
                 message: "Dejará de ofrecerse en todas las fechas. Las reservas existentes no se modifican.",
                 confirmText: "Desactivar",
                 tone: "danger",
@@ -433,13 +446,13 @@
         fillTemplate(row);
         placeTemplate(row);
         paintBase();
-        say(`Horario de las ${body.depart_time} guardado.`, "success");
+        say(`Horario de las ${t12(body.depart_time)} guardado.`, "success");
     }
 
     async function deleteTemplate(row) {
         const time = hhmm(row.saved.depart_time);
         const deleted = await Confirm.ask({
-            title: `Eliminar el horario de las ${time}`,
+            title: `Eliminar el horario de las ${t12(time)}`,
             message: "Se borrará el horario base y sus salidas ya creadas. Esta acción no se puede deshacer. Si ya tiene reservas, no se podrá eliminar: desactívalo en su lugar.",
             confirmText: "Eliminar",
             tone: "danger",
@@ -451,7 +464,7 @@
         if (!deleted) return;
         row.remove();
         paintBase();
-        say(`Horario de las ${time} eliminado.`, "success");
+        say(`Horario de las ${t12(time)} eliminado.`, "success");
     }
 
     // Acomoda la fila por hora dentro de su columna.
@@ -487,7 +500,7 @@
                 $("baseRetry").hidden = false;
                 return false;
             }
-            const headers = `<div class="hr-labels" aria-hidden="true"><span>Hora</span><span>Cupo</span></div>`;
+            const headers = `<div class="hr-labels" aria-hidden="true"><span>Hora</span><span>Cupo</span><span>Estado</span></div>`;
             $("baseCols").innerHTML = DIRECTIONS.map((d) => column(d, headers, `base-${d.key}`)).join("");
             for (const data of r.rows || []) {
                 $(`base-${data.direction}`)?.appendChild(makeTemplateRow(data));
@@ -555,7 +568,7 @@
         placeTemplate(row);
         paintBase();
         toggleAdd(false);
-        say(`Horario de las ${body.depart_time} agregado.`, "success");
+        say(`Horario de las ${t12(body.depart_time)} agregado.`, "success");
     });
 
     /* ---------- Pestañas y fecha ---------- */

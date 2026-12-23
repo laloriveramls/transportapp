@@ -1,0 +1,65 @@
+<%# Los tres Reyes Magos en camello cruzando la loma lejana, cada uno con su regalo. Ilustración; es solo visual.
+    Melchor (oro, barba blanca), Gaspar (incienso, capa roja) y Baltasar (mirra, turbante y capa púrpura). %>
+<%
+const reyes = [
+    {id: 'melchor', x: 0,   alt: false, robe: '#e0aa24', cape: '#5b2a86', skin: '#efc7a0', beard: '#f4f1ea'},
+    {id: 'gaspar',  x: 104, alt: true,  robe: '#c5263f', cape: '#8b1530', skin: '#dba27c', beard: '#8a4a22'},
+    {id: 'baltasar', x: 208, alt: false, robe: '#6f3aa3', cape: '#e0aa24', skin: '#7a4a2b', beard: '#2b1a10'},
+];
+%>
+<svg class="tp-caravan" viewBox="0 -14 296 84" aria-hidden="true" focusable="false">
+    <% reyes.forEach((k, i) => { %>
+    <g class="tp-rey" style="--robe:<%= k.robe %>;--cape:<%= k.cape %>;--skin:<%= k.skin %>;--beard:<%= k.beard %>;--bob:<%= (i * 0.45).toFixed(2) %>s" transform="translate(<%= k.x %> 0)">
+        <g class="tp-rey-in">
+            <%# Camello: patas del lado lejano, cuerpo con joroba, cuello y cabeza %>
+            <g fill="none" stroke-linecap="round">
+                <path d="<%= k.alt ? 'M16 44 L19 66 M46 44 L43 66' : 'M17 44 L13 66 M46 44 L50 66' %>" stroke="#9c7440" stroke-width="4"/>
+            </g>
+            <path fill="#c8a06a" d="M8 34C8 28 13 26 19 27C21 17 31 15 35 21C37 25 40 27 46 27C52 27 56 29 56 35C56 42 52 46 46 46L18 46C12 46 8 41 8 34Z"/>
+            <path fill="#c8a06a" d="M48 29C54 27 56 19 58 13C59 10 62 9 65 10L73 13C75 14 75 17 73 18L66 19C65 24 64 31 60 37L50 38Z"/>
+            <circle cx="67" cy="13.500" r="1.100" fill="#3a2614"/>
+            <path d="M8 34C4 36 3 42 5 47" fill="none" stroke="#9c7440" stroke-width="2.500" stroke-linecap="round"/>
+            <%# Patas del lado cercano y pezuñas %>
+            <g fill="none" stroke-linecap="round">
+                <path d="<%= k.alt ? 'M22 44 L19 66 M40 44 L44 66' : 'M22 44 L25 66 M40 44 L37 66' %>" stroke="#c8a06a" stroke-width="4.500"/>
+            </g>
+            <%# Manta del camello con franja dorada y borlas %>
+            <path fill="var(--cape)" d="M20 29L46 29 47 44 19 44Z"/>
+            <path fill="#ffd978" d="M19 40.500L47 40.500 47 44 19 44Z"/>
+            <path fill="none" stroke="#ffd978" stroke-width="1.600" stroke-linecap="round" d="M23 44v3M29 44v3M35 44v3M41 44v3"/>
+            <%# Capa que ondea por detrás %>
+            <path fill="var(--cape)" opacity="0.95" d="M26 9C16 12 11 22 11 33L24 27Z"/>
+            <%# Rey: túnica con cinturón dorado %>
+            <path fill="var(--robe)" d="M24 28C24 14 27 6 31 6C35 6 39 14 39 28Z"/>
+            <path fill="#ffd978" d="M24 23H39V26H24Z"/>
+            <%# Brazo extendido con su regalo %>
+            <path d="M37 11L47 17" stroke="var(--robe)" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <circle cx="48" cy="17.500" r="2.300" fill="var(--skin)"/>
+            <% if (k.id === 'melchor') { %>
+            <%# Oro: cofre %>
+            <rect x="43.500" y="9.500" width="10" height="6.500" rx="1.200" fill="#ffd978" stroke="#9a6a08" stroke-width="0.800"/>
+            <path d="M43.500 12.500H53.500M48.500 9.500v6.500" stroke="#9a6a08" stroke-width="0.900" fill="none"/>
+            <% } else if (k.id === 'gaspar') { %>
+            <%# Incienso: incensario con humo %>
+            <path d="M45 10.500H53L51.500 16.500H46.500Z" fill="#ffd978" stroke="#9a6a08" stroke-width="0.800"/>
+            <path d="M49 9c-2-2 2-3 0-6" fill="none" stroke="#fff" stroke-width="1.100" stroke-linecap="round" opacity="0.8"/>
+            <% } else { %>
+            <%# Mirra: vasija %>
+            <path d="M46.500 9.500H50.500V11.500L53 13.500V16.500H44V13.500L46.500 11.500Z" fill="#ffd978" stroke="#9a6a08" stroke-width="0.800" stroke-linejoin="round"/>
+            <% } %>
+            <%# Cabeza, barba y corona %>
+            <circle cx="31" cy="0" r="4.700" fill="var(--skin)"/>
+            <path fill="var(--beard)" d="M26.600 1.500C26.600 9 35.400 9 35.400 1.500C33.500 4.600 28.500 4.600 26.600 1.500Z"/>
+            <% if (k.id === 'baltasar') { %>
+            <ellipse cx="31" cy="-4.500" rx="6.200" ry="3.800" fill="var(--cape)"/>
+            <path d="M25 -3.500C28 -1.500 34 -1.500 37 -3.500" fill="none" stroke="#fff3c4" stroke-width="1.200"/>
+            <circle cx="31" cy="-3.600" r="1.300" fill="#c5263f"/>
+            <% } else { %>
+            <path fill="#ffd978" stroke="#9a6a08" stroke-width="0.600" stroke-linejoin="round" d="M26.500 -3.500L27 -10 29.500 -6.500 31 -11.500 32.500 -6.500 35 -10 35.500 -3.500Z"/>
+            <% if (k.id === 'gaspar') { %><circle cx="27" cy="-10.500" r="1" fill="#c5263f"/><circle cx="31" cy="-12" r="1" fill="#c5263f"/><circle cx="35" cy="-10.500" r="1" fill="#c5263f"/><% } %>
+            <% } %>
+            <circle cx="33.200" cy="-0.600" r="0.700" fill="#2b1a10"/>
+        </g>
+    </g>
+    <% }) %>
+</svg>

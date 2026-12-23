@@ -1,8 +1,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="/css/home.css" rel="stylesheet">
-<link href="/css/admin.css" rel="stylesheet">
-<link href="/css/confirm.css" rel="stylesheet">
-<script src="/js/notify.js" defer></script>
-<script src="/js/confirm.js" defer></script>
+<link href="/css/home.css?v=<%= typeof assetV !== 'undefined' ? assetV : '' %>" rel="stylesheet">
+<link href="/css/admin.css?v=<%= typeof assetV !== 'undefined' ? assetV : '' %>" rel="stylesheet">
+<link href="/css/confirm.css?v=<%= typeof assetV !== 'undefined' ? assetV : '' %>" rel="stylesheet">
+<script src="/js/notify.js?v=<%= typeof assetV !== 'undefined' ? assetV : '' %>" defer></script>
+<script src="/js/confirm.js?v=<%= typeof assetV !== 'undefined' ? assetV : '' %>" defer></script>
+<script src="/js/admin-fade.js?v=<%= typeof assetV !== 'undefined' ? assetV : '' %>" defer></script>

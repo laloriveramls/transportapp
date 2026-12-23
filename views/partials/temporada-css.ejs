@@ -1,0 +1,6 @@
+<%# Hoja de estilos de Día de Reyes o San Valentín (Año Nuevo y Navidad se cargan aparte en cada vista). %>
+<% if (typeof temporada !== 'undefined' && temporada === 'reyes') { %>
+    <link href="/css/reyes.css" rel="stylesheet">
+<% } else if (typeof temporada !== 'undefined' && temporada === 'san-valentin') { %>
+    <link href="/css/san-valentin.css" rel="stylesheet">
+<% } %>

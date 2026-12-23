@@ -1,0 +1,12 @@
+<%# Etiqueta del tramo de un boleto de ida y vuelta, con el folio del otro tramo (enlaza a su salida). Recibe la reserva como `r`. %>
+<% if (r.round_trip_leg) { const legBack = r.round_trip_leg === 'BACK'; %>
+<span class="admin-leg is-<%= legBack ? 'back' : 'out' %>" title="Boleto de ida y vuelta: se cobra junto con el otro tramo">
+    <%- include('icon', { name: legBack ? 'undo-2' : 'arrow-right', size: 12 }) %>
+    <%= legBack ? 'Vuelta' : 'Ida' %>
+</span>
+<% if (r.partner_folio) { %>
+<a class="admin-leg-link" href="/admin/trip/<%= r.partner_trip_id %>" title="Folio del otro tramo de este boleto (<%= legBack ? 'la ida' : 'la vuelta' %>). Clic para ver su salida.">
+    <%= legBack ? 'Ida' : 'Vuelta' %>: <span class="mono"><%= r.partner_folio %></span><%= String(r.partner_status || '').toUpperCase() === 'CANCELLED' ? ' · cancelado' : '' %>
+</a>
+<% } %>
+<% } %>

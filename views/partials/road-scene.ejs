@@ -5,7 +5,12 @@ const isXmas = isXmasHome || (typeof navidadSitio !== 'undefined' && !!navidadSi
 const isBroken = typeof roadBroken !== 'undefined' && !!roadBroken;
 // Año Nuevo: paisaje clásico con fuegos artificiales
 const roadYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0;
+// Día de Reyes y San Valentín: carretera con su cielo, la camioneta decorada y (Reyes) la caravana
+const roadTp = (!roadYear && typeof temporada !== 'undefined' && temporada) ? temporada : '';
 %>
+<% if (roadTp) { %>
+<link rel="stylesheet" href="/css/<%= roadTp === 'reyes' ? 'reyes' : 'san-valentin' %>.css">
+<% } %>
 <% if (roadYear) { %>
 <link rel="stylesheet" href="/css/anio-nuevo.css">
 <% } %>
@@ -19,7 +24,7 @@ const roadYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0
 <% if (isBroken) { %>
 <link rel="stylesheet" href="/css/road-broken.css">
 <% } %>
-<div class="road-scene <%= isXmas ? 'is-xmas' : 'is-classic' %><%= roadYear ? ' is-newyear' : '' %><%= isBroken ? ' is-broken' : '' %>" id="roadScene">
+<div class="road-scene <%= isXmas ? 'is-xmas' : 'is-classic' %><%= roadYear ? ' is-newyear' : '' %><%= roadTp ? ' is-temporada' : '' %><%= isBroken ? ' is-broken' : '' %>" id="roadScene">
     <%
     /* Vegetación del paisaje: t = tipo, x = posición (%), h = alto (% de la escena), d = desfase del vaivén (s) */
     const floraBox = {pine: [40, 80], fir: [36, 80], oak: [60, 80], aspen: [30, 80], fern: [40, 24], rock: [50, 24], bush: [50, 26], grass: [30, 20], flower: [44, 34], snowpine: [40, 80], xtree: [44, 84], lamp: [28, 76], house: [64, 48], snowman: [40, 60]};
@@ -136,6 +141,9 @@ const roadYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0
     <svg class="road-hills is-far" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path d="M0 120V76C70 50 150 30 246 48c92 17 138 50 236 40 104-10 156-56 272-58 112-2 176 42 280 46 78 3 124-18 166-38v82z"/>
     </svg>
+    <% if (roadTp === 'reyes') { %>
+    <div class="tp-caravan-wrap" aria-hidden="true"><%- include('temporada-reyes-caravana') %><i class="tp-caravan-star"></i></div>
+    <% } %>
     <div class="road-flora is-far" aria-hidden="true"><%- floraLayer(isXmas ? xmasFar : forestFar) %></div>
     <svg class="road-hills is-near" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path d="M0 90V58c96-22 186 12 300 4 124-9 170-42 300-34 122 8 190 42 300 36 120-6 204-30 300-10v36z"/>
@@ -167,6 +175,9 @@ const roadYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0
     }) %>
     <span class="ny-year" aria-hidden="true"><%= roadYear %></span>
     <% } %>
+    <% if (roadTp) { %>
+    <%- include('temporada-hero', { extraClass: 'is-road', pieces: 8 }) %>
+    <% } %>
     <% if (isXmas) { %>
     <div class="xmas-snow is-road" aria-hidden="true">
         <% for (let i = 0; i < 28; i++) {
@@ -185,6 +196,7 @@ const roadYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0
             <div class="xmas-rig">
             <%- include('navidad-reno') %>
             <% } %>
+            <%- include('temporada-auto') %>
             <img class="car-img" src="/assets/car-xpander.webp" alt="" width="520" height="277" loading="lazy" decoding="async" draggable="false">
             <%- include('car-lights') %>
             <% if (isXmas) { %>

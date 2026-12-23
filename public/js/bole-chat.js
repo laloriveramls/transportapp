@@ -684,6 +684,8 @@
         try { visits = (Number(localStorage.getItem("boleVisits")) || 0) + 1; localStorage.setItem("boleVisits", String(visits)); } catch (e) { /* nada */ }
         const moments = [];
         if (bodyHas("is-anio-nuevo")) moments.push("¡Próspero año nuevo!", "¡Feliz año nuevo!");
+        else if (bodyHas("is-reyes")) moments.push("¡Feliz Día de Reyes!", "¡Ya llegan los Reyes Magos!");
+        else if (bodyHas("is-san-valentin")) moments.push("¡Feliz San Valentín!", "¡Feliz día del amor y la amistad!");
         else if (bodyHas("is-navidad")) moments.push("¡Felices fiestas!", "¡Feliz Navidad!");
         if (wd === 5) moments.push("¡Feliz viernes!");
         if (wd === 0 || wd === 6) moments.push("¡Buen fin de semana!");

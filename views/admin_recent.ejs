@@ -22,6 +22,11 @@
     const _pm = String(pm || '').toUpperCase();
     const _st = String(st || '').toUpperCase();
     const _q = String(q || '').trim();
+    const _desde = String(typeof desde !== 'undefined' ? desde : '');
+    const _hasta = String(typeof hasta !== 'undefined' ? hasta : '');
+    const _tipo = String(typeof tipo !== 'undefined' ? tipo : '');
+    const _ruta = String(typeof ruta !== 'undefined' ? ruta : '');
+    const _rt = String(typeof rt !== 'undefined' ? rt : '');
     const _ps = Number(pageSize || 25);
     const _page = Number(page || 1);
     const _pages = Number(pages || 1);
@@ -30,7 +35,7 @@
 
     // Un solo constructor de enlaces: conserva los filtros actuales y aplica los cambios.
     const buildUrl = (changes = {}) => {
-        const v = Object.assign({ q: _q, pm: _pm, st: _st, page: _page, pageSize: _ps }, changes);
+        const v = Object.assign({ q: _q, pm: _pm, st: _st, desde: _desde, hasta: _hasta, tipo: _tipo, ruta: _ruta, rt: _rt, page: _page, pageSize: _ps }, changes);
         const parts = Object.keys(v)
             .filter(k => v[k] !== '' && v[k] != null)
             .map(k => k + '=' + encodeURIComponent(v[k]));
@@ -95,7 +100,7 @@
         const key = String(dateVal || '').slice(0, 10);
         const day = key === todayKey ? 'Hoy' : capitalize(formatDay(key, { weekday: 'short', day: 'numeric', month: 'short' }));
         const hhmm = String(timeStr || '').slice(0, 5);
-        return hhmm ? (day + ', ' + hhmm) : day;
+        return hhmm ? (day + ', ' + time12(hhmm)) : day;
     };
 
     // Las filas ya vienen ordenadas por captura (más reciente primero).
@@ -109,7 +114,7 @@
             group = { key, items: [] };
             groups.push(group);
         }
-        group.items.push({ r, time: created ? hourFmt.format(created) : '—' });
+        group.items.push({ r, time: created ? hourFmt.format(created) : '—', tm: created ? time12Parts(hourFmt.format(created)) : null });
     });
 
     const windowPages = [];
@@ -125,8 +130,10 @@
         windowPages.push(_pages);
     }
 
-    const hasFilters = !!(_q || _pm || _st);
-    const clearHref = buildUrl({ q: '', pm: '', st: '', page: 1 });
+    const hasFilters = !!(_q || _pm || _st || _desde || _hasta || _tipo || _ruta || _rt);
+    const clearHref = buildUrl({ q: '', pm: '', st: '', desde: '', hasta: '', tipo: '', ruta: '', rt: '', page: 1 });
+    // La exportación respeta los mismos filtros, pero trae todas las filas (sin paginar)
+    const exportHref = buildUrl({ page: '', pageSize: '' }).replace('/admin/recent?', '/admin/recent/export?').replace(/\?$/, '');
     const returnBack = buildUrl();
     %>
 
@@ -165,6 +172,35 @@
         </select>
 
         <button class="btn btn-wine recent-apply" type="submit">Buscar</button>
+
+        <div class="recent-more" role="group" aria-label="Más filtros">
+            <label class="recent-field">
+                <span>Viaje desde</span>
+                <input class="form-control" type="date" name="desde" value="<%= _desde %>" data-autosubmit>
+            </label>
+            <label class="recent-field">
+                <span>Hasta</span>
+                <input class="form-control" type="date" name="hasta" value="<%= _hasta %>" data-autosubmit>
+            </label>
+            <select class="form-select recent-select" name="tipo" aria-label="Tipo de reserva" data-autosubmit>
+                <option value="" <%= !_tipo ? 'selected' : '' %>>Pasajeros y paquetes</option>
+                <option value="PASSENGER" <%= _tipo === 'PASSENGER' ? 'selected' : '' %>>Solo pasajeros</option>
+                <option value="PACKAGE" <%= _tipo === 'PACKAGE' ? 'selected' : '' %>>Solo paquetes</option>
+            </select>
+            <select class="form-select recent-select" name="ruta" aria-label="Ruta" data-autosubmit>
+                <option value="" <%= !_ruta ? 'selected' : '' %>>Todas las rutas</option>
+                <option value="VIC_TO_LLE" <%= _ruta === 'VIC_TO_LLE' ? 'selected' : '' %>>Victoria → Llera</option>
+                <option value="LLE_TO_VIC" <%= _ruta === 'LLE_TO_VIC' ? 'selected' : '' %>>Llera → Victoria</option>
+            </select>
+            <label class="recent-check">
+                <input type="checkbox" name="rt" value="1" <%= _rt ? 'checked' : '' %> data-autosubmit>
+                <span>Solo ida y vuelta</span>
+            </label>
+            <a class="btn recent-export" href="<%= exportHref %>" download title="Descarga lo que muestran los filtros, completo y sin paginar, en un archivo que abre Excel">
+                <%- include('partials/icon', { name: 'download', size: 16 }) %>
+                Exportar a Excel
+            </a>
+        </div>
     </form>
 
     <nav class="recent-status-tabs" aria-label="Filtrar por estado">
@@ -217,7 +253,7 @@
                 <tr class="recent-day">
                     <th colspan="6" scope="rowgroup"><%= dayTitle(group.key) %></th>
                 </tr>
-                <% group.items.forEach(({ r, time }) => {
+                <% group.items.forEach(({ r, time, tm }) => {
                     const pay = payMeta(r.payment_method);
                     const meta = statusMeta(r.status);
                     const isPassenger = r.type === 'PASSENGER';
@@ -240,7 +276,7 @@
                         : '';
                 %>
                 <tr class="recent-row <%= meta.cls %>">
-                    <td class="col-time"><time><%= time %></time></td>
+                    <td class="col-time"><time datetime="<%= time %>"><% if (tm) { %><b><%= tm.t %></b><small><%= tm.m %></small><% } else { %>—<% } %></time></td>
                     <td class="col-client">
                         <div class="recent-name"><%= name || 'Sin nombre' %></div>
                         <div class="recent-sub">
@@ -253,7 +289,9 @@
                         </div>
                     </td>
                     <td class="col-trip">
-                        <div class="recent-route"><%= directionLabel(r.direction) %></div>
+                        <div class="recent-route"><%= directionLabel(r.direction) %>
+                            <%- include('partials/admin-leg', { r }) %>
+                        </div>
                         <div class="recent-sub">
                             <span><%= tripWhen(r.trip_date, r.depart_time) %></span>
                             <span class="recent-type">

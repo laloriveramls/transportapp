@@ -19,13 +19,14 @@
     <% if (typeof anioNuevo !== 'undefined' && anioNuevo) { %>
     <link href="/css/anio-nuevo.css" rel="stylesheet">
     <% } %>
+    <%- include('partials/temporada-css') %>
 </head>
 
 <%
 const mtXmas = typeof navidadSitio !== 'undefined' && !!navidadSitio;
 const mtYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0;
 %>
-<body class="home-page page-my-tickets<%= mtXmas ? ' is-navidad' : '' %><%= mtYear ? ' is-anio-nuevo' : '' %>">
+<body class="home-page page-my-tickets<%= mtXmas ? ' is-navidad' : '' %><%= mtYear ? ' is-anio-nuevo' : '' %><%= (typeof temporada !== 'undefined' && temporada) ? (temporada === 'reyes' ? ' is-reyes' : ' is-san-valentin') : '' %>">
 <%- include('partials/body-open') %>
 <%- include('partials/navbar', { backHome: true }) %>
 
@@ -38,6 +39,7 @@ const mtYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0;
     <% if (mtYear) { %>
     <%- include('partials/anio-nuevo-hero') %>
     <% } %>
+    <%- include('partials/season-hero-tp') %>
 
     <div class="container home-hero-inner">
         <div class="home-brand home-reveal">
@@ -49,6 +51,7 @@ const mtYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0;
                 <% if (mtYear) { %>
                 <%- include('partials/anio-nuevo-hat') %>
                 <% } %>
+                <%- include('partials/temporada-hat') %>
             </div>
             <div class="mt-hero-copy">
                 <% if (mtXmas) { %>
@@ -56,6 +59,7 @@ const mtYear = (typeof anioNuevo !== 'undefined' && anioNuevo) ? anioNuevo : 0;
                 <% } else if (mtYear) { %>
                 <p class="ny-greeting"><%- include('partials/icon', { name: 'party-popper', size: 13 }) %> <%= anioNuevoSaludo %></p>
                 <% } %>
+                <%- include('partials/temporada-saludo') %>
                 <h1 class="home-brand-name">Mis boletos</h1>
                 <p class="home-brand-tag">Tus viajes en un solo lugar, sin crear una cuenta.</p>
             </div>

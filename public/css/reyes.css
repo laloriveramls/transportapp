@@ -1,0 +1,236 @@
+/* Versión de Día de Reyes: cielo nocturno con la Estrella de Belén, polvo dorado y una corona sobre el logo.
+   Colores: oro, púrpura real y el vino de la marca. Se carga solo del 2 al 6 de enero (ver src/season.js). */
+
+:root {
+    --ry-gold: #f2b53a;
+    --ry-gold-2: #ffd978;
+    --ry-purple: #5b2a86;
+    --ry-wine: #8b1530;
+    --tp-icon: #ffd978;
+    --tp-icon-bg: var(--ry-purple);
+}
+
+/* Encabezado: noche con un toque de púrpura */
+body.is-reyes .home-hero-veil {
+    background:
+        radial-gradient(ellipse 60% 80% at 16% 50%, rgba(91, 42, 134, 0.42), transparent 70%),
+        linear-gradient(105deg, rgba(10, 8, 16, 0.9) 0%, rgba(10, 8, 16, 0.7) 50%, rgba(10, 8, 16, 0.54) 100%);
+}
+
+/* ===== Base compartida de las temporadas de Reyes y San Valentín (solo se carga una a la vez) ===== */
+
+/* El contenido queda por encima del cielo decorativo */
+body.is-reyes .home-hero .tp-sky { z-index: 0; }
+body.is-reyes .home-hero .home-hero-inner { position: relative; z-index: 1; }
+body.is-reyes .home-hero .home-brand-name { text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); }
+
+.tp-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+/* Saludo: cristal oscuro con el icono en un círculo de color (mismo lenguaje que Navidad y Año Nuevo) */
+.tp-greeting {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.7rem;
+    padding: 0.3rem 1rem 0.3rem 0.3rem;
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+.tp-greeting .ico {
+    box-sizing: content-box;
+    padding: 6px;
+    border-radius: 50%;
+    color: var(--tp-icon);
+    background: var(--tp-icon-bg);
+}
+
+/* Adorno sobre la esquina superior derecha del logo */
+.tp-hat {
+    position: absolute;
+    top: -19%;
+    left: 60%;
+    width: 29%;
+    pointer-events: none;
+    transform: rotate(16deg);
+    transform-origin: 50% 90%;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45));
+}
+.tp-hat .ico { display: block; width: 100%; height: auto; }
+.tp-hat-spark {
+    position: absolute;
+    right: -6%;
+    top: 4%;
+    width: 22%;
+    aspect-ratio: 1;
+    background: #fff;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+/* ===== Carretera del pie: la escena abre su parte superior para que se vea el cielo ===== */
+body .road-scene.is-temporada {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 14%);
+}
+.road-scene.is-temporada .tp-sky.is-road { z-index: -3; }
+
+
+/* ===== Portada: acomodo del saludo ===== */
+@media (max-width: 768px) {
+    /* En celular el saludo ocupa su propia fila arriba del logo y el título */
+    body.home-index.is-reyes .home-hero { padding-top: 1.9rem; }
+    body.home-index.is-reyes .tp-greeting { grid-column: 1 / -1; grid-row: 1; justify-self: start; margin: 0 0 1.25rem; }
+    body.home-index.is-reyes .home-brand .logo-wrap { grid-row: 2 / span 2; }
+    body.home-index.is-reyes .home-brand-name { grid-row: 2; }
+    body.home-index.is-reyes .home-brand-tag { grid-row: 3; }
+    body.home-index.is-reyes .home-brand .hero-actions { grid-row: 4; }
+
+    /* Reserva: el saludo toma su ancho natural en vez de quedar en la columna del logo */
+    body.page-reserve .reserve-hero .tp-greeting { grid-column: 1 / -1; justify-self: start; width: max-content; max-width: 100%; }
+
+    /* Menos adorno en pantallas angostas: se lee mejor y consume menos */
+    .tp-sky .tp-star:nth-of-type(even),
+    .tp-sky .tp-dust:nth-of-type(odd),
+    .tp-sky .tp-heart:nth-of-type(even) { display: none; }
+    body.is-reyes .home-hero .tp-sky { opacity: 0.6; }
+
+}
+
+/* Escritorio de poca altura (laptop de 14"): la portada debe seguir cabiendo en la ventana */
+@media (min-width: 901px) and (min-height: 540px) and (max-height: 820px) {
+    body.home-index.is-reyes .home-hero { padding-top: 1.2rem; padding-bottom: 4rem; }
+    body.home-index.is-reyes .tp-greeting { margin-bottom: 0.3rem; padding-block: 0.15rem; font-size: 0.8rem; }
+}
+
+/* Reserva y Mis boletos: saludo compacto */
+body.page-reserve .reserve-hero .tp-greeting,
+body.page-my-tickets .mt-hero .tp-greeting { margin-bottom: 0.4rem; }
+@media (min-width: 720px) and (max-height: 820px) {
+    body.page-reserve .reserve-hero .tp-greeting { margin-bottom: 0.2rem; padding-block: 0.1rem; font-size: 0.76rem; }
+}
+@media (max-width: 719px) {
+    body.page-reserve .reserve-hero .tp-greeting,
+    body.page-my-tickets .mt-hero .tp-greeting { margin-bottom: 0.25rem; padding-inline: 0.65rem; font-size: 0.74rem; }
+}
+
+/* Pago y checkout: el cielo también en sus encabezados, sin competir con el texto */
+body.page-pay.is-reyes .home-hero .tp-sky,
+body.page-checkout.is-reyes .home-hero .tp-sky { opacity: 0.7; }
+
+@media print {
+    .tp-sky, .tp-hat, .tp-greeting, .tp-car, .tp-caravan-wrap { display: none !important; }
+}
+
+/* ===== Cielo de Reyes ===== */
+.tp-star { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: var(--ry-gold-2); opacity: 0.5; }
+
+/* Estrella de Belén: grande, dorada y con rayos que giran despacio */
+.tp-bigstar {
+    position: absolute;
+    left: 49%;
+    top: 7%;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    color: var(--ry-gold-2);
+}
+.tp-bigstar .ico { position: relative; width: 44px; height: 44px; fill: var(--ry-gold); stroke: var(--ry-gold-2); filter: drop-shadow(0 0 10px rgba(255, 217, 120, 0.9)); }
+.tp-rays {
+    position: absolute;
+    inset: -90px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 217, 120, 0.22) 0 4deg, transparent 4deg 30deg);
+    -webkit-mask-image: radial-gradient(circle, #000 0, transparent 62%);
+    mask-image: radial-gradient(circle, #000 0, transparent 62%);
+}
+
+/* Polvo dorado que sube despacio */
+.tp-dust { position: absolute; bottom: -4%; width: var(--s); height: var(--s); border-radius: 50%; background: var(--ry-gold-2); opacity: 0.7; box-shadow: 0 0 6px rgba(255, 217, 120, 0.8); }
+
+/* Corona sobre el logo */
+.tp-hat.is-reyes .ico { fill: var(--ry-gold); stroke: #7a4a00; stroke-width: 1.6; }
+
+/* ===== Carretera ===== */
+/* Sobre el fondo claro el oro se oscurece para que se vea sin apagar el cielo */
+html:not([data-theme="dark"]) .road-scene.is-temporada .tp-sky.is-reyes { --ry-gold: #d99a14; --ry-gold-2: #b57600; }
+.road-scene.is-temporada .tp-sky.is-reyes .tp-bigstar { left: 78%; top: 6%; }
+html:not([data-theme="dark"]) .road-scene.is-temporada .tp-star { display: none; }
+
+/* ===== Animaciones ===== */
+@media (prefers-reduced-motion: no-preference) {
+    .tp-star:nth-of-type(3n) { animation: tp-twinkle var(--dur) ease-in-out var(--d) infinite; }
+    .tp-bigstar .ico { animation: tp-pulse 3.2s ease-in-out infinite; }
+    .tp-rays { animation: tp-spin 60s linear infinite; }
+    .tp-dust { animation: tp-rise var(--dur) linear var(--delay) infinite; }
+    .tp-hat { animation: tp-hat 5s ease-in-out infinite; }
+    .tp-hat-spark { animation: tp-glint 2.6s ease-in-out infinite; }
+    /* El botón de pausa de la carretera también detiene la fiesta */
+    body.is-reyes:has(.road-scene.is-paused) :is(.tp-star, .tp-bigstar .ico, .tp-rays, .tp-dust, .tp-hat, .tp-hat-spark) { animation-play-state: paused; }
+}
+@keyframes tp-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.95; } }
+@keyframes tp-pulse { 0%, 100% { transform: scale(0.94); } 50% { transform: scale(1.08); } }
+@keyframes tp-spin { to { transform: rotate(360deg); } }
+@keyframes tp-rise {
+    from { transform: translate(0, 0); opacity: 0; }
+    12% { opacity: 0.8; }
+    to { transform: translate(var(--drift), -120vh); opacity: 0; }
+}
+@keyframes tp-hat { 0%, 78%, 100% { transform: rotate(16deg); } 83% { transform: rotate(22deg); } 88% { transform: rotate(12deg); } 93% { transform: rotate(19deg); } }
+@keyframes tp-glint { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1); } }
+
+/* ===== Los Reyes Magos cruzan la loma lejana, guiados por la estrella ===== */
+.tp-caravan-wrap {
+    position: absolute;
+    left: 22%;
+    bottom: 50px;
+    z-index: -2;
+    width: 190px;
+    pointer-events: none;
+    transform: translate3d(calc(var(--px) * -26px), 0, 0);
+}
+.tp-caravan { display: block; width: 100%; height: auto; overflow: visible; }
+html:not([data-theme="dark"]) .tp-caravan { opacity: 0.92; }
+.tp-caravan-star {
+    position: absolute;
+    left: 104%;
+    top: -4px;
+    width: 14px;
+    height: 14px;
+    background: var(--ry-gold-2);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    filter: drop-shadow(0 0 6px rgba(255, 217, 120, 0.9));
+}
+@media (prefers-reduced-motion: no-preference) {
+    .tp-rey-in { animation: tp-walk 1.4s ease-in-out var(--bob) infinite; }
+}
+@keyframes tp-walk { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.600px); } }
+@media (max-width: 640px) { .tp-caravan-wrap { width: 140px; bottom: 54px; } }
+
+/* ===== La camioneta lleva regalos en el techo y la estrella de Belén la guía ===== */
+.tp-car { position: absolute; inset: 0; pointer-events: none; }
+.tp-gifts { position: absolute; left: 22%; bottom: 78%; width: 56%; height: auto; overflow: visible; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+.tp-guide { position: absolute; left: -2%; bottom: 96%; width: 26%; aspect-ratio: 1; }
+.tp-guide-star { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--ry-gold); stroke: var(--ry-gold-2); stroke-width: 1; stroke-linejoin: round; filter: drop-shadow(0 0 8px rgba(255, 217, 120, 0.95)); }
+/* Rayo de luz que baja de la estrella hasta el parabrisas */
+.tp-guide-beam {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    width: 120%;
+    height: 220%;
+    transform: translateX(-50%);
+    background: linear-gradient(to bottom, rgba(255, 217, 120, 0.5), transparent 85%);
+    clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .tp-guide-star { animation: tp-pulse 2.6s ease-in-out infinite; }
+    .tp-caravan-star { animation: tp-glint 3s ease-in-out infinite; }
+}

@@ -1,0 +1,6 @@
+<%# Adorno sobre la esquina superior derecha del logo: corona (Reyes) o corazón (San Valentín). Es solo visual. %>
+<% if (typeof temporada !== 'undefined' && temporada === 'reyes') { %>
+<span class="tp-hat is-reyes" aria-hidden="true"><%- include('icon', { name: 'crown', size: 64 }) %><i class="tp-hat-spark"></i></span>
+<% } else if (typeof temporada !== 'undefined' && temporada === 'san-valentin') { %>
+<span class="tp-hat is-valentin" aria-hidden="true"><%- include('icon', { name: 'heart', size: 64 }) %><i class="tp-hat-spark"></i></span>
+<% } %>

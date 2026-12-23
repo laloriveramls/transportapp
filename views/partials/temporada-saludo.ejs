@@ -1,0 +1,4 @@
+<%# Saludo de Día de Reyes o San Valentín. Va donde va el de Año Nuevo; icono de Lucide. %>
+<% if (typeof temporada !== 'undefined' && temporada) { %>
+<p class="tp-greeting is-<%= temporada === 'reyes' ? 'reyes' : 'valentin' %>"><%- include('icon', { name: temporada === 'reyes' ? 'crown' : 'heart', size: 14 }) %> <%= temporadaSaludo %></p>
+<% } %>

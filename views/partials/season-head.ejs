@@ -1,6 +1,10 @@
-<%# Hoja de estilos de la temporada activa (Año Nuevo reemplaza a Navidad). Se calcula en server.js/src/season.js. %>
+<%# Hoja de estilos de la temporada activa (Año Nuevo reemplaza a Navidad; Reyes y San Valentín tienen sus fechas). Se calcula en server.js/src/season.js. %>
 <% if (typeof anioNuevo !== 'undefined' && anioNuevo) { %>
     <link href="/css/anio-nuevo.css" rel="stylesheet">
+<% } else if (typeof temporada !== 'undefined' && temporada === 'reyes') { %>
+    <link href="/css/reyes.css" rel="stylesheet">
+<% } else if (typeof temporada !== 'undefined' && temporada === 'san-valentin') { %>
+    <link href="/css/san-valentin.css" rel="stylesheet">
 <% } else if (typeof navidadSitio !== 'undefined' && navidadSitio) { %>
     <link href="/css/navidad.css" rel="stylesheet">
 <% } %>
