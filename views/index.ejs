@@ -747,7 +747,7 @@
                 pick.dataset.reserve = bookable
                     ? "/reserve?dir=" + dir + "&time=" + encodeURIComponent(t.hhmm) + "&date=" + encodeURIComponent(t.dateISO)
                     : "";
-                pick.dataset.reserveLabel = bookable ? "Reservar " + t.hhmm : "";
+                pick.dataset.reserveLabel = bookable ? "Reservar " + time12(t.hhmm) : "";
             });
             document.dispatchEvent(new CustomEvent("map:departures"));
         }
@@ -768,7 +768,13 @@
             const target = full && ok ? ok : real;
             mapTargets.set(dir, {dateISO: target.dateISO, hhmm: target.hhmm, full: full && !ok});
 
-            if (timeEl) timeEl.textContent = target.hhmm;
+            if (timeEl) {
+                const t12 = time12(target.hhmm).split(" ");
+                timeEl.textContent = t12[0];
+                const mer = document.createElement("small");
+                mer.textContent = t12.slice(1).join(" ");
+                timeEl.append(mer);
+            }
             pill.classList.remove("is-pending");
             pill.href = `/reserve?dir=${dir}&time=${encodeURIComponent(target.hhmm)}&date=${encodeURIComponent(target.dateISO)}`;
 

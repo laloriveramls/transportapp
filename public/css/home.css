@@ -4051,7 +4051,9 @@ body.home-index .home-howto-list .home-step-num {
 }
 
 @media (max-width: 920px) {
-    body.home-index .home-info-layout.is-three { grid-template-columns: 1fr; }
+    /* minmax(0, 1fr): con 1fr la columna no baja del ancho de sus chips y el contenido se cortaba a la derecha */
+    body.home-index .home-info-layout.is-three { grid-template-columns: minmax(0, 1fr); }
+    body.home-index .home-info-layout.is-three > * { min-width: 0; }
 }
 
 /* ===== Mapa: selector a un lado y un solo mapa grande ===== */
@@ -5416,4 +5418,13 @@ html:not([data-theme="dark"]) body.home-index .home-hero-media { filter: blur(1.
 @media (max-width: 900px) {
     .home-hero-media { background-image: url("/assets/hero-road-full.jpg"); }
     body.home-index .home-hero-media { background-image: url("/assets/hero-road-full.jpg"); }
+}
+
+/* Próximas salidas en 12 h: la franja (a. m. / p. m.) va pequeña junto a la hora */
+body.home-index .home-next-time small { margin-left: 0.25rem; font-size: 0.5em; font-weight: 700; letter-spacing: 0.02em; opacity: 0.8; white-space: nowrap; }
+
+/* Tabletas y laptops chicas: la ruta conserva su espacio y el reloj se ajusta a su contenido */
+@media (min-width: 721px) and (max-width: 1100px) {
+    body.home-index .home-next-row { grid-template-columns: minmax(7rem, 1fr) auto; }
+    body.home-index .home-next-clock { max-width: 9.5rem; }
 }
