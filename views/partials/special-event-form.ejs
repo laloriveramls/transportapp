@@ -18,6 +18,40 @@ const isCustomIcon = !choices.some((c) => c.name === currentIcon);
         <input id="<%= uid %>-title" name="title" maxlength="120" required value="<%= f.title %>" placeholder="Ej. Llera a Monterrey">
     </div>
 
+    <div class="field esp-icon-field" data-icon-picker>
+        <span class="mini" id="<%= uid %>-icon-lbl">Icono <span class="esp-hint">(agenda, boleto y pestaña del inicio)</span></span>
+        <input type="hidden" name="icon" value="<%= currentIcon %>" data-icon-value>
+        <button type="button" class="esp-icon-trigger" data-icon-trigger aria-haspopup="dialog" aria-expanded="false"
+                aria-controls="<%= uid %>-icon-pop" aria-labelledby="<%= uid %>-icon-lbl <%= uid %>-icon-name">
+            <span class="esp-icon-trigger-ico" data-icon-preview aria-hidden="true">
+                <%- include('icon', { name: currentIcon, size: 18 }) %>
+            </span>
+            <span class="esp-icon-trigger-name" id="<%= uid %>-icon-name" data-icon-name>
+                <%= (choices.find((c) => c.name === currentIcon) || {}).label || currentIcon %>
+            </span>
+            <%- include('icon', { name: 'chevron-down', size: 14, icoClass: 'esp-icon-trigger-chev' }) %>
+        </button>
+        <div class="esp-icon-pop" id="<%= uid %>-icon-pop" role="dialog" aria-label="Elegir icono" data-icon-pop hidden>
+            <div class="esp-icon-grid" role="radiogroup" aria-label="Iconos sugeridos">
+                <% choices.forEach((c) => { const on = c.name === currentIcon; %>
+                <button type="button" class="esp-icon-opt <%= on ? 'is-on' : '' %>" role="radio" aria-checked="<%= on %>"
+                        data-icon="<%= c.name %>" data-label="<%= c.label %>" title="<%= c.label %>" aria-label="<%= c.label %>">
+                    <%- include('icon', { name: c.name, size: 18 }) %>
+                </button>
+                <% }) %>
+            </div>
+            <div class="esp-icon-input">
+                <label class="mini" for="<%= uid %>-icon">Otro icono (nombre)</label>
+                <input id="<%= uid %>-icon" maxlength="40" value="<%= isCustomIcon ? currentIcon : '' %>"
+                       pattern="[a-z0-9]+(-[a-z0-9]+)*" autocapitalize="off" spellcheck="false"
+                       placeholder="ej. music, trophy, tent" data-icon-input aria-describedby="<%= uid %>-icon-help">
+                <small class="esp-hint" id="<%= uid %>-icon-help" data-icon-help>
+                    Escribe su nombre en minúsculas con guiones.
+                </small>
+            </div>
+        </div>
+    </div>
+
     <div class="esp-cols">
         <fieldset class="esp-group">
             <legend class="esp-legend-title">Ruta</legend>
@@ -126,7 +160,7 @@ const isCustomIcon = !choices.some((c) => c.name === currentIcon);
     <details class="esp-more esp-public-only">
         <summary>
             <%- include('icon', { name: 'globe', size: 15 }) %>
-            <span>Datos para el sitio público (pestaña, URL, descripción e icono)</span>
+            <span>Datos para el sitio público (pestaña, URL y descripción)</span>
             <%- include('icon', { name: 'chevron-down', size: 15, icoClass: 'esp-chevron' }) %>
         </summary>
         <div class="esp-grid">
@@ -141,39 +175,6 @@ const isCustomIcon = !choices.some((c) => c.name === currentIcon);
             <div class="field esp-span-all">
                 <label class="mini" for="<%= uid %>-desc">Descripción</label>
                 <textarea id="<%= uid %>-desc" name="description" maxlength="255" rows="2"><%= f.description %></textarea>
-            </div>
-            <div class="field esp-span-all esp-icon-field" data-icon-picker>
-                <span class="mini" id="<%= uid %>-icon-lbl">Icono <span class="esp-hint">(pestaña del inicio, agenda y ticket)</span></span>
-                <input type="hidden" name="icon" value="<%= currentIcon %>" data-icon-value>
-                <button type="button" class="esp-icon-trigger" data-icon-trigger aria-haspopup="dialog" aria-expanded="false"
-                        aria-controls="<%= uid %>-icon-pop" aria-labelledby="<%= uid %>-icon-lbl <%= uid %>-icon-name">
-                    <span class="esp-icon-trigger-ico" data-icon-preview aria-hidden="true">
-                        <%- include('icon', { name: currentIcon, size: 18 }) %>
-                    </span>
-                    <span class="esp-icon-trigger-name" id="<%= uid %>-icon-name" data-icon-name>
-                        <%= (choices.find((c) => c.name === currentIcon) || {}).label || currentIcon %>
-                    </span>
-                    <%- include('icon', { name: 'chevron-down', size: 14, icoClass: 'esp-icon-trigger-chev' }) %>
-                </button>
-                <div class="esp-icon-pop" id="<%= uid %>-icon-pop" role="dialog" aria-label="Elegir icono" data-icon-pop hidden>
-                    <div class="esp-icon-grid" role="radiogroup" aria-label="Iconos sugeridos">
-                        <% choices.forEach((c) => { const on = c.name === currentIcon; %>
-                        <button type="button" class="esp-icon-opt <%= on ? 'is-on' : '' %>" role="radio" aria-checked="<%= on %>"
-                                data-icon="<%= c.name %>" data-label="<%= c.label %>" title="<%= c.label %>" aria-label="<%= c.label %>">
-                            <%- include('icon', { name: c.name, size: 18 }) %>
-                        </button>
-                        <% }) %>
-                    </div>
-                    <div class="esp-icon-input">
-                        <label class="mini" for="<%= uid %>-icon">Otro icono (nombre)</label>
-                        <input id="<%= uid %>-icon" maxlength="40" value="<%= isCustomIcon ? currentIcon : '' %>"
-                               pattern="[a-z0-9]+(-[a-z0-9]+)*" autocapitalize="off" spellcheck="false"
-                               placeholder="ej. music, trophy, tent" data-icon-input aria-describedby="<%= uid %>-icon-help">
-                        <small class="esp-hint" id="<%= uid %>-icon-help" data-icon-help>
-                            Escribe su nombre en minúsculas con guiones.
-                        </small>
-                    </div>
-                </div>
             </div>
             <div class="field">
                 <label class="mini" for="<%= uid %>-ret">Hora de regreso <span class="esp-hint">(opcional)</span></label>
