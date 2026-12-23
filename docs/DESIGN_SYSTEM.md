@@ -171,3 +171,8 @@ Navidad y Año Nuevo se calculan por solicitud en `src/season.js`; Año Nuevo re
 2. Si no, construye con tokens (`--ui-radius`, `--space-*`, `--text-*`, colores) y agrégalo a este documento.
 3. Revisa en claro y oscuro, en escritorio y a 390 px de ancho.
 4. Nada de radios, colores o tamaños nuevos escritos a mano.
+
+## Ida y vuelta
+
+- Selector "Solo ida | Ida y vuelta" con `.seg-pills` dentro de la ruta (solo pasaje). El regreso (`.return-block`) reutiliza la tira de días (`.date-strip`, que parte de la fecha de ida) y los horarios (`.slot-pill`).
+- Se guardan dos reservas ligadas por `round_trip_group` (tramos `OUT` y `BACK`), con folio y boleto propios y un solo cobro. En pago y checkout el otro tramo se muestra en `.pay-leg` / `.rs-return`, separado con una línea tenue (sin franjas de color).

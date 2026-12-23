@@ -466,7 +466,7 @@ function intents(f) {
         pay: (ctx = {}) => {
             const cash = /\b(efectivo|cash|billetes?|monedas?|en el (camion|autobus|carro|coche|van|camioneta)|al abordar|cuando me suba)\b/.test(ctx.text || "");
             return reply(
-                `${cash ? "**Sí, también se puede pagar en efectivo al abordar**\nEs una de las formas de pago:" : "**Formas de pago**"}\n• En línea con tarjeta\n• Transferencia (SPEI o depósito)\n• En efectivo al abordar\n• En taquilla, en la oficina de Llera\n> Eliges el método al reservar.`,
+                `${cash ? "**Sí, también se puede pagar en efectivo al abordar**\nEs una de las formas de pago:" : "**Formas de pago**"}\n• En línea con tarjeta\n• Transferencia (SPEI o depósito)\n• En efectivo al abordar\n• En taquilla, en la oficina Llera\n> Eliges el método al reservar.`,
                 {pose: "pago", actions: [reserveLink()]});
         },
 

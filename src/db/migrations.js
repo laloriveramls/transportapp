@@ -337,6 +337,21 @@ async function ensureBoleSchema(pool) {
     return {applied: unanswered.applied || taught.applied || events.applied, column: 'tablas de Bole'};
 }
 
+// Ida y vuelta: las dos reservas (tramos) comparten un grupo; un solo pago cubre ambas
+async function ensureRoundTripColumns(pool) {
+    const applied = [];
+    if (!(await columnExists(pool, 'transporte_reservations', 'round_trip_group'))) {
+        await pool.query(`
+            ALTER TABLE transporte_reservations
+                ADD COLUMN round_trip_group VARCHAR(40) NULL DEFAULT NULL,
+                ADD COLUMN round_trip_leg   VARCHAR(4)  NULL DEFAULT NULL,
+                ADD INDEX idx_reservations_round_trip_group (round_trip_group)
+        `);
+        applied.push('round_trip_group,round_trip_leg');
+    }
+    return {applied: applied.length > 0, column: applied.join(',') || 'round_trip_group'};
+}
+
 async function ensureSchema(pool) {
     const results = [];
     results.push(await ensureVicLocationColumn(pool));
@@ -348,6 +363,7 @@ async function ensureSchema(pool) {
     results.push(await ensureTemplateSpecialColumn(pool));
     results.push(await ensureSpecialEventsTable(pool));
     results.push(await ensureBoleSchema(pool));
+    results.push(await ensureRoundTripColumns(pool));
 
     try {
         await hydrateLocationsFromDb(pool);
@@ -369,5 +385,6 @@ module.exports = {
     ensureTemplateSpecialColumn,
     ensureSpecialEventsTable,
     ensureBoleSchema,
+    ensureRoundTripColumns,
     DEFAULT_CITY_LABELS,
 };

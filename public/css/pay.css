@@ -385,3 +385,25 @@ html[data-theme="dark"] .page-pay .pay-btn.is-primary { background: var(--wine-2
     .page-pay .pay-hero .home-hero-inner { flex-wrap: nowrap; }
     .page-pay .pay-hero .hero-actions { flex-wrap: nowrap; white-space: nowrap; }
 }
+
+/* ===== Aviso de transferencia: concepto y comprobante en dos filas ===== */
+.transfer-tip { display: grid; gap: 0.5rem; }
+.transfer-tip .tip-row { display: flex; align-items: center; gap: 0.7rem; margin: 0; }
+.transfer-tip .tip-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: var(--ui-radius, 8px); background: color-mix(in srgb, var(--text) 3%, var(--card)); color: var(--wine); }
+html[data-theme="dark"] .transfer-tip .tip-ico { color: #ffb3c1; }
+.transfer-tip .tip-copy { display: grid; min-width: 0; line-height: 1.3; }
+.transfer-tip .tip-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.transfer-tip .tip-value { font-size: 0.95rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.transfer-tip small { font-size: 0.8rem; color: var(--muted); }
+
+/* ===== Ida y vuelta: etiqueta del tramo y bloque del otro tramo ===== */
+.page-pay .pay-leg-tag { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0 0 0.4rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.page-pay .pay-leg { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px dashed var(--border); }
+.page-pay .pay-leg-route { margin: 0 0 0.6rem; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+.page-pay .pay-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.page-pay .pay-leg .pay-mono { font-size: 0.78rem; letter-spacing: -0.01em; white-space: nowrap; }
+.page-pay .pay-folio.is-secondary { font-size: 0.95rem; opacity: 0.8; }
+.page-pay .pay-leg .pay-route { margin-top: 0; }
+.page-pay .pay-leg-folio { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px dashed var(--border); }
+.page-pay .pay-leg-folio .pay-stub-label { margin: 0; }
+.page-pay .pay-leg-folio .pay-folio { flex: 1; min-width: 0; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

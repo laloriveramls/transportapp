@@ -82,6 +82,17 @@
     const tm = /^(\d{1,2}):(\d{2})/.exec(String(r.depart_time || ""));
     const timeTxt = tm ? (((Number(tm[1]) + 11) % 12) + 1) + ":" + tm[2] + (Number(tm[1]) >= 12 ? " p. m." : " a. m.") : String(r.depart_time || "");
     const routeTxt = typeof routeLabel !== "undefined" ? routeLabel : directionLabel(r.direction);
+
+    // Ida y vuelta: se cobra una sola vez; el otro tramo se muestra aparte
+    const hasPartner = (typeof partner !== "undefined") && !!partner;
+    const legWord = (leg) => (String(leg || "").toUpperCase() === "BACK" ? "Regreso" : "Ida");
+    let pDateTxt = "", pTimeTxt = "";
+    if (hasPartner) {
+        const pdm = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(partner.trip_date || ""));
+        pDateTxt = pdm ? new Date(Number(pdm[1]), Number(pdm[2]) - 1, Number(pdm[3])).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "").replace(/,/g, "").replace(" de ", " ").toLowerCase() : String(partner.trip_date || "");
+        const ptm = /^(\d{1,2}):(\d{2})/.exec(String(partner.depart_time || ""));
+        pTimeTxt = ptm ? (((Number(ptm[1]) + 11) % 12) + 1) + ":" + ptm[2] + (Number(ptm[1]) >= 12 ? " p. m." : " a. m.") : String(partner.depart_time || "");
+    }
     %>
     <div class="reserve-layout">
         <div class="tabs-card home-tabs reserve-shell">
@@ -148,7 +159,9 @@
                             <ul class="co-list">
                                 <li><span class="co-k"><%- include('partials/icon', { name: 'user', size: 16 }) %> Nombre</span><b><%= (r.customer_name || "-") %></b></li>
                                 <li><span class="co-k"><%- include('partials/icon', { name: 'phone', size: 16 }) %> Teléfono</span><b><%= (r.phone || "-") %></b></li>
+                                <% if (!hasPartner) { %>
                                 <li><span class="co-k"><%- include('partials/icon', { name: 'hash', size: 16 }) %> Folio</span><b class="mono"><%= folio %></b></li>
+                                <% } %>
                             </ul>
                         </div>
 
@@ -172,7 +185,7 @@
         <aside class="reserve-summary" aria-label="Resumen de tu viaje">
             <h2 class="reserve-summary-title"><%- include('partials/icon', { name: 'ticket', size: 15 }) %> Resumen</h2>
             <div class="rs-trip">
-                <small>Ruta</small>
+                <small><%= hasPartner ? legWord(r.round_trip_leg) : 'Ruta' %></small>
                 <p class="rs-route"><%= routeTxt %></p>
             </div>
             <div class="rs-when">
@@ -185,6 +198,26 @@
                     <b><%= timeTxt %></b>
                 </div>
             </div>
+            <% if (hasPartner) { %>
+            <ul class="rs-list rs-folio"><li><span><%- include('partials/icon', { name: 'hash', size: 14 }) %> Folio</span><b class="mono"><%= folio %></b></li></ul>
+            <% } %>
+            <% if (hasPartner) { %>
+            <div class="rs-trip rs-return">
+                <small><%= legWord(partner.round_trip_leg) %></small>
+                <p class="rs-route"><%= (typeof partnerRouteLabel !== "undefined" && partnerRouteLabel) ? partnerRouteLabel : "-" %></p>
+            </div>
+            <div class="rs-when">
+                <div class="rs-when-item">
+                    <small><%- include('partials/icon', { name: 'calendar', size: 13 }) %> Fecha</small>
+                    <b class="co-date"><%= pDateTxt %></b>
+                </div>
+                <div class="rs-when-item">
+                    <small><%- include('partials/icon', { name: 'clock', size: 13 }) %> Salida</small>
+                    <b><%= pTimeTxt %></b>
+                </div>
+            </div>
+            <ul class="rs-list rs-folio"><li><span><%- include('partials/icon', { name: 'hash', size: 14 }) %> Folio</span><b class="mono"><%= (typeof partnerFolio !== "undefined") ? partnerFolio : "" %></b></li></ul>
+            <% } %>
             <ul class="rs-list">
                 <% if (isPassenger) { %>
                     <li><span><%- include('partials/icon', { name: 'users', size: 14 }) %> Viajeros</span><b><%= Math.max(1, Number(seats || 1)) %></b></li>
@@ -216,9 +249,16 @@
         <div class="drawer-head">
             <%- include('partials/bole', { name: 'pago', size: 64, cls: 'drawer-bole' }) %>
             <div class="drawer-copy">
+                <% if (hasPartner) { %>
+                <% const rtParts = String(routeTxt).split(" → "); %>
+                <h3 class="drawer-title">Paga tus boletos</h3>
+                <p class="drawer-sub"><%= rtParts.length === 2 ? rtParts[0] + " ↔ " + rtParts[1] : routeTxt %> · ida y vuelta</p>
+                <p class="drawer-sub drawer-when"><%= legWord(r.round_trip_leg) %> <%= dateTxt %>, <%= timeTxt %> · <%= legWord(partner.round_trip_leg) %> <%= pDateTxt %>, <%= pTimeTxt %></p>
+                <% } else { %>
                 <h3 class="drawer-title">Paga tu boleto</h3>
                 <p class="drawer-sub"><%= routeTxt %></p>
                 <p class="drawer-sub drawer-when"><%= dateTxt %>, <%= timeTxt %></p>
+                <% } %>
             </div>
             <button id="drawerClose" class="close-btn" type="button" data-close-drawer="1" aria-label="Cerrar">
                 <%- include('partials/icon', { name: 'x', size: 18 }) %>

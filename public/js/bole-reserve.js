@@ -344,7 +344,7 @@
 
     async function stepPay() {
         s.method = await choose(tag("¿Cómo vas a pagar?"), [
-            {label: "En taquilla (oficina de Llera)", value: "TAQUILLA", aliases: ["taquilla", "efectivo"]},
+            {label: "En taquilla (oficina Llera)", value: "TAQUILLA", aliases: ["taquilla", "efectivo"]},
             {label: "Transferencia", value: "TRANSFERENCIA", aliases: ["spei", "deposito"]},
             {label: "En línea con tarjeta", value: "ONLINE", aliases: ["tarjeta", "en linea", "linea"]},
         ], {pose: "pago"});

@@ -1940,6 +1940,8 @@ html[data-theme="dark"] .page-reserve .price-breakdown-item .mini-tag {
 /* Horarios: píldoras parejas */
 @media (min-width: 720px) {
     .page-reserve .slot-pill { min-width: 6.4rem; }
+    /* Las columnas no pueden ser más angostas que el botón, o se encimaban */
+    .page-reserve .slots { grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); }
 }
 .page-reserve .slot-pill[aria-selected="true"] { box-shadow: 0 6px 16px color-mix(in srgb, var(--wine) 30%, transparent); }
 
@@ -2455,7 +2457,7 @@ html body.page-reserve.is-navidad .home-hero.reserve-hero .xmas-lights { transfo
 
 
 /* Celular angosto: origen, intercambio y destino en columna para que los nombres no se corten */
-@media (max-width: 374.98px) {
+@media (max-width: 479.98px) {
     body.page-reserve .route-grid { grid-template-columns: minmax(0, 1fr); }
     body.page-reserve .route-swap { justify-self: center; margin: 0.15rem 0; transform: rotate(90deg); }
     body.page-reserve .route-swap:hover { transform: rotate(90deg); }
@@ -2579,9 +2581,12 @@ html[data-theme="dark"] .page-reserve .form-step .step-card.rv-pay .rv-receipt-a
 .page-reserve .form-step .step-card.rv-done .rv-cancel svg { flex: none; margin-top: 1px; }
 
 @media (min-width: 720px) {
+    .page-reserve .form-step .step-card.rv-done .rv-next { display: block; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px dashed var(--border); }
+}
+
+@media (min-width: 820px) {
     .page-reserve .form-step .step-card.rv-done .rv-ticket { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
     .page-reserve .form-step .step-card.rv-done .rv-trip { padding: 1.1rem 1.3rem; }
-    .page-reserve .form-step .step-card.rv-done .rv-next { display: block; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px dashed var(--border); }
     .page-reserve .form-step .step-card.rv-done .rv-due { display: flex; flex-direction: column; justify-content: center; padding: 1.1rem 1.3rem 1.1rem 1.5rem; }
     .page-reserve .form-step .step-card.rv-done .rv-due::before { top: 0.9rem; bottom: 0.9rem; left: 6px; right: auto; border-top: 0; border-left: 2px dashed rgba(255, 255, 255, 0.45); }
 
@@ -2590,13 +2595,70 @@ html[data-theme="dark"] .page-reserve .form-step .step-card.rv-pay .rv-receipt-a
     .page-reserve .form-step .step-card.rv-done .reserve-actions .reserve-cancel { order: -1; margin-right: auto; }
 }
 
-/* Con el resumen lateral, la tarjeta no repite ruta, fecha ni hora: muestra contacto, pasos y lo que se paga */
-@media (min-width: 960px) {
-    .page-reserve .form-step .step-card.rv-done .rv-trip-route,
-    .page-reserve .form-step .step-card.rv-done .rv-facts > div:nth-child(-n + 2),
-    .page-reserve .form-step .step-card.rv-done .rv-facts > div:nth-child(3):not(:has(#sumNames:not([hidden]))) { display: none; }
-    .page-reserve .form-step .step-card.rv-done .rv-trip { padding: 1.1rem 1.4rem 1.2rem; }
-    .page-reserve .form-step .step-card.rv-done .rv-due { padding: 1.2rem 1.5rem 1.2rem 1.7rem; }
+/* ===== Boleto de «Revisa y confirma» ===== */
+.page-reserve .form-step .step-card.rv-done .rv-ticket { border-radius: var(--ui-radius, 8px); }
+.page-reserve .form-step .step-card.rv-done .rv-trip { padding: 1.1rem 1.1rem 1.2rem; }
+
+.page-reserve .rv-done .rv-eyebrow { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.35rem; font-size: var(--text-xs, 0.75rem); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.page-reserve .rv-done .rv-eyebrow svg { color: var(--wine); }
+html[data-theme="dark"] .page-reserve .rv-done .rv-eyebrow svg { color: #ffb3c1; }
+
+.page-reserve .form-step .step-card.rv-done .rv-trip-route { margin: 0 0 1rem; font-size: 1.5rem; letter-spacing: -0.025em; }
+
+/* Datos del viaje: celdas con icono, separadas por una línea tenue */
+.page-reserve .form-step .step-card.rv-done .rv-facts { gap: 0; border: 1px solid var(--border); border-radius: var(--ui-radius, 8px); background: color-mix(in srgb, var(--text) 3%, var(--card)); overflow: hidden; }
+.page-reserve .form-step .step-card.rv-done .rv-facts > div { padding: 0.7rem 0.85rem; min-width: 0; border-bottom: 1px solid var(--border); }
+.page-reserve .form-step .step-card.rv-done .rv-facts > div:nth-child(odd) { border-right: 1px solid var(--border); }
+.page-reserve .form-step .step-card.rv-done .rv-facts > div:nth-last-child(-n + 2) { border-bottom: 0; }
+.page-reserve .form-step .step-card.rv-done .rv-facts dt { display: flex; align-items: center; gap: 0.35rem; font-size: var(--text-xs, 0.75rem); font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
+.page-reserve .form-step .step-card.rv-done .rv-facts dt svg { flex: none; }
+.page-reserve .form-step .step-card.rv-done .rv-facts dd { margin-top: 0.2rem; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+
+/* Talón: total primero, con la forma de pago debajo */
+.page-reserve .form-step .step-card.rv-done .rv-due { padding: 1.25rem 1.1rem 1.15rem; }
+.page-reserve .form-step .step-card.rv-done .rv-due .rv-due-label { font-size: var(--text-xs, 0.75rem); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.78); }
+.page-reserve .form-step .step-card.rv-done .rv-due .rv-due-amount { margin-top: 0.1rem; font-size: 2.2rem; }
+.page-reserve .form-step .step-card.rv-done .rv-due .rv-due-when { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid rgba(255, 255, 255, 0.22); font-size: var(--text-md, 1rem); }
+.page-reserve .form-step .step-card.rv-done .rv-due .rv-due-note { margin-top: 0.35rem; }
+
+/* Muescas de la perforación (el hueco deja ver el fondo del boleto) */
+.page-reserve .form-step .step-card.rv-done .rv-due {
+    -webkit-mask: radial-gradient(circle at 0 0, #0000 11px, #000 11.5px), radial-gradient(circle at 100% 0, #0000 11px, #000 11.5px);
+    -webkit-mask-composite: source-in;
+    mask: radial-gradient(circle at 0 0, #0000 11px, #000 11.5px), radial-gradient(circle at 100% 0, #0000 11px, #000 11.5px);
+    mask-composite: intersect;
+}
+
+/* Pasos siguientes: numeración en círculo (indicador) */
+.page-reserve .form-step .step-card.rv-done .rv-steps li { font-size: var(--text-sm, 0.875rem); }
+
+@media (min-width: 820px) {
+    .page-reserve .form-step .step-card.rv-done .rv-ticket { grid-template-columns: minmax(0, 1fr) 17rem; }
+    .page-reserve .form-step .step-card.rv-done .rv-trip { padding: 1.4rem 1.6rem 1.5rem; }
+    .page-reserve .form-step .step-card.rv-done .rv-trip-route { font-size: 1.85rem; }
+    .page-reserve .form-step .step-card.rv-done .rv-due { justify-content: center; padding: 1.5rem 1.5rem 1.5rem 1.8rem; }
+    .page-reserve .form-step .step-card.rv-done .rv-due .rv-due-amount { font-size: 2.2rem; white-space: nowrap; }
+    .page-reserve .form-step .step-card.rv-done .rv-due {
+        -webkit-mask: radial-gradient(circle at 0 0, #0000 12px, #000 12.5px), radial-gradient(circle at 0 100%, #0000 12px, #000 12.5px);
+        mask: radial-gradient(circle at 0 0, #0000 12px, #000 12.5px), radial-gradient(circle at 0 100%, #0000 12px, #000 12.5px);
+        -webkit-mask-composite: source-in;
+        mask-composite: intersect;
+    }
+}
+
+}
+
+/* Celular: la perforación va en horizontal y los datos en dos columnas */
+@media (max-width: 719.98px) {
+    .page-reserve .form-step .step-card.rv-done .rv-trip-route { font-size: 1.35rem; }
+}
+
+/* Pantallas angostas: fecha y contacto a todo el ancho para que no se partan */
+@media (max-width: 479.98px) {
+    .page-reserve .form-step .step-card.rv-done .rv-facts > div:nth-child(1),
+    .page-reserve .form-step .step-card.rv-done .rv-facts > div:nth-child(4) { grid-column: 1 / -1; border-right: 0; }
+    .page-reserve .form-step .step-card.rv-done .rv-facts > div:nth-child(3) { border-right: 0; border-bottom: 1px solid var(--border); }
+    .page-reserve .form-step .step-card.rv-done .rv-facts > div:nth-child(4) { border-bottom: 0; }
 }
 
 /* =====================================================================
@@ -2839,3 +2901,186 @@ html[data-theme="dark"] .page-reserve .rv-online-perks li > span { color: #ffb3c
     .page-reserve .wizard-step:not(.is-active) { padding: 0.15rem; gap: 0; flex: none; }
     .page-reserve .wizard-step.is-active { flex: none; }
 }
+
+/* Con el resumen lateral visible (960 px o más) el boleto no repite ruta, fecha, salida, viajeros ni total */
+@media (min-width: 960px) {
+    .page-reserve .form-step .step-card.rv-done .rv-eyebrow,
+    .page-reserve .form-step .step-card.rv-done .rv-trip-route,
+    .page-reserve .form-step .step-card.rv-done .rv-facts > div:nth-child(-n + 2),
+    .page-reserve .form-step .step-card.rv-done .rv-facts > div:nth-child(3):not(:has(#sumNames:not([hidden]))),
+    .page-reserve .form-step .step-card.rv-done .rv-due .rv-due-label,
+    .page-reserve .form-step .step-card.rv-done .rv-due .rv-due-amount { display: none; }
+    .page-reserve .form-step .step-card.rv-done .rv-facts { grid-template-columns: minmax(0, 1fr); }
+    .page-reserve .form-step .step-card.rv-done .rv-facts > div { border-right: 0; border-bottom: 1px solid var(--border); }
+    .page-reserve .form-step .step-card.rv-done .rv-facts > div:last-child { border-bottom: 0; }
+    .page-reserve .form-step .step-card.rv-done .rv-due .rv-due-when { margin-top: 0; padding-top: 0; border-top: 0; font-size: 1.15rem; }
+}
+
+/* ===== Boleto: talón con icono del método y pasos en fila ===== */
+.page-reserve .rv-done .rv-due-ico { display: none; }
+
+@media (min-width: 960px) {
+    .page-reserve .rv-done .rv-due-ico { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 0.85rem; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: var(--ui-radius, 8px); background: rgba(255, 255, 255, 0.10); }
+    .page-reserve .rv-done .rv-due-ico > span { display: none; }
+    .page-reserve .rv-done .rv-due[data-pay="TAQUILLA"] [data-pay-ico="TAQUILLA"],
+    .page-reserve .rv-done .rv-due[data-pay="TRANSFERENCIA"] [data-pay-ico="TRANSFERENCIA"],
+    .page-reserve .rv-done .rv-due[data-pay="ONLINE"] [data-pay-ico="ONLINE"] { display: inline-flex; }
+    .page-reserve .form-step .step-card.rv-done .rv-due .rv-due-when { font-size: 1.3rem; line-height: 1.2; letter-spacing: -0.01em; }
+    .page-reserve .form-step .step-card.rv-done .rv-due .rv-due-note { margin-top: 0.5rem; }
+
+    /* Contacto sin caja anidada */
+    .page-reserve .form-step .step-card.rv-done .rv-facts { border: 0; background: transparent; border-radius: 0; }
+    .page-reserve .form-step .step-card.rv-done .rv-facts > div { padding: 0 0 0.9rem; border: 0; }
+    .page-reserve .form-step .step-card.rv-done .rv-facts dd { font-size: 1.3rem; letter-spacing: -0.01em; }
+    .page-reserve .form-step .step-card.rv-done .rv-facts small { font-size: var(--text-sm, 0.875rem); }
+    .page-reserve .form-step .step-card.rv-done .rv-trip { display: flex; flex-direction: column; }
+    .page-reserve .form-step .step-card.rv-done .rv-next { margin-top: auto; }
+
+    /* Pasos en fila, número en círculo y texto al lado */
+    .page-reserve .form-step .step-card.rv-done .rv-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .page-reserve .form-step .step-card.rv-done .rv-steps li { padding: 0 0 0 2.2rem; display: flex; align-items: center; min-height: 28px; font-weight: 600; line-height: 1.25; }
+    .page-reserve .form-step .step-card.rv-done .rv-steps li::before { top: 0; width: 28px; height: 28px; }
+    .page-reserve .form-step .step-card.rv-done .rv-steps li:not(:last-child)::after { content: none; }
+}
+
+/* ===== Perforación del boleto: la línea punteada nace en las muescas ===== */
+/* Apilado (celular y tableta): línea horizontal en el borde superior del talón, entre las dos muescas */
+.page-reserve .form-step .step-card.rv-done .rv-due::before {
+    top: 0; bottom: auto; left: 18px; right: 18px;
+    border-top: 2px dashed rgba(255, 255, 255, 0.45); border-left: 0;
+    transform: none;
+}
+/* En dos columnas: línea vertical en el borde izquierdo, entre las muescas de arriba y de abajo */
+@media (min-width: 820px) {
+    .page-reserve .form-step .step-card.rv-done .rv-due::before {
+        top: 18px; bottom: 18px; left: 0; right: auto;
+        border-top: 0; border-left: 2px dashed rgba(255, 255, 255, 0.45);
+        transform: none;
+    }
+}
+
+/* Pantallas muy angostas (360 px): los pasos inactivos se achican para que «Pagar» no choque con el teléfono */
+@media (max-width: 380px) {
+    .page-reserve .wizard-step:not(.is-active) { min-width: 30px; padding: 0.1rem; }
+    .page-reserve .wizard-steps.home-seg { gap: 0.05rem; }
+}
+
+/* Paso de pago: el talón ya muestra el total, la barra inferior no lo repite */
+.page-reserve .form-step[data-step="3"] .step-actions .dock-total { display: none; }
+
+/* ===== Aviso de transferencia: concepto y comprobante en dos filas ===== */
+.transfer-tip { display: grid; gap: 0.5rem; }
+.transfer-tip .tip-row { display: flex; align-items: center; gap: 0.7rem; margin: 0; }
+.transfer-tip .tip-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: var(--ui-radius, 8px); background: color-mix(in srgb, var(--text) 3%, var(--card)); color: var(--wine); }
+html[data-theme="dark"] .transfer-tip .tip-ico { color: #ffb3c1; }
+.transfer-tip .tip-copy { display: grid; min-width: 0; line-height: 1.3; }
+.transfer-tip .tip-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.transfer-tip .tip-value { font-size: 0.95rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.transfer-tip small { font-size: 0.8rem; color: var(--muted); }
+@media (min-width: 720px) {
+    .transfer-tip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.2rem; }
+}
+
+/* ===== Chips de días: jerarquía clara, «Hoy» reconocible y pista de deslizamiento en celular ===== */
+.page-reserve .date-card { gap: 2px; border-radius: var(--ui-radius, 8px); }
+.page-reserve .date-card-wd { font-size: 0.68rem; }
+.page-reserve .date-card-num { font-size: 1.5rem; }
+.page-reserve .date-card-tag { font-size: 0.7rem; opacity: 0.85; }
+
+/* Hoy y mañana destacan aunque no estén elegidos */
+.page-reserve .date-card.is-today:not([aria-checked="true"]) { border-color: color-mix(in srgb, var(--wine) 45%, var(--border)); }
+.page-reserve .date-card.is-today:not([aria-checked="true"]) .date-card-tag,
+.page-reserve .date-card.is-soon:not([aria-checked="true"]) .date-card-tag { color: var(--wine); font-weight: 800; opacity: 1; }
+html[data-theme="dark"] .page-reserve .date-card.is-today:not([aria-checked="true"]) .date-card-tag,
+html[data-theme="dark"] .page-reserve .date-card.is-soon:not([aria-checked="true"]) .date-card-tag { color: #ffb3c1; }
+
+/* Elegido: vino pleno, texto blanco y etiqueta en negrita */
+.page-reserve .date-card[aria-checked="true"] { border-color: var(--wine); }
+.page-reserve .date-card[aria-checked="true"] .date-card-wd,
+.page-reserve .date-card[aria-checked="true"] .date-card-tag { color: #fff; opacity: 0.9; }
+.page-reserve .date-card[aria-checked="true"] .date-card-tag { font-weight: 800; opacity: 1; }
+
+.page-reserve .date-card:active { transform: scale(0.97); }
+@media (hover: none) { .page-reserve .date-card:hover { transform: none; } }
+
+@media (max-width: 719.98px) {
+    .page-reserve .date-strip {
+        gap: 8px;
+        padding: 2px 2.2rem 8px 2px;
+        margin-inline: 0;
+        scroll-padding-inline: 2px;
+        /* el borde derecho se difumina: hay más días al deslizar */
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2.2rem), transparent);
+        mask-image: linear-gradient(90deg, #000 calc(100% - 2.2rem), transparent);
+    }
+    body.page-reserve .date-card { width: 60px; min-height: 78px; scroll-snap-align: center; }
+}
+
+
+/* ===== Ida y vuelta ===== */
+.page-reserve .trip-mode { display: grid; gap: 0.4rem; margin-top: 0.9rem; }
+.page-reserve .trip-mode .form-label { margin: 0; }
+.page-reserve .trip-mode .seg-pills { max-width: 22rem; }
+.page-reserve .trip-mode .seg-pill { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; flex: 1 1 0; }
+
+.page-reserve .return-block { display: grid; gap: 0.9rem; margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px dashed var(--border); }
+.page-reserve .return-block.d-none { display: none; }
+.page-reserve .return-block .trip-section-title { margin: 0; }
+.page-reserve .return-route { margin-left: 0.4rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); }
+
+/* Resumen lateral: bloque del regreso */
+.page-reserve .rs-return-wrap[hidden] { display: none; }
+.page-reserve .rs-return-wrap { margin-top: 0.35rem; border-top: 1px solid var(--border); }
+.page-reserve .rs-return-wrap .rs-trip { padding-top: 0.95rem; }
+
+/* Boleto de confirmación: el regreso ocupa todo el ancho */
+.page-reserve .rv-facts .rv-fact-return { grid-column: 1 / -1; }
+.page-reserve .rv-facts .rv-fact-return[hidden] { display: none; }
+
+/* Regreso: mismo ritmo que la ida (fecha, horario en Mañana y Tarde) */
+.page-reserve #returnSlots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1.2rem; align-items: start; }
+.page-reserve #returnSlots.d-none { display: none; }
+@media (max-width: 640px) { .page-reserve #returnSlots { grid-template-columns: 1fr; } }
+.page-reserve .return-schedule { display: grid; gap: 0.4rem; }
+.page-reserve .return-schedule > .form-label { margin: 0; }
+.page-reserve .return-block .return-date { margin: 0; }
+.page-reserve .return-block .trip-section-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.page-reserve .return-route { margin: 0; padding: 0.2rem 0.6rem; border: 1px solid var(--border); border-radius: var(--ui-radius); font-size: 0.78rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); background: var(--card); }
+.page-reserve .trip-mode .seg-pills { width: 100%; max-width: 20rem; }
+
+/* "Otra fecha": botón que abre el calendario; muestra la fecha solo si queda fuera de la tira */
+.page-reserve .date-other { display: flex; justify-content: flex-end; }
+.page-reserve .date-more { position: relative; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 36px; padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: var(--ui-radius); background: var(--card); color: var(--muted); font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+.page-reserve .date-more:hover { color: var(--text); border-color: color-mix(in srgb, var(--wine) 45%, var(--border)); }
+.page-reserve .date-more:focus-within { outline: 2px solid color-mix(in srgb, var(--wine) 60%, transparent); outline-offset: 2px; }
+.page-reserve .date-more.is-on { background: var(--wine); border-color: var(--wine); color: #fff; }
+.page-reserve .date-more svg { flex: none; }
+.page-reserve .date-more-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.page-reserve .date-more-input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+
+/* Horarios en 12 h: la franja (a. m. / p. m.) va pequeña junto a la hora */
+.page-reserve .slot-pill .time { display: inline-flex; align-items: baseline; justify-content: center; gap: 0.25rem; white-space: nowrap; }
+.page-reserve .slot-pill .time .ampm { font-size: 0.62em; font-weight: 700; letter-spacing: 0.02em; opacity: 0.8; }
+
+/* Tipo de viaje: ocupa todo el ancho, igual que el resto de controles de la fila */
+.page-reserve .trip-mode .seg-pills { width: 100%; max-width: none; }
+
+/* Tipo de viaje: control compacto y una nota a su derecha en lugar de espacio vacío */
+.page-reserve .trip-mode-row { display: flex; align-items: center; gap: 0.9rem 1.2rem; flex-wrap: wrap; }
+.page-reserve .trip-mode .seg-pills { width: 100%; max-width: 20rem; flex: 0 1 20rem; }
+
+/* Tipo de viaje: mismas columnas que la fila de Servicio, así la nota queda alineada con la de viajeros */
+.page-reserve .trip-mode-row { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 0.5rem 1rem; align-items: center; }
+.page-reserve .trip-mode .seg-pills { width: 100%; max-width: none; flex: none; }
+.page-reserve .trip-mode-hint { margin: 0; flex: none; }
+@media (max-width: 720px) { .page-reserve .trip-mode-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* Con el resumen lateral visible, el boleto no repite el regreso */
+@media (min-width: 960px) {
+    .page-reserve .rv-facts .rv-fact-return { display: none; }
+}
+
+/* Checkout con ida y vuelta: el folio de cada tramo va bajo su fecha y hora */
+.page-reserve .rs-list.rs-folio { padding-block: 0.1rem 0.5rem; }
+.page-reserve .rs-list.rs-folio li { border-bottom: 0; padding-block: 0.35rem 0; }
+.page-reserve .rs-list.rs-folio .mono { font-size: 0.85rem; letter-spacing: -0.01em; }

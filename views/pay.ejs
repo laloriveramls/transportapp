@@ -34,17 +34,25 @@
     const isPendingOnline = isOnline && (status === "PENDING_PAYMENT" || !status);
     const isPaid = status === "PAID";
 
+    // Ida y vuelta: el backend manda el otro tramo (partner) y su boleto
+    const hasPartner = (typeof partner !== "undefined") && !!partner;
+    const partnerTk = (hasPartner && typeof partnerTicketCode !== "undefined") ? String(partnerTicketCode || "").trim() : "";
+    const partnerTotal = hasPartner ? Number(partner.amount_total_mxn || 0) : 0;
+    const legWord = (leg) => (String(leg || "").toUpperCase() === "BACK" ? "Regreso" : "Ida");
+    const thisLeg = hasPartner ? legWord(r.round_trip_leg) : "";
+    const otherLeg = hasPartner ? legWord(partner.round_trip_leg) : "";
+
     // I read the ticket code coming from transporte_tickets (passed by backend).
     const tkCode = (ticketCode || "").trim();
-    const hasTicket = !!tkCode;
+    const hasTicket = !!tkCode && (!hasPartner || !!partnerTk);
 
     const unit = Number(r.unit_price_mxn || 120);
     const seats = Number(r.seats || 0);
 
     const total =
-            (r.amount_total_mxn != null && r.amount_total_mxn !== "")
+            ((r.amount_total_mxn != null && r.amount_total_mxn !== "")
                     ? Number(r.amount_total_mxn)
-                    : (isPassenger ? unit * Math.max(1, seats) : unit);
+                    : (isPassenger ? unit * Math.max(1, seats) : unit)) + partnerTotal;
 
     function fmtMXN(n){
         const v = Number(n || 0);
@@ -226,10 +234,11 @@
         <article class="pay-pass <%= heroTone %>">
 
             <div class="pay-trip">
+                <% if (hasPartner) { %><p class="pay-leg-tag"><%- include('partials/icon', { name: 'ticket', size: 14 }) %> <%= thisLeg %></p><% } %>
                 <% if (routeParts.length === 2) { %>
                 <div class="pay-route">
                     <div class="pay-stop"><small>Origen</small><b><%= routeParts[0] %></b></div>
-                    <span class="pay-route-ico" aria-hidden="true"><%- include('partials/icon', { name: 'arrow-right', size: 20 }) %></span>
+                    <span class="pay-route-ico" aria-hidden="true"><%- include('partials/icon', { name: (String(r.round_trip_leg || '').toUpperCase() === 'BACK' ? 'undo-2' : 'arrow-right'), size: 20 }) %></span>
                     <div class="pay-stop is-end"><small>Destino</small><b><%= routeParts[1] %></b></div>
                 </div>
                 <% } else { %>
@@ -250,18 +259,61 @@
                         <dd><%= isPassenger ? passengerCount : typeLabel() %></dd>
                     </div>
                 </dl>
+                <% if (hasPartner) { %>
+                <div class="pay-leg-folio">
+                    <span class="pay-stub-label">Folio</span>
+                    <span class="pay-folio" id="folioText"><%= folio %></span>
+                    <button type="button" class="pay-btn is-ghost is-small" data-copy-folio="<%= folio %>"><%- include('partials/icon', { name: 'copy', size: 16 }) %> Copiar</button>
+                </div>
+                <% } %>
+
+                <% if (hasPartner) { %>
+                <div class="pay-leg">
+                    <p class="pay-leg-tag"><%- include('partials/icon', { name: 'ticket', size: 14 }) %> <%= otherLeg %></p>
+                    <% const pParts = String((typeof partnerRouteLabel !== "undefined" && partnerRouteLabel) ? partnerRouteLabel : "").split(" → "); %>
+                    <% if (pParts.length === 2) { %>
+                    <div class="pay-route">
+                        <div class="pay-stop"><small>Origen</small><b><%= pParts[0] %></b></div>
+                        <span class="pay-route-ico" aria-hidden="true"><%- include('partials/icon', { name: (String(partner.round_trip_leg || '').toUpperCase() === 'BACK' ? 'undo-2' : 'arrow-right'), size: 20 }) %></span>
+                        <div class="pay-stop is-end"><small>Destino</small><b><%= pParts[1] %></b></div>
+                    </div>
+                    <% } %>
+                    <dl class="pay-when">
+                        <div class="pay-fact is-date">
+                            <dt><%- include('partials/icon', { name: 'calendar', size: 14 }) %> Fecha</dt>
+                            <dd><%= prettyDate(partner.trip_date) %></dd>
+                        </div>
+                        <div class="pay-fact">
+                            <dt><%- include('partials/icon', { name: 'clock', size: 14 }) %> Salida</dt>
+                            <dd><%= prettyTime(partner.depart_time) %></dd>
+                        </div>
+                        <div class="pay-fact">
+                            <dt><%- include('partials/icon', { name: isPassenger ? 'users' : 'package', size: 14 }) %> <%= isPassenger ? 'Pasajeros' : 'Servicio' %></dt>
+                            <dd><%= isPassenger ? passengerCount : typeLabel() %></dd>
+                        </div>
+                    </dl>
+                    <div class="pay-leg-folio">
+                    <span class="pay-stub-label">Folio</span>
+                    <span class="pay-folio"><%= (typeof partnerFolio !== "undefined") ? partnerFolio : "" %></span>
+                    <button type="button" class="pay-btn is-ghost is-small" data-copy-folio="<%= (typeof partnerFolio !== "undefined") ? partnerFolio : "" %>"><%- include('partials/icon', { name: 'copy', size: 16 }) %> Copiar</button>
+                </div>
+                </div>
+                <% } %>
             </div>
 
+            <% if (!hasPartner) { %>
             <div class="pay-stub">
                 <div class="pay-stub-folio">
-                    <span class="pay-stub-label">Tu folio</span>
+                    <span class="pay-stub-label"><%= hasPartner ? "Folio de " + thisLeg.toLowerCase() : "Tu folio" %></span>
                     <span class="pay-folio" id="folioText"><%= folio %></span>
+                    <% if (hasPartner && typeof partnerFolio !== "undefined") { %><span class="pay-stub-label">Folio de <%= otherLeg.toLowerCase() %></span><span class="pay-folio is-secondary"><%= partnerFolio %></span><% } %>
                 </div>
                 <div class="pay-stub-actions">
                     <span class="copy-toast" id="copyToast" style="display:none"><%- include('partials/icon', { name: 'check', size: 14 }) %> Copiado</span>
                     <button type="button" class="pay-btn is-ghost is-small" id="copyBtn"><%- include('partials/icon', { name: 'copy', size: 16 }) %> Copiar</button>
                 </div>
             </div>
+            <% } %>
         </article>
 
         <aside class="pay-side" aria-label="Pago y acciones">
@@ -293,8 +345,12 @@
                     </div>
 
                     <% if (isPaid && hasTicket) { %>
-                        <a class="pay-btn is-primary" href="/ticket/<%= tkCode %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'ticket', size: 18 }) %> Ver boleto</a>
+                        <a class="pay-btn is-primary" href="/ticket/<%= tkCode %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'ticket', size: 18 }) %> <%= hasPartner ? 'Boleto de ' + thisLeg.toLowerCase() : 'Ver boleto' %></a>
                         <a class="pay-btn is-ghost" href="/ticket/<%= tkCode %>/pdf" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'file-text', size: 16 }) %> Descargar PDF</a>
+                        <% if (hasPartner && partnerTk) { %>
+                        <a class="pay-btn is-primary" href="/ticket/<%= partnerTk %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'ticket', size: 18 }) %> Boleto de <%= otherLeg.toLowerCase() %></a>
+                        <a class="pay-btn is-ghost" href="/ticket/<%= partnerTk %>/pdf" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'file-text', size: 16 }) %> Descargar PDF</a>
+                        <% } %>
                     <% } %>
 
                     <% if (isInactive) { %>
@@ -313,7 +369,7 @@
         <div class="pay-extra">
             <% if (showTransfer) { %>
             <section class="pay-card pay-transfer" aria-label="Datos para transferencia">
-                <%- include('partials/transfer-details', { transferFolio: folio }) %>
+                <%- include('partials/transfer-details', { transferFolio: hasPartner ? (folio + ' y ' + (typeof partnerFolio !== 'undefined' ? partnerFolio : '')) : folio }) %>
             </section>
             <% } %>
 
@@ -354,6 +410,7 @@
 <script>
     window.TicketStore && window.TicketStore.addReservation(<%- JSON.stringify(publicToken || "") %>);
     <% if (hasTicket) { %>window.TicketStore && window.TicketStore.add(<%- JSON.stringify(tkCode) %>);<% } %>
+    <% if (hasPartner && partnerTk) { %>window.TicketStore && window.TicketStore.add(<%- JSON.stringify(partnerTk) %>);<% } %>
 </script>
 
 <script type="application/json" id="reservationData">
@@ -486,6 +543,22 @@
         waBtn.setAttribute("aria-disabled","true");
         waBtn.href = "#";
     }
+
+    document.querySelectorAll("[data-copy-folio]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            window.copyText(btn.dataset.copyFolio || "", {
+                toastEl: null,
+                selectEl: btn.previousElementSibling,
+                okMs: 1200,
+                errorText: "No se pudo copiar. Selecciona el folio para copiarlo."
+            });
+            const lbl = btn.lastChild;
+            const old = btn.dataset.label || lbl.textContent;
+            btn.dataset.label = old;
+            lbl.textContent = " Copiado";
+            setTimeout(() => { lbl.textContent = old; }, 1200);
+        });
+    });
 
     copyBtn?.addEventListener("click", () => {
         window.copyText(String(data.folio || ""), {

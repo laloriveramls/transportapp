@@ -528,3 +528,13 @@ body.page-checkout.is-anio-nuevo .home-hero .ny-sky { opacity: 0.7; }
     0%, 100% { opacity: 0.15; transform: scale(0.8); }
     50% { opacity: 1; transform: scale(1.15); }
 }
+
+/* ===== Reserva en celular: el saludo toma su ancho natural (antes quedaba en la columna del logo y se cortaba) ===== */
+@media (max-width: 768px) {
+    body.page-reserve .reserve-hero .ny-greeting {
+        grid-column: 1 / -1;
+        justify-self: start;
+        width: max-content;
+        max-width: 100%;
+    }
+}

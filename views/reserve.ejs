@@ -128,7 +128,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                                 <span class="wizard-lbl">Método</span>
                             </button>
                             <button type="button" class="nav-link wizard-step" data-step-target="4">
-                                <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
+                                <span class="wizard-ico wizard-ico-now" aria-hidden="true"><%- include('partials/icon', { name: 'clipboard-check', size: 14 }) %></span>
                                 <span class="wizard-ico wizard-ico-done" aria-hidden="true"><%- include('partials/icon', { name: 'check', size: 14 }) %></span>
                                 <span class="wizard-lbl">Confirmar</span>
                             </button>
@@ -277,6 +277,27 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                                 </div>
                                 <input type="hidden" id="direction" name="direction" value="VIC_TO_LLE">
                                 <input type="hidden" id="vic_location" name="vic_location" value="">
+
+                                <div class="trip-mode" id="tripModeWrap">
+                                    <span class="form-label">Tipo de viaje</span>
+                                    <div class="trip-mode-row">
+                                        <div class="seg-pills" role="group" aria-label="Tipo de viaje">
+                                            <button type="button" class="seg-pill is-on" data-set-trip="ONE_WAY" aria-pressed="true">
+                                                <%- include('partials/icon', { name: 'arrow-right', size: 14 }) %>
+                                                Solo ida
+                                            </button>
+                                            <button type="button" class="seg-pill" data-set-trip="ROUND_TRIP" aria-pressed="false">
+                                                <%- include('partials/icon', { name: 'repeat-2', size: 14 }) %>
+                                                Ida y vuelta
+                                            </button>
+                                        </div>
+                                        <div class="trip-note trip-mode-hint" aria-live="polite">
+                                            <span aria-hidden="true"><%- include('partials/icon', { name: 'info', size: 14 }) %></span>
+                                            <span id="tripModeHint">Solo el viaje de ida.</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="round_trip" name="round_trip" value="" disabled>
                             </section>
 
                             <section class="trip-section trip-section-details">
@@ -286,11 +307,11 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                                         <label class="form-label" for="trip_date">Fecha</label>
                                         <div class="date-strip" id="dateStrip" role="radiogroup" aria-label="Fecha del viaje"></div>
                                         <div class="date-other">
-                                            <span class="date-other-lbl">¿Otro día?</span>
-                                            <div class="field-ico-wrap">
-                                                <span class="field-ico" aria-hidden="true"><%- include('partials/icon', { name: 'calendar', size: 16 }) %></span>
-                                                <input id="trip_date" name="trip_date" type="date" class="form-control" required>
-                                            </div>
+                                            <label class="date-more" for="trip_date">
+                                                <%- include('partials/icon', { name: 'calendar', size: 16 }) %>
+                                                <span class="date-more-text">Otra fecha</span>
+                                                <input id="trip_date" name="trip_date" type="date" class="date-more-input" required>
+                                            </label>
                                         </div>
                                     </div>
                                     <div class="trip-pkg" id="packageWrap">
@@ -319,6 +340,39 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                                     </div>
                                 </div>
                                 <div id="departTimeError" class="step-inline-error d-none"></div>
+
+                                <div class="return-block d-none" id="returnBlock">
+                                    <h3 class="trip-section-title">Regreso <span class="return-route" id="returnRoute"></span></h3>
+                                    <input type="hidden" id="return_time" name="return_time" value="" disabled>
+                                    <div class="trip-date return-date">
+                                        <label class="form-label" for="return_date">Fecha</label>
+                                        <div class="date-strip" id="returnDateStrip" role="radiogroup" aria-label="Fecha de regreso"></div>
+                                        <div class="date-other">
+                                            <label class="date-more" for="return_date">
+                                                <%- include('partials/icon', { name: 'calendar', size: 16 }) %>
+                                                <span class="date-more-text">Otra fecha</span>
+                                                <input id="return_date" name="return_date" type="date" class="date-more-input" disabled>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="return-schedule">
+                                        <span class="form-label">Horario</span>
+                                        <div class="slots-wrap schedule-wrap is-featured">
+                                            <div id="returnLoading" class="help slots-loading"></div>
+                                            <div id="returnSlots" class="d-none">
+                                                <div class="slot-section" id="returnMorningSection">
+                                                    <div class="section-label"><%- include('partials/icon', { name: 'sunrise', size: 16 }) %> Mañana</div>
+                                                    <div id="returnMorningSlots" class="slots"></div>
+                                                </div>
+                                                <div class="slot-section" id="returnAfternoonSection">
+                                                    <div class="section-label"><%- include('partials/icon', { name: 'sunset', size: 16 }) %> Tarde</div>
+                                                    <div id="returnAfternoonSlots" class="slots"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div id="returnTimeError" class="step-inline-error d-none"></div>
+                                </div>
                             </section>
                         </div>
 
@@ -426,11 +480,11 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                                         <span class="pay-pill-ico" aria-hidden="true"><%- include('partials/icon', { name: 'banknote', size: 18 }) %></span>
                                         <span class="pay-pill-copy">
                                             <span class="pay-pill-title">Taquilla</span>
-                                            <span class="pay-pill-sub">En la oficina de Llera</span>
+                                            <span class="pay-pill-sub">En la oficina Llera</span>
                                         </span>
                                     </button>
                                     <div class="rv-method-body" id="counterWrap">
-                                        <p class="rv-method-lead">Pagas <b data-pay-amount>$0</b> en la oficina de Llera.</p>
+                                        <p class="rv-method-lead">Pagas <b data-pay-amount>$0</b> en la oficina Llera.</p>
                                         <p class="rv-method-note">Al confirmar recibes tu folio. Guárdalo para presentarlo.</p>
                                     </div>
                                 </div>
@@ -470,7 +524,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                                             <li><span aria-hidden="true"><%- include('partials/icon', { name: 'credit-card', size: 18 }) %></span><div><b>Crédito o débito</b><small>Con la tarjeta que prefieras.</small></div></li>
                                             <li><span aria-hidden="true"><%- include('partials/icon', { name: 'ticket', size: 18 }) %></span><div><b>Boleto al momento</b><small>Se confirma en cuanto se aprueba el pago.</small></div></li>
                                         </ul>
-                                        <p class="rv-method-note">Pagas al confirmar, en la página siguiente. La reserva queda pendiente hasta que termines.</p>
+                                        <p class="rv-method-note">Pagas en la página siguiente. Tu reserva queda lista cuando el pago se aprueba.</p>
                                     </div>
                                 </div>
                             </div>
@@ -511,28 +565,36 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
 
                         <div class="rv-ticket">
                             <div class="rv-trip">
+                                <p class="rv-eyebrow"><%- include('partials/icon', { name: 'ticket', size: 14 }) %> <span id="sumEyebrow">Tu viaje</span></p>
                                 <p class="rv-trip-route" id="sumRoute">-</p>
                                 <dl class="rv-facts">
-                                    <div><dt>Fecha</dt><dd id="sumDate">-</dd></div>
-                                    <div><dt>Salida</dt><dd id="sumTime">-</dd></div>
-                                    <div><dt id="sumSeatsLabel">Viajeros</dt><dd><span id="sumSeats">-</span><small id="sumNames" hidden></small></dd></div>
-                                    <div><dt>Contacto</dt><dd><span id="sumContact">-</span><small id="sumPhone"></small></dd></div>
+                                    <div><dt><%- include('partials/icon', { name: 'calendar', size: 14 }) %> Fecha</dt><dd id="sumDate">-</dd></div>
+                                    <div><dt><%- include('partials/icon', { name: 'clock', size: 14 }) %> Salida</dt><dd id="sumTime">-</dd></div>
+                                    <div><dt><%- include('partials/icon', { name: 'users', size: 14 }) %> <span id="sumSeatsLabel">Viajeros</span></dt><dd><span id="sumSeats">-</span><small id="sumNames" hidden></small></dd></div>
+                                    <div><dt><%- include('partials/icon', { name: 'user-round', size: 14 }) %> Contacto</dt><dd><span id="sumContact">-</span><small id="sumPhone"></small></dd></div>
+                                    <div class="rv-fact-return" id="sumReturnWrap" hidden><dt><%- include('partials/icon', { name: 'repeat-2', size: 14 }) %> Regreso</dt><dd><span id="sumReturn">-</span><small id="sumReturnRoute"></small></dd></div>
                                 </dl>
                                 <div class="rv-next">
                                     <p class="rv-next-title">Qué sigue</p>
                                     <ol class="rv-steps" id="sumSteps"></ol>
                                 </div>
                             </div>
-                            <div class="rv-due">
-                                <p class="rv-due-when" id="sumPayWhen">-</p>
+                            <div class="rv-due" id="sumDue" data-pay="TAQUILLA">
+                                <span class="rv-due-ico" aria-hidden="true">
+                                    <span data-pay-ico="TAQUILLA"><%- include('partials/icon', { name: 'banknote', size: 20 }) %></span>
+                                    <span data-pay-ico="TRANSFERENCIA"><%- include('partials/icon', { name: 'landmark', size: 20 }) %></span>
+                                    <span data-pay-ico="ONLINE"><%- include('partials/icon', { name: 'credit-card', size: 20 }) %></span>
+                                </span>
+                                <p class="rv-due-label">Total a pagar</p>
                                 <p class="rv-due-amount" id="sumTotal">-</p>
+                                <p class="rv-due-when" id="sumPayWhen">-</p>
                                 <p class="rv-due-note" id="sumPayNote"></p>
                             </div>
                         </div>
 
                         <p class="rv-cancel">
                             <%- include('partials/icon', { name: 'shield-check', size: 18 }) %>
-                            <span>Para pedir devolución, envía tu boleto al menos 1 hora antes de la salida.</span>
+                            <span>Devoluciones: envía tu boleto 1 hora antes de la salida.</span>
                         </p>
 
                         <div class="step-actions reserve-actions">
@@ -555,7 +617,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                 <h2 class="reserve-summary-title"><%- include('partials/icon', { name: 'ticket', size: 15 }) %> Resumen</h2>
 
                 <div class="rs-trip">
-                    <small>Ruta</small>
+                    <small id="rsRouteLbl">Ruta</small>
                     <p class="rs-route" id="tripQuoteRoute">Ciudad Victoria → Llera</p>
                 </div>
 
@@ -567,6 +629,23 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                     <div class="rs-when-item">
                         <small><%- include('partials/icon', { name: 'clock', size: 13 }) %> Salida</small>
                         <b id="rsTime">Sin elegir</b>
+                    </div>
+                </div>
+
+                <div class="rs-return-wrap" id="rsReturn" hidden>
+                    <div class="rs-trip rs-return">
+                        <small>Regreso</small>
+                        <p class="rs-route" id="rsReturnRoute">-</p>
+                    </div>
+                    <div class="rs-when">
+                        <div class="rs-when-item">
+                            <small><%- include('partials/icon', { name: 'calendar', size: 13 }) %> Fecha</small>
+                            <b id="rsReturnDate">-</b>
+                        </div>
+                        <div class="rs-when-item">
+                            <small><%- include('partials/icon', { name: 'clock', size: 13 }) %> Salida</small>
+                            <b id="rsReturnTime">Sin elegir</b>
+                        </div>
                     </div>
                 </div>
 
@@ -665,6 +744,21 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
     const nameMemory = { adult: [], child: [] };
     let namesWanted = false;
     let availabilityRequest = 0;
+    let lastAvailabilityDir = "";
+
+    // Ida y vuelta: el regreso usa la ruta inversa, los mismos viajeros y su propio horario
+    const roundTripInput = document.getElementById("round_trip");
+    const returnBlock = document.getElementById("returnBlock");
+    const returnDateInput = document.getElementById("return_date");
+    const returnTimeHidden = document.getElementById("return_time");
+    const returnStripEl = document.getElementById("returnDateStrip");
+    const returnSlotsEl = document.getElementById("returnSlots");
+    const returnLoadingEl = document.getElementById("returnLoading");
+    const returnTimeError = document.getElementById("returnTimeError");
+    let roundTrip = false;
+    let chosenReturnTime = "";
+    let returnRequest = 0;
+    let returnKey = "";
 
     // ✅ pricing inicial desde server (sin romper el JS del editor)
     function parsePricingFromServer() {
@@ -837,7 +931,10 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                 payment_method: paymentMethod.value || "TAQUILLA",
                 package_details: packageDetails.value || "",
                 transfer_ref: document.getElementById("transfer_ref")?.value || "",
-                depart_time: chosenTime || departTimeHidden.value || ""
+                depart_time: chosenTime || departTimeHidden.value || "",
+                round_trip: roundTrip,
+                return_date: returnDateInput?.value || "",
+                return_time: chosenReturnTime || returnTimeHidden?.value || ""
             };
 
             localStorage.setItem(DRAFT_KEY, JSON.stringify({...draft, ...extra}));
@@ -896,6 +993,11 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         }
         if (draft.route_before_local?.from && draft.route_before_local?.to) {
             routeBeforeLocal = draft.route_before_local;
+        }
+        if (draft.round_trip === true) {
+            roundTrip = true;
+            if (typeof draft.return_date === "string") returnDateInput.value = draft.return_date;
+            if (typeof draft.return_time === "string" && draft.return_time) chosenReturnTime = toHHMM(draft.return_time);
         }
         // Si descarté el horario, vuelvo al paso del viaje para que se vea el nuevo
         restoredStep = departed ? 1 : Math.max(1, Math.min(TOTAL_STEPS, Number(draft.step || 1)));
@@ -1277,14 +1379,22 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         departTimeHidden.value = value;
         clearDepartTimeError();
 
-        document.querySelectorAll(".slot-pill").forEach(el => {
+        document.querySelectorAll("#sections .slot-pill").forEach(el => {
             el.setAttribute("aria-selected", (el.dataset.time === value) ? "true" : "false");
         });
         updateSummary();
         writeDraft();
     }
 
-    function createPill({time, available, seatsNeeded}) {
+    // Hora en 12 h con la franja en pequeño: 9:00 a. m.
+    function pillTime12(hhmm) {
+        const m = String(hhmm || "").match(/^(\d{1,2}):(\d{2})/);
+        if (!m) return hhmm;
+        const h = Number(m[1]);
+        return `${h % 12 || 12}:${m[2]}<small class="ampm">${h < 12 ? "a. m." : "p. m."}</small>`;
+    }
+
+    function createPill({time, available, seatsNeeded, onPick}) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "slot-pill";
@@ -1302,12 +1412,13 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
             : "Paquete";
 
         btn.innerHTML = `
-            <span class="time">${hhmm}</span>
+            <span class="time">${pillTime12(hhmm)}</span>
             <span class="mini">${extra}</span>
             <span class="slot-check" aria-hidden="true">${window.Icons ? window.Icons.svg('check', { size: 12 }) : ''}</span>
         `;
 
         btn.addEventListener("click", () => {
+            if (onPick) { onPick(hhmm); return; }
             chosenTime = hhmm;
             setSelectedTime(hhmm);
         });
@@ -1381,6 +1492,15 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         const requestId = ++availabilityRequest;
         const date = tripDate.value;
         const dir = directionInput.value;
+
+        // Al invertir la ruta (o cambiar origen/destino) la hora elegida pertenece al otro sentido:
+        // la descarto para que se sugiera la primera salida disponible de esta ruta.
+        if (lastAvailabilityDir && dir && dir !== lastAvailabilityDir) {
+            chosenTime = "";
+            departTimeHidden.value = "";
+            clearDepartTimeError();
+        }
+        if (dir) lastAvailabilityDir = dir;
 
         if (!date || !dir) {
             clearSlotsUI("Selecciona fecha y ruta para ver horarios.");
@@ -1592,9 +1712,13 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
             childPriceHint.textContent = formatMXN(childUnit).replace(" MXN", "");
         }
 
-        const total = isPassenger
+        // Ida y vuelta: cada tramo cuesta lo mismo (la ruta inversa tiene la misma tarifa)
+        const legs = isPassenger && isRoundTrip() ? 2 : 1;
+        const legNote = legs === 2 ? " × 2 tramos" : "";
+
+        const total = (isPassenger
             ? (adultUnit * adults + childUnit * children)
-            : packageUnit;
+            : packageUnit) * legs;
 
         priceTotal.textContent = formatMXN(total);
 
@@ -1610,15 +1734,15 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         if (isPassenger) {
             const parts = [];
             if (adults > 0) {
-                parts.push(breakdownRow(`${adults} adulto${adults === 1 ? "" : "s"}`, `${formatMXNShort(adultUnit)} c/u`, adultUnit * adults));
+                parts.push(breakdownRow(`${adults} adulto${adults === 1 ? "" : "s"}`, `${formatMXNShort(adultUnit)} c/u${legNote}`, adultUnit * adults * legs));
             }
             if (children > 0) {
-                parts.push(breakdownRow(`${children} niño${children === 1 ? "" : "s"}`, `${formatMXNShort(childUnit)} c/u`, childUnit * children));
+                parts.push(breakdownRow(`${children} niño${children === 1 ? "" : "s"}`, `${formatMXNShort(childUnit)} c/u${legNote}`, childUnit * children * legs));
             }
             const breakdownHtml = parts.length ? parts.join("") : '<span class="help">Selecciona viajeros para ver el desglose.</span>';
             priceBreakdown.innerHTML = breakdownHtml;
             if (quoteBreakdown) quoteBreakdown.innerHTML = breakdownHtml;
-            priceHint.textContent = PRICING_OK ? "Pasaje (precio actual)" : "Pasaje (estimado)";
+            priceHint.textContent = (legs === 2 ? "Pasaje ida y vuelta" : "Pasaje") + (PRICING_OK ? " (precio actual)" : " (estimado)");
         } else {
             renderScopePrices();
             const pkgHtml = breakdownRow("1 paquete", isLocalType() ? "Tarifa local" : "Tarifa de la ruta", packageUnit);
@@ -1704,19 +1828,19 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
 
     const PAYMENT_PLANS = {
         TAQUILLA: {
-            when: "Pagas después, en la oficina de Llera",
-            note: "Hoy no se te cobra nada. Al confirmar recibes tu folio.",
-            steps: ["Confirma tu reserva y recibe tu folio.", "Paga en la oficina de Llera antes de abordar.", "Presenta tu folio y sube a tu salida."],
+            when: "Pagas en la oficina Llera",
+            note: "Hoy no se cobra nada.",
+            steps: ["Confirmas", "Recibes tu folio", "Pagas antes de abordar"],
         },
         TRANSFERENCIA: {
-            when: "Pagas después, por transferencia",
-            note: "Al confirmar recibes tu folio. Haz la transferencia y envíanos el comprobante con tu folio por WhatsApp.",
-            steps: ["Confirma tu reserva y recibe tu folio.", "Haz la transferencia por el total.", "Envíanos el comprobante con tu folio por WhatsApp."],
+            when: "Pagas por transferencia",
+            note: "Envía el comprobante y tu folio por WhatsApp.",
+            steps: ["Confirmas", "Recibes tu folio", "Envías el comprobante"],
         },
         ONLINE: {
-            when: "Pagas en la siguiente página, con tarjeta",
-            note: "Después de confirmar, toca Pagar ahora. La reserva queda pendiente hasta que completes el pago.",
-            steps: ["Confirma tu reserva.", "Paga con tarjeta en la página siguiente.", "Recibes tu boleto en cuanto se confirma el pago."],
+            when: "Pagas con tarjeta",
+            note: "Tu reserva queda lista al aprobarse el pago.",
+            steps: ["Confirmas", "Pasas a la página de pago", "Recibes tu boleto"],
             submit: "Confirmar e ir a pagar",
         },
     };
@@ -1724,6 +1848,8 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
     function renderPaymentPlan() {
         const plan = PAYMENT_PLANS[paymentMethod.value] || PAYMENT_PLANS.TAQUILLA;
         document.getElementById("sumPayWhen").textContent = plan.when;
+        const dueEl = document.getElementById("sumDue");
+        if (dueEl) dueEl.dataset.pay = PAYMENT_PLANS[paymentMethod.value] ? paymentMethod.value : "TAQUILLA";
         document.getElementById("sumPayNote").textContent = plan.note;
         const steps = document.getElementById("sumSteps");
         if (steps) steps.replaceChildren(...(plan.steps || []).map((text) => { const li = document.createElement("li"); li.textContent = text; return li; }));
@@ -1746,36 +1872,230 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
     }
 
-    function syncDateStrip() {
-        document.querySelectorAll("#dateStrip .date-card").forEach((btn) => {
-            btn.setAttribute("aria-checked", btn.dataset.date === tripDate.value ? "true" : "false");
+    function syncStrip(strip, input) {
+        const cards = [...strip.querySelectorAll(".date-card")];
+        const anyOn = cards.some((btn) => btn.dataset.date === input.value);
+
+        // "Otra fecha": si el día elegido no está en la tira, el botón lo muestra como seleccionado
+        const more = input.closest(".date-more");
+        if (more) {
+            const d = dateFromISO(input.value);
+            const text = more.querySelector(".date-more-text");
+            more.classList.toggle("is-on", !!d && !anyOn);
+            text.textContent = d && !anyOn ? `${WD_SHORT[d.getUTCDay()]} ${d.getUTCDate()} ${MO_SHORT[d.getUTCMonth()]}` : "Otra fecha";
+        }
+        cards.forEach((btn, i) => {
+            const on = btn.dataset.date === input.value;
+            btn.setAttribute("aria-checked", on ? "true" : "false");
+            btn.tabIndex = on || (!anyOn && i === 0) ? 0 : -1;
         });
     }
 
-    function buildDateStrip() {
+    function syncDateStrip() {
         const strip = document.getElementById("dateStrip");
-        const base = dateFromISO(todayISO());
-        if (!strip || !base) return;
+        if (strip) syncStrip(strip, tripDate);
+        if (returnStripEl) syncStrip(returnStripEl, returnDateInput);
+    }
+
+    // En celular la tira se desliza: el día elegido se acerca al centro
+    function centerDateCard(btn) {
+        const strip = btn.closest(".date-strip");
+        if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+        const s = strip.getBoundingClientRect();
+        const b = btn.getBoundingClientRect();
+        strip.scrollTo({left: strip.scrollLeft + (b.left - s.left) - (s.width - b.width) / 2, behavior: "smooth"});
+    }
+
+    // Flechas del teclado mueven la selección entre días (grupo de opciones)
+    function bindStripKeys(strip) {
+        strip?.addEventListener("keydown", (e) => {
+            const keys = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1};
+            if (!(e.key in keys)) return;
+            const cards = [...strip.querySelectorAll(".date-card")];
+            const cur = Math.max(0, cards.findIndex((c) => c === document.activeElement));
+            const next = cards[Math.min(cards.length - 1, Math.max(0, cur + keys[e.key]))];
+            if (!next) return;
+            e.preventDefault();
+            next.click();
+            next.focus();
+        });
+    }
+    // En todo el botón "Otra fecha" se abre el calendario, no solo en el icono nativo
+    document.querySelectorAll(".date-more-input").forEach((inp) => {
+        inp.addEventListener("click", () => { try { inp.showPicker?.(); } catch (e) { /* sin soporte: abre el nativo */ } });
+    });
+    bindStripKeys(document.getElementById("dateStrip"));
+    bindStripKeys(returnStripEl);
+
+    // Construye los días de una tira a partir de startISO; al elegir uno, cambia el campo de fecha que le corresponde
+    function buildStrip(strip, input, startISO) {
+        const base = dateFromISO(startISO);
+        const today = dateFromISO(todayISO());
+        if (!strip || !base || !today) return;
         strip.innerHTML = "";
         for (let i = 0; i < DATE_STRIP_DAYS; i++) {
             const d = new Date(base.getTime() + i * 86400000);
             const iso = d.toISOString().slice(0, 10);
-            const tag = i === 0 ? "Hoy" : (i === 1 ? "Mañana" : MO_SHORT[d.getUTCMonth()]);
+            const diff = Math.round((d.getTime() - today.getTime()) / 86400000);
+            const tag = diff === 0 ? "Hoy" : (diff === 1 ? "Mañana" : MO_SHORT[d.getUTCMonth()]);
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "date-card";
             btn.dataset.date = iso;
             btn.setAttribute("role", "radio");
             btn.setAttribute("aria-checked", "false");
+            if (diff === 0) btn.classList.add("is-today");
+            if (diff === 1) btn.classList.add("is-soon");
             btn.setAttribute("aria-label", `${tag === "Hoy" || tag === "Mañana" ? tag + ", " : ""}${WD_SHORT[d.getUTCDay()]} ${d.getUTCDate()} de ${MO_SHORT[d.getUTCMonth()]}`);
             btn.innerHTML = `<span class="date-card-wd">${WD_SHORT[d.getUTCDay()]}</span><b class="date-card-num">${d.getUTCDate()}</b><em class="date-card-tag">${tag}</em>`;
             btn.addEventListener("click", () => {
-                tripDate.value = iso;
-                tripDate.dispatchEvent(new Event("change", {bubbles: true}));
+                input.value = iso;
+                input.dispatchEvent(new Event("change", {bubbles: true}));
+                centerDateCard(btn);
             });
             strip.appendChild(btn);
         }
-        syncDateStrip();
+        syncStrip(strip, input);
+    }
+
+    function buildDateStrip() {
+        buildStrip(document.getElementById("dateStrip"), tripDate, todayISO());
+    }
+
+    // ===== Ida y vuelta =====
+    function isRoundTrip() {
+        return roundTrip && typeSel.value === "PASSENGER";
+    }
+
+    function returnDirection() {
+        return directionInput.value === "VIC_TO_LLE" ? "LLE_TO_VIC" : "VIC_TO_LLE";
+    }
+
+    function setReturnStatus(msg, iconName) {
+        const icon = (window.Icons && typeof window.Icons.svg === "function") ? window.Icons.svg(iconName || "clock", {size: 16}) : "";
+        returnLoadingEl.classList.remove("d-none", "is-error");
+        if (iconName === "triangle-alert") returnLoadingEl.classList.add("is-error");
+        returnLoadingEl.innerHTML = `<span class="slots-status">${icon}<span>${msg}</span></span>`;
+        returnSlotsEl.classList.add("d-none");
+        returnTimeHidden.value = "";
+    }
+
+    function showReturnError(msg) {
+        returnTimeError.textContent = msg;
+        returnTimeError.classList.remove("d-none");
+    }
+
+    function clearReturnError() {
+        returnTimeError.textContent = "";
+        returnTimeError.classList.add("d-none");
+    }
+
+    function setSelectedReturnTime(hhmm) {
+        chosenReturnTime = hhmm;
+        returnTimeHidden.value = hhmm;
+        clearReturnError();
+        returnSlotsEl.querySelectorAll(".slot-pill").forEach((el) => {
+            el.setAttribute("aria-selected", el.dataset.time === hhmm ? "true" : "false");
+        });
+        updateSummary();
+        writeDraft();
+    }
+
+    async function loadReturnAvailability() {
+        const requestId = ++returnRequest;
+        const date = returnDateInput.value;
+        if (!date || !directionInput.value) {
+            setReturnStatus("Elige la fecha de tu regreso para ver horarios.");
+            return;
+        }
+        const seatsNeeded = getTotalPassengers();
+        setReturnStatus("Cargando horarios…", "loader-circle");
+        try {
+            const res = await fetch(`/availability?date=${encodeURIComponent(date)}&direction=${encodeURIComponent(returnDirection())}&seats=${encodeURIComponent(seatsNeeded)}`);
+            const data = await res.json();
+            if (requestId !== returnRequest) return;
+
+            // Mismo día: el regreso sale después de la ida
+            const after = (date === tripDate.value && departTimeHidden.value) ? toHHMM(departTimeHidden.value) : "";
+            const items = (data.results || [])
+                .map((x) => ({time: toHHMM(x.time), available: Number(x.available || 0)}))
+                .filter((x) => x.available >= seatsNeeded)
+                .filter((x) => !after || x.time > after)
+                .sort((a, b) => a.time.localeCompare(b.time));
+
+            if (!items.length) {
+                chosenReturnTime = "";
+                setReturnStatus(after
+                    ? "Ese día ya no hay salidas de regreso después de tu ida. Elige otra fecha."
+                    : "No hay horarios de regreso con cupo ese día. Elige otra fecha.", "calendar");
+                updateSummary();
+                return;
+            }
+
+            const rMorning = document.getElementById("returnMorningSlots");
+            const rAfternoon = document.getElementById("returnAfternoonSlots");
+            rMorning.innerHTML = "";
+            rAfternoon.innerHTML = "";
+            const morningItems = items.filter((x) => hourFromTime(x.time) < 12);
+            const afternoonItems = items.filter((x) => hourFromTime(x.time) >= 12);
+            document.getElementById("returnMorningSection").classList.toggle("d-none", !morningItems.length);
+            document.getElementById("returnAfternoonSection").classList.toggle("d-none", !afternoonItems.length);
+            morningItems.forEach((x) => rMorning.appendChild(createPill({...x, seatsNeeded, onPick: setSelectedReturnTime})));
+            afternoonItems.forEach((x) => rAfternoon.appendChild(createPill({...x, seatsNeeded, onPick: setSelectedReturnTime})));
+            returnSlotsEl.classList.remove("d-none");
+            returnLoadingEl.classList.add("d-none");
+
+            // Sin elección previa sugiero la primera salida; con elección, la conservo si sigue disponible
+            const keep = items.some((x) => x.time === chosenReturnTime);
+            setSelectedReturnTime(keep ? chosenReturnTime : items[0].time);
+        } catch (e) {
+            if (requestId !== returnRequest) return;
+            setReturnStatus("Error al cargar horarios. Intenta de nuevo.", "triangle-alert");
+        }
+    }
+
+    // Reconstruye el regreso cuando cambia algo de la ida que lo afecta
+    function syncReturn(force = false) {
+        if (!isRoundTrip()) return;
+        if (!returnDateInput.value || returnDateInput.value < tripDate.value) returnDateInput.value = tripDate.value;
+        returnDateInput.min = tripDate.value;
+        const sameDay = returnDateInput.value === tripDate.value;
+        const key = [tripDate.value, directionInput.value, getTotalPassengers(), sameDay ? departTimeHidden.value : ""].join("|");
+        if (!force && key === returnKey) return;
+        const dateChanged = force || key.split("|")[0] !== returnKey.split("|")[0];
+        returnKey = key;
+        if (dateChanged) buildStrip(returnStripEl, returnDateInput, tripDate.value);
+        syncStrip(returnStripEl, returnDateInput);
+        loadReturnAvailability();
+    }
+
+    function syncRoundTripUI() {
+        const allowed = typeSel.value === "PASSENGER";
+        const on = isRoundTrip();
+        document.getElementById("tripModeWrap")?.classList.toggle("d-none", !allowed);
+        document.querySelectorAll("[data-set-trip]").forEach((btn) => {
+            const active = (btn.dataset.setTrip === "ROUND_TRIP") === on;
+            btn.classList.toggle("is-on", active);
+            btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        returnBlock.classList.toggle("d-none", !on);
+        const hint = document.getElementById("tripModeHint");
+        if (hint) hint.textContent = on ? "Pagas una vez los dos tramos, con los mismos viajeros." : "Solo el viaje de ida.";
+        roundTripInput.disabled = !on;
+        roundTripInput.value = on ? "1" : "";
+        returnDateInput.disabled = !on;
+        returnTimeHidden.disabled = !on;
+        const routeEl = document.getElementById("returnRoute");
+        if (routeEl) routeEl.textContent = routeLabelFromStops(toCity.value, fromCity.value);
+    }
+
+    function setRoundTrip(on) {
+        roundTrip = !!on;
+        if (!roundTrip) clearReturnError();
+        syncRoundTripUI();
+        if (isRoundTrip()) syncReturn(true);
+        updatePriceUI();
+        writeDraft();
     }
 
     // ===== Resumen persistente (columna derecha / barra inferior en celular) =====
@@ -1798,6 +2118,22 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         }
         document.getElementById("rsPax").textContent = pax;
         document.getElementById("rsPay").textContent = paymentLabel(paymentMethod.value);
+
+        const rsReturn = document.getElementById("rsReturn");
+        if (rsReturn) {
+            const on = isRoundTrip();
+            document.getElementById("rsRouteLbl").textContent = on ? "Ida" : "Ruta";
+            rsReturn.hidden = !on;
+            if (on) {
+                const rd = dateFromISO(returnDateInput.value);
+                document.getElementById("rsReturnRoute").textContent = routeLabelFromStops(toCity.value, fromCity.value);
+                document.getElementById("rsReturnDate").textContent = rd ? `${WD_SHORT[rd.getUTCDay()]} ${rd.getUTCDate()} ${MO_SHORT[rd.getUTCMonth()]}` : "-";
+                const rt = prettyTime12(returnTimeHidden.value);
+                const rtEl = document.getElementById("rsReturnTime");
+                rtEl.textContent = rt || "Sin elegir";
+                rtEl.classList.toggle("is-empty", !rt);
+            }
+        }
     }
 
     // "lun, 16 de nov de 2026" a partir de YYYY-MM-DD
@@ -1854,9 +2190,23 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
         sumNames.hidden = !names.length;
         sumTotal.textContent = priceTotal.textContent || "-";
         sumContact.textContent = (customerName.value || "").trim() || "-";
+
+        const rtOn = isRoundTrip();
+        document.getElementById("sumEyebrow").textContent = rtOn ? "Tu viaje de ida y vuelta" : "Tu viaje";
+        const sumReturnWrap = document.getElementById("sumReturnWrap");
+        if (sumReturnWrap) {
+            sumReturnWrap.hidden = !rtOn;
+            if (rtOn) {
+                const rd = dateFromISO(returnDateInput.value);
+                const rdTxt = rd ? `${WD_SHORT[rd.getUTCDay()]} ${rd.getUTCDate()} ${MO_SHORT[rd.getUTCMonth()]}` : "-";
+                document.getElementById("sumReturn").textContent = `${rdTxt} · ${prettyTime12(returnTimeHidden.value) || "Sin seleccionar"}`;
+                document.getElementById("sumReturnRoute").textContent = routeLabelFromStops(toCity.value, fromCity.value);
+            }
+        }
         document.getElementById("sumPhone").textContent = (document.getElementById("phone")?.value || "").trim();
         renderPaymentPlan();
-
+        syncRoundTripUI();
+        if (isRoundTrip()) syncReturn();
     }
 
     function updateWizardUI() {
@@ -1865,6 +2215,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
             dot.classList.toggle("is-active", step === currentStep);
             dot.classList.toggle("active", step === currentStep);
             dot.classList.toggle("is-done", step < currentStep);
+            if (step === currentStep) dot.setAttribute("aria-current", "step"); else dot.removeAttribute("aria-current");
         }
 
         for (const panel of stepPanels) {
@@ -1910,6 +2261,12 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
                 behavior: "smooth",
                 block: "center"
             });
+            return false;
+        }
+
+        if (step === 1 && isRoundTrip() && !returnTimeHidden.value) {
+            showReturnError(returnDateInput.value ? "Selecciona el horario de tu regreso." : "Selecciona la fecha de tu regreso.");
+            returnBlock.scrollIntoView({behavior: "smooth", block: "center"});
             return false;
         }
 
@@ -1966,6 +2323,13 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
             typeSel.value = keepLocal ? "PACKAGE_LOCAL" : wanted;
             updateUIByType();
             loadAvailability();
+            return;
+        }
+
+        const tripBtn = e.target.closest("[data-set-trip]");
+        if (tripBtn) {
+            e.preventDefault();
+            setRoundTrip(tripBtn.getAttribute("data-set-trip") === "ROUND_TRIP");
             return;
         }
 
@@ -2026,6 +2390,14 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
             return;
         }
 
+        if (isRoundTrip() && !returnTimeHidden.value) {
+            e.preventDefault();
+            goToStep(1, true);
+            showReturnError("Selecciona el horario de tu regreso antes de confirmar.");
+            returnBlock.scrollIntoView({behavior: "smooth", block: "center"});
+            return;
+        }
+
         if (!departTimeHidden.value) {
             e.preventDefault();
             goToStep(1, true);
@@ -2067,6 +2439,15 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
     tripDate.addEventListener("change", () => {
         updateSummary();
         loadAvailability();
+    });
+
+    returnDateInput?.addEventListener("change", () => {
+        if (returnDateInput.value && returnDateInput.value < tripDate.value) returnDateInput.value = tripDate.value;
+        returnKey = "";
+        syncStrip(returnStripEl, returnDateInput);
+        loadReturnAvailability();
+        updateSummary();
+        writeDraft();
     });
 
     typeSel.addEventListener("change", () => {
@@ -2125,6 +2506,7 @@ const rvKidMax = Number(rvLimits.childAgeMax) || 10;
     }
 
     buildDateStrip();
+    syncRoundTripUI();
     goToStep(restoredStep || 1, true);
     syncDirection();
     updateUIByType();

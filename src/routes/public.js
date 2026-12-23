@@ -210,6 +210,67 @@ async function ensureTicketForReservation(reservationId) {
 }
 
 /* =========================
+   Ida y vuelta (dos reservas ligadas por round_trip_group)
+   ========================= */
+
+const RESERVATION_WITH_TRIP_SQL = `
+    SELECT r.*, t.trip_date, dt.direction, dt.depart_time, dt.special_event_id
+    FROM transporte_reservations r
+             JOIN transporte_trips t ON t.id = r.trip_id
+             JOIN transporte_departure_templates dt ON dt.id = t.template_id
+`;
+
+// La otra reserva del grupo (ida si r es vuelta, y al revés). null si no es ida y vuelta.
+async function loadRoundTripPartner(db, r) {
+    if (!r?.round_trip_group) return null;
+    const [[p]] = await db.query(
+        `${RESERVATION_WITH_TRIP_SQL}
+         WHERE r.round_trip_group = ?
+           AND r.id <> ?
+         LIMIT 1`,
+        [r.round_trip_group, Number(r.id)]
+    );
+    return p || null;
+}
+
+// Ids de todas las reservas del grupo (incluida la propia). Sin grupo: solo la propia.
+async function groupReservationIds(db, reservationId) {
+    const [[row]] = await db.query(
+        "SELECT round_trip_group FROM transporte_reservations WHERE id = ? LIMIT 1",
+        [Number(reservationId)]
+    );
+    if (!row?.round_trip_group) return [Number(reservationId)];
+    const [rows] = await db.query(
+        "SELECT id FROM transporte_reservations WHERE round_trip_group = ? ORDER BY id",
+        [row.round_trip_group]
+    );
+    return rows.map((x) => Number(x.id));
+}
+
+// Un solo pago en línea cubre todos los tramos: marca cada uno como pagado y emite su boleto.
+// Devuelve los ids que cambiaron en esta llamada (para avisar una sola vez).
+async function markGroupPaid(reservationId, session) {
+    const ids = await groupReservationIds(pool, reservationId);
+    const changed = [];
+    for (const id of ids) {
+        const [upd] = await pool.query(
+            `UPDATE transporte_reservations
+             SET status='PAID',
+                 paid_at=NOW(),
+                 stripe_session_id=COALESCE(stripe_session_id, ?),
+                 stripe_payment_intent_id=?
+             WHERE id = ?
+               AND status <> 'PAID'
+               AND UPPER(payment_method) = 'ONLINE'`,
+            [session.id, session.payment_intent || null, id]
+        );
+        if (upd?.affectedRows === 1) changed.push(id);
+        await ensureTicketForReservation(id);
+    }
+    return changed;
+}
+
+/* =========================
    Pricing (DB source of truth)
    ========================= */
 
@@ -348,8 +409,9 @@ async function insertReservationWithFolio(conn, v) {
                                                      package_details, vic_location, from_stop, to_stop,
                                                      payment_method, transfer_ref, status,
                                                      unit_price_mxn, amount_total_mxn,
-                                                     public_token, folio_date, daily_seq)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                                                     public_token, folio_date, daily_seq,
+                                                     round_trip_group, round_trip_leg)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     v.trip_id,
                     v.type,
@@ -369,6 +431,8 @@ async function insertReservationWithFolio(conn, v) {
                     publicToken,
                     v.trip_date,
                     dailySeq,
+                    v.round_trip_group ?? null,
+                    v.round_trip_leg ?? null,
                 ]
             );
 
@@ -846,6 +910,24 @@ router.post(
             }
         }
 
+        // Ida y vuelta: solo pasaje. La vuelta usa la ruta inversa y los mismos viajeros.
+        const wantsRoundTrip = type === "PASSENGER" && String(req.body.round_trip || "") === "1";
+        let returnDate = "";
+        let returnTime = "";
+        if (wantsRoundTrip) {
+            returnDate = String(req.body.return_date || "").trim();
+            returnTime = String(req.body.return_time || "").trim();
+            const backError =
+                !returnDate ? "Selecciona la fecha de tu regreso."
+                    : !returnTime ? "Selecciona el horario de tu regreso."
+                        : returnDate < trip_date ? "El regreso no puede ser antes de la ida."
+                            : (returnDate === trip_date && toHHMM_24(returnTime) <= toHHMM_24(depart_time))
+                                ? "El regreso debe salir después de tu ida."
+                                : "";
+            if (backError) return res.status(400).render("reserve", reserveViewData({error: backError}));
+        }
+        const roundTripGroup = wantsRoundTrip ? crypto.randomBytes(12).toString("hex") : null;
+
         const conn = await pool.getConnection();
         try {
             await conn.beginTransaction();
@@ -946,6 +1028,8 @@ router.post(
                 unit_price_mxn,
                 amount_total_mxn,
                 trip_date,
+                round_trip_group: roundTripGroup,
+                round_trip_leg: wantsRoundTrip ? "OUT" : null,
             });
 
             if (type === "PASSENGER" && passengerNames.length) {
@@ -959,12 +1043,86 @@ router.post(
                 );
             }
 
+            // Ida y vuelta: segundo tramo en la misma transacción (si algo falla, no queda ninguno).
+            let backReservationId = null;
+            if (wantsRoundTrip) {
+                const backDirection = direction === "VIC_TO_LLE" ? "LLE_TO_VIC" : "VIC_TO_LLE";
+                const [[backTemplate]] = await conn.query(
+                    `
+                        SELECT id
+                        FROM transporte_departure_templates
+                        WHERE active = 1
+                          AND special_event_id = 0
+                          AND direction = ?
+                          AND depart_time = ?
+                    `,
+                    [backDirection, returnTime]
+                );
+                if (!backTemplate) throw new Error("El horario de regreso no es válido.");
+
+                const backTrip = await getOrCreateTrip(conn, backTemplate.id, returnDate);
+                const [[backRow]] = await conn.query(
+                    "SELECT id, status FROM transporte_trips WHERE id=? FOR UPDATE",
+                    [backTrip.id]
+                );
+                if (String(backRow?.status || "OPEN").toUpperCase() !== "OPEN") {
+                    await conn.rollback();
+                    return res.status(400).render("reserve", reserveViewData({
+                        error: "El horario de regreso está deshabilitado para esa fecha. Elige otra hora.",
+                    }));
+                }
+
+                const backAvailable = await computeAvailable(conn, backTrip.id);
+                if (backAvailable < seats) {
+                    await conn.rollback();
+                    return res.status(409).render("reserve", reserveViewData({
+                        error: "Ya no hay cupo para tu regreso en esa salida. Elige otra hora.",
+                    }));
+                }
+
+                const backPricing = pricingForStops(pricing, to_stop, from_stop);
+                const backTotals = computeTotalsWithPricing(type, adultSeats, backPricing, childSeats);
+
+                const back = await insertReservationWithFolio(conn, {
+                    trip_id: backTrip.id,
+                    type,
+                    seats,
+                    child_seats: childSeats,
+                    customer_name,
+                    phone,
+                    package_details: null,
+                    vic_location: vicLocationFromStops(to_stop, from_stop),
+                    from_stop: to_stop,
+                    to_stop: from_stop,
+                    payment_method,
+                    transfer_ref,
+                    status,
+                    unit_price_mxn: backTotals.unit_price_mxn,
+                    amount_total_mxn: backTotals.amount_total_mxn,
+                    trip_date: returnDate,
+                    round_trip_group: roundTripGroup,
+                    round_trip_leg: "BACK",
+                });
+                backReservationId = back.reservationId;
+
+                if (passengerNames.length) {
+                    const placeholders = passengerNames.map(() => "(?, ?)").join(",");
+                    const params = passengerNames.flatMap((n) => [backReservationId, n]);
+                    await conn.query(
+                        `INSERT INTO transporte_reservation_passengers(reservation_id, passenger_name)
+                         VALUES ${placeholders}`,
+                        params
+                    );
+                }
+            }
+
             await conn.commit();
 
             // ✅ I notify the admin after commit (so I never notify on failed TX).
             notifyNewReservation(reservationId);
+            if (backReservationId) notifyNewReservation(backReservationId);
 
-            // Continue normal flow
+            // Continue normal flow (en ida y vuelta se paga y se consulta desde el tramo de ida)
             if (payment_method === "ONLINE") {
                 return res.redirect(`/checkout/t/${encodeURIComponent(publicToken)}`);
             }
@@ -1213,6 +1371,12 @@ router.get(
         );
         if (!r) return res.status(404).send("Reserva no encontrada.");
 
+        // Ida y vuelta: se paga una sola vez desde el tramo de ida
+        let partner = await loadRoundTripPartner(pool, r);
+        if (partner && r.round_trip_leg === "BACK") {
+            return res.redirect(`/checkout/t/${encodeURIComponent(partner.public_token)}`);
+        }
+
         const pm = String(r.payment_method || "").toUpperCase();
         if (pm !== "ONLINE") return res.redirect(`/pay/t/${encodeURIComponent(token)}`);
 
@@ -1241,6 +1405,8 @@ router.get(
             });
         }
 
+        if (partner) total = moneyMXN(Number(total || 0) + Number(partner.amount_total_mxn || 0));
+
         return res.render("checkout", {
             r,
             folio,
@@ -1249,6 +1415,9 @@ router.get(
             stripePublishableKey,
             publicToken: token,
             routeLabel: await routeLabelForReservation(r),
+            partner,
+            partnerFolio: partner ? folioFromReservation(partner.id, partner.trip_date, partner.daily_seq) : "",
+            partnerRouteLabel: partner ? await routeLabelForReservation(partner) : "",
         });
     })
 );
@@ -1272,8 +1441,28 @@ router.get(
         );
         if (!r) return res.status(404).send("Reserva no encontrada.");
 
+        // Ida y vuelta: el pago y el resumen viven en el tramo de ida
+        const partner = await loadRoundTripPartner(pool, r);
+        if (partner && r.round_trip_leg === "BACK" && String(r.payment_method || "").toUpperCase() === "ONLINE" && String(r.status || "").toUpperCase() !== "PAID") {
+            const qs0 = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+            return res.redirect(`/pay/t/${encodeURIComponent(partner.public_token)}${qs0}`);
+        }
+
         let ticketCode = await getTicketCodeByReservationId(r.id);
         const routeLabel = await routeLabelForReservation(r);
+        const legExtra = async () => {
+            if (!partner) return {};
+            let partnerTicketCode = await getTicketCodeByReservationId(partner.id);
+            if (String(partner.status || "").toUpperCase() === "PAID" && !partnerTicketCode) {
+                partnerTicketCode = await ensureTicketForReservation(partner.id);
+            }
+            return {
+                partner,
+                partnerTicketCode,
+                partnerFolio: folioFromReservation(partner.id, partner.trip_date, partner.daily_seq),
+                partnerRouteLabel: await routeLabelForReservation(partner),
+            };
+        };
 
         const pm = String(r.payment_method || "").toUpperCase();
         let st = String(r.status || "").toUpperCase();
@@ -1283,20 +1472,11 @@ router.get(
             try {
                 const session = await stripe.checkout.sessions.retrieve(sid);
                 if (session?.payment_status === "paid") {
-                    const [upd] = await pool.query(
-                        `UPDATE transporte_reservations
-                         SET status='PAID',
-                             paid_at=NOW(),
-                             stripe_session_id=COALESCE(stripe_session_id, ?),
-                             stripe_payment_intent_id=?
-                          WHERE id = ?
-                            AND status <> 'PAID'
-                            AND UPPER(payment_method) = 'ONLINE'`,
-                        [session.id, session.payment_intent || null, Number(r.id)]
-                    );
+                    const changed = await markGroupPaid(r.id, session);
                     st = "PAID";
                     r.status = "PAID";
-                    if (upd?.affectedRows === 1) notifyPaymentConfirmed(r.id);
+                    if (partner) partner.status = "PAID";
+                    changed.forEach((id) => notifyPaymentConfirmed(id));
                 }
             } catch {
             }
@@ -1314,6 +1494,7 @@ router.get(
                     publicToken: token,
                     expired: true,
                     routeLabel,
+                    ...(await legExtra()),
                 });
             }
             return res.redirect(`/checkout/t/${encodeURIComponent(token)}`);
@@ -1329,6 +1510,7 @@ router.get(
             ticketCode,
             publicToken: token,
             routeLabel,
+            ...(await legExtra()),
         });
     })
 );
@@ -1686,10 +1868,10 @@ router.post(
     safe(async (req, res) => {
         if (!stripe) return res.status(503).json({error: "STRIPE_NOT_CONFIGURED"});
 
-        const token = String(req.params.token || "").trim();
+        let token = String(req.params.token || "").trim();
         if (!token) return res.status(400).json({error: "BAD_TOKEN"});
 
-        const [[r]] = await pool.query(
+        let [[r]] = await pool.query(
             `
                 SELECT r.*, t.trip_date, dt.direction, dt.depart_time
                 FROM transporte_reservations r
@@ -1702,6 +1884,14 @@ router.post(
         );
 
         if (!r) return res.status(404).json({error: "NOT_FOUND"});
+
+        // Ida y vuelta: una sola sesión cobra los dos tramos y vive en el tramo de ida
+        let partner = await loadRoundTripPartner(pool, r);
+        if (partner && r.round_trip_leg === "BACK") {
+            r = partner;
+            token = String(r.public_token || token);
+            partner = await loadRoundTripPartner(pool, r);
+        }
 
         const pm = String(r.payment_method || "").toUpperCase();
         if (pm !== "ONLINE") return res.status(409).json({error: "NOT_ONLINE_PAYMENT"});
@@ -1725,6 +1915,8 @@ router.post(
                 conn.release();
             }
         }
+
+        if (partner) totalMxn = moneyMXN(Number(totalMxn || 0) + Number(partner.amount_total_mxn || 0));
 
         // Stripe uses integer cents.
         const amountCents = Math.round(Number(totalMxn || 0) * 100);
@@ -1764,8 +1956,10 @@ router.post(
                         currency: "mxn",
                         unit_amount: amountCents,
                         product_data: {
-                            name: "Servicio de transporte",
-                            description: `Folio: ${folioFromReservation(r.id, r.trip_date, r.daily_seq)}`,
+                            name: partner ? "Servicio de transporte (ida y vuelta)" : "Servicio de transporte",
+                            description: partner
+                                ? `Folios: ${folioFromReservation(r.id, r.trip_date, r.daily_seq)} y ${folioFromReservation(partner.id, partner.trip_date, partner.daily_seq)}`
+                                : `Folio: ${folioFromReservation(r.id, r.trip_date, r.daily_seq)}`,
                         },
                     },
                 },
@@ -1836,21 +2030,9 @@ router.post("/stripe/webhook", async (req, res) => {
 
         if (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") {
             if (isPaid) {
-                const [upd] = await pool.query(
-                    `UPDATE transporte_reservations
-                     SET status='PAID',
-                         paid_at=NOW(),
-                         stripe_session_id=COALESCE(stripe_session_id, ?),
-                         stripe_payment_intent_id=?
-                     WHERE id = ?
-                       AND status <> 'PAID'
-                       AND UPPER(payment_method) = 'ONLINE'`,
-                    [session.id, session.payment_intent || null, Number(reservationId)]
-                );
-
-                // ✅ issue ticket immediately
-                await ensureTicketForReservation(reservationId);
-                if (upd?.affectedRows === 1) notifyPaymentConfirmed(Number(reservationId));
+                // ✅ marks every leg of the group as paid and issues each ticket immediately
+                const changed = await markGroupPaid(reservationId, session);
+                changed.forEach((id) => notifyPaymentConfirmed(id));
             }
 
             return res.json({received: true});
@@ -1858,29 +2040,31 @@ router.post("/stripe/webhook", async (req, res) => {
 
         if (type === "checkout.session.async_payment_failed") {
             // I keep reservation PENDING but I clear session_id to force a new session on retry.
+            const failedIds = await groupReservationIds(pool, reservationId);
             await pool.query(
                 `UPDATE transporte_reservations
                  SET status='PENDING_PAYMENT',
                      stripe_payment_intent_id=COALESCE(stripe_payment_intent_id, ?),
                      stripe_session_id=NULL
-                 WHERE id = ?
+                 WHERE id IN (?)
                    AND UPPER(payment_method) = 'ONLINE'
                    AND status <> 'PAID'`,
-                [session.payment_intent || null, Number(reservationId)]
+                [session.payment_intent || null, failedIds]
             );
 
             return res.json({received: true});
         }
 
         if (type === "checkout.session.expired") {
+            const expiredIds = await groupReservationIds(pool, reservationId);
             await pool.query(
                 `UPDATE transporte_reservations
                  SET status='EXPIRED',
                      stripe_session_id=NULL
-                 WHERE id = ?
+                 WHERE id IN (?)
                    AND UPPER(payment_method) = 'ONLINE'
                    AND status <> 'PAID'`,
-                [Number(reservationId)]
+                [expiredIds]
             );
 
             return res.json({received: true});
