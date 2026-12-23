@@ -6466,3 +6466,15 @@ body.page-especiales .evx.is-collapsed { margin-bottom: var(--space-3, 0.75rem);
 @media (prefers-reduced-motion: reduce) {
     body.page-especiales .evx-chev { transition: none; }
 }
+
+/* Agenda: los asientos van en dos filas parejas de 7 con tamaño fijo, así no invaden el cupo ni «N libres» */
+body.page-agenda .agenda-seats {
+    display: grid;
+    grid-template-columns: repeat(7, 9px);
+    gap: 4px;
+    flex: 0 0 auto;
+    max-width: none;
+}
+body.page-agenda .agenda-trip-meter-row { min-width: 0; gap: 0.6rem; }
+body.page-agenda .agenda-trip-cap { flex: 0 0 auto; white-space: nowrap; }
+body.page-agenda .agenda-trip-status { min-width: 4.2rem; text-align: left; }
