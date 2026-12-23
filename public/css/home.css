@@ -4470,6 +4470,12 @@ body.home-index .schedule-group { gap: 0.8rem; }
 body.home-index .schedule-times { gap: 10px; }
 body.home-index .chip-time { min-height: 46px; }
 body.home-index .chip-time-t { font-size: 1.1rem; }
+/* Si un periodo ocupa dos filas de horas, el nombre se queda alineado con la primera */
+body.home-index .schedule-group { align-items: start; }
+body.home-index .schedule-group-label { min-height: 46px; }
+@media (max-width: 480px) {
+    body.home-index .schedule-group-label { min-height: 0; }
+}
 body.home-index .schedule-legend { margin-bottom: 0.75rem; }
 @media (max-width: 480px) {
     body.home-index .schedule-row { padding: 1rem 1rem 1.1rem; }
