@@ -3,20 +3,133 @@ const f = ev || {
     title: '', tab_label: '', icon: 'ferris-wheel', slug: '', description: '', from_label: 'Llera', to_label: 'Ciudad Victoria',
     depart_time: '17:00', return_time: '', start_date: '', end_date: '',
     capacity_passengers: 14, price_mxn: 0, active: true,
+    admin_only: false, weekdays: [], via_label: '', via_time: '', via_price_mxn: '', via_mode: 'board', min_fill_pct: 0,
 };
+const WEEKDAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']];
+const pickedDays = Array.isArray(f.weekdays) ? f.weekdays : [];
 const uid = ev ? `ev${ev.id}` : 'evNew';
 const choices = (typeof iconChoices !== 'undefined' && Array.isArray(iconChoices)) ? iconChoices : [];
 const currentIcon = f.icon || 'ferris-wheel';
 const isCustomIcon = !choices.some((c) => c.name === currentIcon);
 %>
 <form method="POST" action="<%= action %>" class="esp-form">
-    <fieldset class="esp-fieldset">
-        <legend class="esp-legend-title">Publicación</legend>
-        <div class="esp-grid">
-            <div class="field esp-span-2">
-                <label class="mini" for="<%= uid %>-title">Nombre</label>
-                <input id="<%= uid %>-title" name="title" maxlength="120" required value="<%= f.title %>" placeholder="Feria Tamaulipas 2026">
+    <div class="field">
+        <label class="mini" for="<%= uid %>-title">Nombre del viaje</label>
+        <input id="<%= uid %>-title" name="title" maxlength="120" required value="<%= f.title %>" placeholder="Ej. Llera a Monterrey">
+    </div>
+
+    <div class="esp-cols">
+        <fieldset class="esp-group">
+            <legend class="esp-legend-title">Ruta</legend>
+            <div class="esp-grid-2">
+                <div class="field">
+                    <label class="mini" for="<%= uid %>-origin">Origen</label>
+                    <input id="<%= uid %>-origin" name="from_label" maxlength="40" required list="<%= uid %>-places"
+                           value="<%= f.from_label %>" placeholder="Llera" autocomplete="off">
+                </div>
+                <div class="field">
+                    <label class="mini" for="<%= uid %>-dest">Destino</label>
+                    <input id="<%= uid %>-dest" name="to_label" maxlength="40" required list="<%= uid %>-places"
+                           value="<%= f.to_label %>" placeholder="Monterrey" autocomplete="off">
+                </div>
             </div>
+            <datalist id="<%= uid %>-places">
+                <option value="Ciudad Victoria"></option>
+                <option value="Llera"></option>
+                <option value="Monterrey"></option>
+            </datalist>
+        </fieldset>
+
+        <fieldset class="esp-group">
+            <legend class="esp-legend-title">Cupo y precio</legend>
+            <div class="esp-grid-2">
+                <div class="field">
+                    <label class="mini" for="<%= uid %>-cap">Lugares por fecha</label>
+                    <input id="<%= uid %>-cap" name="capacity_passengers" type="number" inputmode="numeric" min="1" max="<%= maxCap %>" required value="<%= f.capacity_passengers %>">
+                </div>
+                <div class="field">
+                    <label class="mini" for="<%= uid %>-price">Precio por persona</label>
+                    <div class="esp-affix">
+                        <span aria-hidden="true">$</span>
+                        <input id="<%= uid %>-price" name="price_mxn" type="number" inputmode="decimal" min="0" step="any" required value="<%= Math.round(Number(f.price_mxn || 0) * 100) / 100 %>">
+                    </div>
+                </div>
+            </div>
+        </fieldset>
+    </div>
+
+    <fieldset class="esp-group">
+        <legend class="esp-legend-title">Horario y fechas</legend>
+        <div class="esp-grid-3">
+            <div class="field">
+                <label class="mini" for="<%= uid %>-dep">Hora de salida</label>
+                <input id="<%= uid %>-dep" name="depart_time" type="time" required value="<%= f.depart_time %>">
+            </div>
+            <div class="field">
+                <label class="mini" for="<%= uid %>-from">Primera fecha</label>
+                <input id="<%= uid %>-from" name="start_date" type="date" required value="<%= f.start_date %>">
+            </div>
+            <div class="field">
+                <label class="mini" for="<%= uid %>-to">Última fecha</label>
+                <input id="<%= uid %>-to" name="end_date" type="date" required value="<%= f.end_date %>">
+            </div>
+        </div>
+    </fieldset>
+
+    <details class="esp-more" <%= (f.weekdays && f.weekdays.length) || f.via_label || f.min_fill_pct ? 'open' : '' %>>
+        <summary>
+            <%- include('icon', { name: 'calendar-days', size: 15 }) %>
+            <span>Días, parada y mínimo para salir</span>
+            <%- include('icon', { name: 'chevron-down', size: 15, icoClass: 'esp-chevron' }) %>
+        </summary>
+        <div class="esp-grid">
+            <div class="field esp-span-all">
+                <span class="mini">Días de salida <span class="esp-hint">(si no marcas ninguno, sale todos los días)</span></span>
+                <div class="esp-days-pick">
+                    <% WEEKDAYS.forEach(([n, label]) => { %>
+                    <label class="esp-day-opt">
+                        <input type="checkbox" name="weekdays" value="<%= n %>" <%= pickedDays.includes(n) ? 'checked' : '' %>>
+                        <span><%= label %></span>
+                    </label>
+                    <% }) %>
+                </div>
+            </div>
+            <div class="field">
+                <label class="mini" for="<%= uid %>-via">Parada intermedia <span class="esp-hint">(opcional)</span></label>
+                <input id="<%= uid %>-via" name="via_label" maxlength="40" list="<%= uid %>-places"
+                       value="<%= f.via_label || '' %>" placeholder="Ciudad Victoria" autocomplete="off">
+            </div>
+            <div class="field">
+                <label class="mini" for="<%= uid %>-viam">En la parada</label>
+                <select id="<%= uid %>-viam" name="via_mode">
+                    <option value="board" <%= f.via_mode !== 'drop' ? 'selected' : '' %>>Sube gente (ida)</option>
+                    <option value="drop" <%= f.via_mode === 'drop' ? 'selected' : '' %>>Baja gente (regreso)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label class="mini" for="<%= uid %>-viat">Hora en la parada <span class="esp-hint">(solo si sube gente)</span></label>
+                <input id="<%= uid %>-viat" name="via_time" type="time" value="<%= f.via_time || '' %>">
+            </div>
+            <div class="field">
+                <label class="mini" for="<%= uid %>-viap">Precio con la parada</label>
+                <input id="<%= uid %>-viap" name="via_price_mxn" type="number" inputmode="decimal" min="0" step="any"
+                       value="<%= f.via_price_mxn === null || f.via_price_mxn === undefined ? '' : f.via_price_mxn %>">
+            </div>
+            <div class="field">
+                <label class="mini" for="<%= uid %>-minfill">Mínimo para salir (%) <span class="esp-hint">(0 = sin mínimo)</span></label>
+                <input id="<%= uid %>-minfill" name="min_fill_pct" type="number" inputmode="numeric" min="0" max="100" value="<%= f.min_fill_pct || 0 %>">
+            </div>
+            <p class="esp-hint esp-span-all">Ida: quien sube en la parada sale a su hora y paga su precio. Regreso: quien baja en la parada paga el precio de la parada; el precio general es hasta el destino final.</p>
+        </div>
+    </details>
+
+    <details class="esp-more esp-public-only">
+        <summary>
+            <%- include('icon', { name: 'globe', size: 15 }) %>
+            <span>Datos para el sitio público (pestaña, URL, descripción e icono)</span>
+            <%- include('icon', { name: 'chevron-down', size: 15, icoClass: 'esp-chevron' }) %>
+        </summary>
+        <div class="esp-grid">
             <div class="field">
                 <label class="mini" for="<%= uid %>-tab">Pestaña en inicio</label>
                 <input id="<%= uid %>-tab" name="tab_label" maxlength="40" value="<%= f.tab_label %>" placeholder="Feria 2026">
@@ -62,64 +175,32 @@ const isCustomIcon = !choices.some((c) => c.name === currentIcon);
                     </div>
                 </div>
             </div>
-        </div>
-    </fieldset>
-
-    <fieldset class="esp-fieldset">
-        <legend class="esp-legend-title">Viaje</legend>
-        <div class="esp-grid">
             <div class="field">
-                <label class="mini" for="<%= uid %>-origin">Origen</label>
-                <input id="<%= uid %>-origin" name="from_label" maxlength="40" required list="<%= uid %>-places"
-                       value="<%= f.from_label %>" placeholder="Ciudad Victoria" autocomplete="off">
-            </div>
-            <div class="field">
-                <label class="mini" for="<%= uid %>-dest">Destino</label>
-                <input id="<%= uid %>-dest" name="to_label" maxlength="40" required list="<%= uid %>-places"
-                       value="<%= f.to_label %>" placeholder="Monterrey" autocomplete="off">
-            </div>
-            <datalist id="<%= uid %>-places">
-                <option value="Ciudad Victoria"></option>
-                <option value="Llera"></option>
-                <option value="Monterrey"></option>
-            </datalist>
-            <p class="esp-hint esp-span-all">Puedes escribir cualquier lugar. Victoria y Llera usan los nombres configurados en Precios.</p>
-            <div class="field">
-                <label class="mini" for="<%= uid %>-dep">Salida</label>
-                <input id="<%= uid %>-dep" name="depart_time" type="time" required value="<%= f.depart_time %>">
-            </div>
-            <div class="field">
-                <label class="mini" for="<%= uid %>-ret">Regreso <span class="esp-hint">(vacío = sencillo)</span></label>
+                <label class="mini" for="<%= uid %>-ret">Hora de regreso <span class="esp-hint">(opcional)</span></label>
                 <input id="<%= uid %>-ret" name="return_time" type="time" value="<%= f.return_time %>">
             </div>
-            <div class="field">
-                <label class="mini" for="<%= uid %>-from">Desde</label>
-                <input id="<%= uid %>-from" name="start_date" type="date" required value="<%= f.start_date %>">
-            </div>
-            <div class="field">
-                <label class="mini" for="<%= uid %>-to">Hasta</label>
-                <input id="<%= uid %>-to" name="end_date" type="date" required value="<%= f.end_date %>">
-            </div>
-            <div class="field">
-                <label class="mini" for="<%= uid %>-cap">Lugares por fecha <span class="esp-hint">(1–<%= maxCap %>)</span></label>
-                <input id="<%= uid %>-cap" name="capacity_passengers" type="number" inputmode="numeric" min="1" max="<%= maxCap %>" required value="<%= f.capacity_passengers %>">
-            </div>
-            <div class="field">
-                <label class="mini" for="<%= uid %>-price">Precio por persona (MXN)</label>
-                <input id="<%= uid %>-price" name="price_mxn" type="number" inputmode="decimal" min="0" step="any" required value="<%= Math.round(Number(f.price_mxn || 0) * 100) / 100 %>">
-            </div>
         </div>
-    </fieldset>
+    </details>
 
     <div class="esp-form-foot">
-        <label class="esp-toggle" for="<%= uid %>-active">
-            <input id="<%= uid %>-active" name="active" type="checkbox" role="switch" value="1" <%= f.active ? 'checked' : '' %>>
-            <span class="esp-toggle-track" aria-hidden="true"><span></span></span>
-            <span class="esp-toggle-copy">
-                <strong>Activo</strong>
-                <small>Visible y reservable en el sitio</small>
-            </span>
-        </label>
+        <div class="esp-toggles">
+            <label class="esp-toggle" for="<%= uid %>-admin">
+                <input id="<%= uid %>-admin" name="admin_only" type="checkbox" role="switch" value="1" <%= f.admin_only ? 'checked' : '' %>>
+                <span class="esp-toggle-track" aria-hidden="true"><span></span></span>
+                <span class="esp-toggle-copy">
+                    <strong>Solo administradores</strong>
+                    <small>No se publica en el sitio; tú capturas las reservas en el panel</small>
+                </span>
+            </label>
+            <label class="esp-toggle" for="<%= uid %>-active">
+                <input id="<%= uid %>-active" name="active" type="checkbox" role="switch" value="1" <%= f.active ? 'checked' : '' %>>
+                <span class="esp-toggle-track" aria-hidden="true"><span></span></span>
+                <span class="esp-toggle-copy">
+                    <strong>Activo</strong>
+                    <small>Apagado, no admite reservas</small>
+                </span>
+            </label>
+        </div>
         <button class="btn btn-wine esp-submit" type="submit">
             <%- include('icon', { name: 'save', size: 16 }) %> <%= submitLabel %>
         </button>

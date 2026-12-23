@@ -352,6 +352,31 @@ async function ensureRoundTripColumns(pool) {
     return {applied: applied.length > 0, column: applied.join(',') || 'round_trip_group'};
 }
 
+// Viajes solo para administradores (ej. Llera a Monterrey): no se publican ni se reservan en el sitio.
+// weekdays: dias de la semana con salida (0 = domingo ... 6 = sabado), NULL = todos.
+// via_*: parada intermedia donde tambien abordan (ej. Victoria) con su hora y su precio.
+async function ensureSpecialAdminColumns(pool) {
+    if (!(await tableExists(pool, 'transporte_special_events'))) {
+        return {applied: false, column: 'transporte_special_events.admin_only'};
+    }
+    const applied = [];
+    const add = async (name, ddl) => {
+        if (await columnExists(pool, 'transporte_special_events', name)) return;
+        await pool.query(`ALTER TABLE transporte_special_events ADD COLUMN ${ddl}`);
+        applied.push(name);
+    };
+    await add('admin_only', 'admin_only TINYINT(1) NOT NULL DEFAULT 0');
+    await add('weekdays', 'weekdays VARCHAR(20) NULL DEFAULT NULL');
+    await add('via_label', 'via_label VARCHAR(40) NULL DEFAULT NULL');
+    await add('via_time', 'via_time TIME NULL DEFAULT NULL');
+    await add('via_price_mxn', 'via_price_mxn DECIMAL(10, 2) NULL DEFAULT NULL');
+    // via_mode: 'board' = la parada es donde abordan; 'drop' = donde se bajan (regreso).
+    await add('via_mode', "via_mode VARCHAR(5) NOT NULL DEFAULT 'board'");
+    // Porcentaje minimo de lugares ocupados para que la salida se realice (0 = sin minimo).
+    await add('min_fill_pct', 'min_fill_pct TINYINT UNSIGNED NOT NULL DEFAULT 0');
+    return {applied: applied.length > 0, column: applied.length ? `special_events.${applied.join('+')}` : 'admin_only'};
+}
+
 async function ensureSchema(pool) {
     const results = [];
     results.push(await ensureVicLocationColumn(pool));
@@ -362,6 +387,7 @@ async function ensureSchema(pool) {
     results.push(await ensureCapacity14(pool));
     results.push(await ensureTemplateSpecialColumn(pool));
     results.push(await ensureSpecialEventsTable(pool));
+    results.push(await ensureSpecialAdminColumns(pool));
     results.push(await ensureBoleSchema(pool));
     results.push(await ensureRoundTripColumns(pool));
 
@@ -384,6 +410,7 @@ module.exports = {
     ensureCapacity14,
     ensureTemplateSpecialColumn,
     ensureSpecialEventsTable,
+    ensureSpecialAdminColumns,
     ensureBoleSchema,
     ensureRoundTripColumns,
     DEFAULT_CITY_LABELS,

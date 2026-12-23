@@ -1210,7 +1210,7 @@ router.get(
         const conn = await pool.getConnection();
         try {
             const ev = await specialEvents.getEventBySlug(conn, slug);
-            if (!ev || !ev.active || ev.end_date < specialEvents.todayISO_MTY()) return renderSpecialNotFound(res);
+            if (!ev || ev.admin_only || !ev.active || ev.end_date < specialEvents.todayISO_MTY()) return renderSpecialNotFound(res);
 
             const days = await specialEvents.eventDays(conn, ev);
             return res.render("special", specialViewData(req, ev, days, {
@@ -1249,7 +1249,7 @@ router.post(
         const conn = await pool.getConnection();
         try {
             const ev = await specialEvents.getEventBySlug(conn, slug);
-            if (!ev || !ev.active || !ev.template_id || ev.end_date < specialEvents.todayISO_MTY()) {
+            if (!ev || ev.admin_only || !ev.active || !ev.template_id || ev.end_date < specialEvents.todayISO_MTY()) {
                 return renderSpecialNotFound(res);
             }
 
@@ -2111,6 +2111,7 @@ router.post(
 
 // Los usa el asistente Bole para cotizar con la misma fórmula que la reserva
 router.getPricing = getPricing;
+router.adminTools = {getOrCreateTrip, insertReservationWithFolio, computeUsedSeats, moneyMXN};
 router.computeTotalsWithPricing = computeTotalsWithPricing;
 
 module.exports = router;

@@ -38,7 +38,7 @@
     %>
     <div class="tabs-card home-tabs admin-shell">
         <div class="home-tabs-head">
-            <%- include('partials/admin-title', { title: 'Especiales', icon: 'ferris-wheel', subtitle: 'Viajes con fecha, cupo y precio propios' }) %>
+            <%- include('partials/admin-title', { title: 'Especiales', icon: 'ferris-wheel', subtitle: 'Viajes con sus propias fechas, cupo y precio' }) %>
             <div class="home-tabs-tools">
                 <%- include('partials/admin-nav', { adminNav: 'especiales' }) %>
             </div>
@@ -52,160 +52,217 @@
                 <div class="esp-alert is-bad" role="alert"><%- include('partials/icon', { name: 'triangle-alert', size: 16 }) %> <%= err %></div>
             <% } %>
 
+            <%
+            const adminCount = events.filter((e) => e.admin_only).length;
+            const sorted = events.slice().sort((x, y) => Number(y.active) - Number(x.active));
+            const monterreyExists = events.some((e) => e.admin_only && /monterrey/i.test(e.to_label + ' ' + e.from_label));
+            const SHOWN = 8;
+            %>
+            <div class="evx-bar">
+                <p class="evx-count">
+                    <strong><%= events.length %></strong> <%= events.length === 1 ? 'viaje' : 'viajes' %>
+                    <% if (adminCount) { %><span class="subtle">· <%= adminCount %> solo para administradores</span><% } %>
+                </p>
+                <div class="evx-bar-actions">
+                    <% if (!monterreyExists) { %>
+                    <form method="POST" action="/admin/especiales/monterrey">
+                        <button class="btn btn-ghost btn-sm" type="submit" title="Crea la ida y el regreso con los datos del cartel">
+                            <%- include('partials/icon', { name: 'bus', size: 15 }) %> Crear viajes a Monterrey
+                        </button>
+                    </form>
+                    <% } %>
+                    <% if (events.length > 1) { %>
+                    <button class="btn btn-ghost btn-sm" type="button" data-evx-all aria-pressed="false">
+                        <%- include('partials/icon', { name: 'chevrons-down-up', size: 15 }) %> <span>Contraer todo</span>
+                    </button>
+                    <% } %>
+                    <button class="btn btn-wine btn-sm" type="button" data-open-new>
+                        <%- include('partials/icon', { name: 'plus', size: 15 }) %> Nuevo viaje
+                    </button>
+                </div>
+            </div>
+
             <% if (!events.length) { %>
-                <p class="muted">Aún no hay viajes especiales. Crea uno abajo.</p>
+                <div class="evx-empty">
+                    <%- include('partials/icon', { name: 'ferris-wheel', size: 24 }) %>
+                    <strong>Aún no hay viajes especiales</strong>
+                    <span>Crea uno con «Nuevo viaje».</span>
+                </div>
             <% } %>
 
-            <% events.forEach((ev) => {
+            <% sorted.forEach((ev) => {
                 const upcoming = ev.days.filter((d) => !d.past);
+                const past = ev.days.filter((d) => d.past);
                 const openDays = upcoming.filter((d) => d.trip_status === 'OPEN');
-                const seatsSold = ev.days.reduce((s, d) => s + (Number(d.used) || 0), 0);
-                const seatsLeft = openDays.reduce((s, d) => s + (Number(d.available) || 0), 0);
+                const seatsSold = ev.days.reduce((n, d) => n + (Number(d.used) || 0), 0);
+                const rows = upcoming.concat(past);
+                const weekdayNames = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+                const daysText = ev.weekdays.length ? ev.weekdays.map((n) => weekdayNames[n]).join(' y ') : 'todos los días';
+                const dayHref = (d) => ev.admin_only ? `/admin/especiales/dia/${d.date}` : (d.trip_id ? `/admin/trip/${d.trip_id}` : '');
             %>
-            <article class="esp-card <%= ev.active ? '' : 'is-inactive' %>" id="ev-<%= ev.id %>">
-                <header class="esp-head">
-                    <div class="esp-head-copy">
-                        <div class="esp-kicker">
-                            <%- include('partials/icon', { name: ev.icon, size: 14 }) %>
-                            <%= ev.range_label %>, <%= ev.from_label %> → <%= ev.to_label %>
-                        </div>
-                        <h3 class="esp-title"><%= ev.title %></h3>
-                        <div class="esp-meta subtle">
-                            <span class="mono">/especial/<%= ev.slug %></span>
-                        </div>
+            <article class="evx <%= ev.active ? '' : 'is-inactive' %>" id="ev-<%= ev.id %>" data-evx data-id="<%= ev.id %>" data-default="<%= ev.active ? 'open' : 'closed' %>">
+                <header class="evx-head">
+                    <button type="button" class="evx-toggle" data-evx-toggle aria-expanded="true" aria-controls="evx-body-<%= ev.id %>"
+                            title="Mostrar u ocultar los detalles de <%= ev.title %>">
+                        <span class="evx-ico"><%- include('partials/icon', { name: ev.icon, size: 18 }) %></span>
+                        <span class="evx-title">
+                            <h3><%= ev.title %></h3>
+                            <p>
+                                <%= ev.from_label %> → <%= ev.to_label %>
+                                <span class="evx-dot" aria-hidden="true"></span> <%= ev.range_label %>
+                                <span class="evx-dot" aria-hidden="true"></span> <%= daysText %>
+                            </p>
+                            <span class="evx-summary">
+                                <%= ev.depart_label %> · <%= mxn(ev.price_mxn) %> · <%= seatsSold %> <%= seatsSold === 1 ? 'reservado' : 'reservados' %> · <%= openDays.length %> <%= openDays.length === 1 ? 'fecha habilitada' : 'fechas habilitadas' %>
+                            </span>
+                        </span>
+                        <span class="evx-chev" aria-hidden="true"><%- include('partials/icon', { name: 'chevron-down', size: 18 }) %></span>
+                    </button>
+                    <div class="evx-tags">
+                        <span class="evx-pill <%= ev.admin_only ? 'is-admin' : '' %>">
+                            <%- include('partials/icon', { name: ev.admin_only ? 'lock' : 'globe', size: 13 }) %>
+                            <%= ev.admin_only ? 'Solo admin' : 'Público' %>
+                        </span>
+                        <span class="evx-pill <%= ev.active ? 'is-on' : 'is-off' %>"><%= ev.active ? 'Activo' : 'Inactivo' %></span>
                     </div>
-                    <div class="esp-head-actions">
-                        <span class="esp-pill <%= ev.active ? 'is-on' : '' %>"><%= ev.active ? 'Activo' : 'Inactivo' %></span>
+                    <div class="evx-actions">
+                        <% if (!ev.admin_only) { %>
                         <a class="btn-mini" href="/especial/<%= encodeURIComponent(ev.slug) %>" target="_blank" rel="noopener">
                             <%- include('partials/icon', { name: 'eye', size: 14 }) %> Ver en sitio
                         </a>
-                        <form method="POST" action="/admin/especiales/<%= ev.id %>/duplicate">
-                            <button class="btn-mini" type="submit" title="Crear una copia inactiva para otra ruta, horario o fechas">
-                                <%- include('partials/icon', { name: 'copy', size: 14 }) %> Duplicar
-                            </button>
-                        </form>
-                        <form method="POST" action="/admin/especiales/<%= ev.id %>/delete"
-                              data-confirm="Se borrará &quot;<%= ev.title %>&quot; con todas sus fechas. Esta acción no se puede deshacer. Si ya tiene reservas, no se podrá eliminar."
-                              data-confirm-title="Eliminar viaje especial"
-                              data-confirm-ok="Eliminar"
-                              data-confirm-tone="danger">
-                            <button class="btn-mini esp-danger" type="submit" title="Eliminar viaje (solo si no tiene reservas)">
-                                <%- include('partials/icon', { name: 'trash-2', size: 14 }) %> Eliminar
-                            </button>
-                        </form>
-                        <form method="POST" action="/admin/especiales/<%= ev.id %>/active"
-                              <% if (ev.active) { %>data-confirm="Dejará de verse y de poder reservarse en el sitio. Las reservas existentes no se modifican y puedes volver a activarlo cuando quieras."
-                              data-confirm-title="Desactivar &quot;<%= ev.title %>&quot;"
-                              data-confirm-ok="Desactivar"
-                              data-confirm-tone="danger"<% } %>>
-                            <input type="hidden" name="active" value="<%= ev.active ? '0' : '1' %>">
-                            <button class="btn-mini <%= ev.active ? 'esp-danger' : '' %>" type="submit">
-                                <%- include('partials/icon', { name: 'power', size: 14 }) %>
-                                <%= ev.active ? 'Desactivar' : 'Activar' %>
-                            </button>
-                        </form>
+                        <% } %>
+                        <details class="evx-menu">
+                            <summary class="btn-mini" aria-label="Más acciones de <%= ev.title %>">
+                                <%- include('partials/icon', { name: 'ellipsis', size: 16 }) %>
+                            </summary>
+                            <div class="evx-menu-pop">
+                                <form method="POST" action="/admin/especiales/<%= ev.id %>/active"
+                                      <% if (ev.active) { %>data-confirm="Dejará de verse y de poder reservarse. Las reservas existentes no se modifican y puedes volver a activarlo cuando quieras."
+                                      data-confirm-title="Desactivar &quot;<%= ev.title %>&quot;"
+                                      data-confirm-ok="Desactivar"
+                                      data-confirm-tone="danger"<% } %>>
+                                    <input type="hidden" name="active" value="<%= ev.active ? '0' : '1' %>">
+                                    <button type="submit"><%- include('partials/icon', { name: 'power', size: 15 }) %> <%= ev.active ? 'Desactivar' : 'Activar' %></button>
+                                </form>
+                                <form method="POST" action="/admin/especiales/<%= ev.id %>/duplicate">
+                                    <button type="submit"><%- include('partials/icon', { name: 'copy', size: 15 }) %> Duplicar</button>
+                                </form>
+                                <form method="POST" action="/admin/especiales/<%= ev.id %>/delete"
+                                      data-confirm="Se borrará &quot;<%= ev.title %>&quot; con todas sus fechas. Esta acción no se puede deshacer. Si ya tiene reservas, no se podrá eliminar."
+                                      data-confirm-title="Eliminar viaje especial"
+                                      data-confirm-ok="Eliminar"
+                                      data-confirm-tone="danger">
+                                    <button type="submit" class="is-danger"><%- include('partials/icon', { name: 'trash-2', size: 15 }) %> Eliminar</button>
+                                </form>
+                            </div>
+                        </details>
                     </div>
                 </header>
 
-                <ul class="esp-stats">
-                    <li>
-                        <span class="esp-stat-ico"><%- include('partials/icon', { name: 'clock', size: 16 }) %></span>
-                        <span class="esp-stat-copy">
-                            <strong><%= ev.depart_label %></strong>
-                            <small><%= ev.is_round_trip ? 'Regreso ' + ev.return_label : 'Viaje sencillo' %></small>
-                        </span>
-                    </li>
-                    <li>
-                        <span class="esp-stat-ico"><%- include('partials/icon', { name: 'banknote', size: 16 }) %></span>
-                        <span class="esp-stat-copy">
-                            <strong><%= mxn(ev.price_mxn) %></strong>
-                            <small>Por persona</small>
-                        </span>
-                    </li>
-                    <li>
-                        <span class="esp-stat-ico"><%- include('partials/icon', { name: 'users', size: 16 }) %></span>
-                        <span class="esp-stat-copy">
-                            <strong><%= seatsSold %> <span class="esp-stat-of">reservados</span></strong>
-                            <small><%= seatsLeft %> lugares libres</small>
-                        </span>
-                    </li>
-                    <li>
-                        <span class="esp-stat-ico"><%- include('partials/icon', { name: 'calendar-check', size: 16 }) %></span>
-                        <span class="esp-stat-copy">
-                            <strong><%= openDays.length %>/<%= upcoming.length %> <span class="esp-stat-of">fechas</span></strong>
-                            <small><%= ev.capacity_passengers %> lugares por fecha</small>
-                        </span>
-                    </li>
-                </ul>
+                <div class="evx-body" id="evx-body-<%= ev.id %>">
 
-                <details class="esp-edit">
+                <dl class="evx-kpis">
+                    <div>
+                        <dt>Salida</dt>
+                        <dd><%= ev.depart_label %></dd>
+                        <small><%= ev.via_label ? (ev.via_mode === 'drop' ? 'Se baja en ' + ev.via_label : ev.via_label + ' ' + ev.via_label_time) : (ev.is_round_trip ? 'Regreso ' + ev.return_label : 'Viaje sencillo') %></small>
+                    </div>
+                    <div>
+                        <dt>Precio</dt>
+                        <dd><%= mxn(ev.price_mxn) %></dd>
+                        <small><%= ev.via_label && ev.via_price_mxn !== null ? mxn(ev.via_price_mxn) + ' con ' + ev.via_label : 'Por persona' %></small>
+                    </div>
+                    <div>
+                        <dt>Reservados</dt>
+                        <dd><%= seatsSold %></dd>
+                        <small><%= ev.capacity_passengers %> lugares por fecha</small>
+                    </div>
+                    <div>
+                        <dt>Fechas</dt>
+                        <dd><%= openDays.length %><span class="evx-of">/<%= upcoming.length %></span></dd>
+                        <small><%= ev.min_fill_pct ? 'Sale con ' + ev.min_fill_pct + '% de lugares' : 'Habilitadas de las próximas' %></small>
+                    </div>
+                </dl>
+
+                <details class="evx-edit">
                     <summary>
-                        <%- include('partials/icon', { name: 'pencil', size: 14 }) %> Editar datos del viaje
-                        <%- include('partials/icon', { name: 'chevron-down', size: 14, icoClass: 'esp-chevron' }) %>
+                        <%- include('partials/icon', { name: 'pencil', size: 15 }) %> Editar datos del viaje
+                        <%- include('partials/icon', { name: 'chevron-down', size: 15, icoClass: 'esp-chevron' }) %>
                     </summary>
                     <%- include('partials/special-event-form', { ev, action: `/admin/especiales/${ev.id}`, submitLabel: 'Guardar cambios', maxCap, iconChoices }) %>
                 </details>
 
-                <div class="esp-days-head">
-                    <h4 class="esp-days-title">Fechas</h4>
-                    <span class="esp-legend subtle" aria-hidden="true">
-                        <span class="esp-dot is-ok"></span> Con reservas
-                        <span class="esp-dot is-tight"></span> Casi lleno
-                        <span class="esp-dot is-full"></span> Lleno
-                    </span>
+                <% if (!rows.length) { %>
+                    <p class="evx-none">No hay fechas con salida en este rango.</p>
+                <% } else { %>
+                <div class="evx-table-wrap">
+                    <table class="evx-table" data-evx-table>
+                        <thead>
+                            <tr><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col">Ocupación</th><th scope="col" class="evx-th-act"><span class="visually-hidden">Acciones</span></th></tr>
+                        </thead>
+                        <tbody>
+                            <% rows.forEach((day, i) => {
+                                const occ = occupancy(day.used, day.capacity);
+                                const enabled = day.trip_status === 'OPEN';
+                                const extra = i >= SHOWN;
+                                const href = dayHref(day);
+                            %>
+                            <tr class="<%= day.past ? 'is-past' : '' %> <%= enabled ? '' : 'is-off' %>" <%= extra ? 'data-extra hidden' : '' %>>
+                                <th scope="row">
+                                    <span class="evx-wd"><%= day.weekday %></span>
+                                    <strong><%= day.day %> <%= day.month %></strong>
+                                </th>
+                                <td>
+                                    <span class="evx-state is-<%= day.past ? 'past' : (!enabled ? 'off' : occ.tone) %>">
+                                        <% if (day.past) { %>Pasada<% } else if (!enabled) { %>Deshabilitada<% } else { %><%= occ.status %><% } %>
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="evx-occ">
+                                        <span class="evx-bar-track is-<%= occ.tone %>" role="img" aria-label="<%= occ.u %> de <%= occ.c %> lugares"><span style="width: <%= occ.pct %>%"></span></span>
+                                        <span class="mono"><%= occ.u %>/<%= occ.c %></span>
+                                    </div>
+                                </td>
+                                <td class="evx-td-act">
+                                    <% if (href && (ev.admin_only || occ.u > 0)) { %>
+                                    <a class="btn-mini" href="<%= href %>">
+                                        <%- include('partials/icon', { name: ev.admin_only ? 'ticket' : 'users', size: 14 }) %>
+                                        <%= ev.admin_only ? 'Reservas' : 'Pasajeros' %>
+                                    </a>
+                                    <% } %>
+                                    <% if (!day.past) { %>
+                                    <form method="POST" action="/admin/especiales/<%= ev.id %>/day"
+                                          <% if (enabled && occ.u > 0) { %>data-confirm="Se cancelarán las reservas sin pagar de esta fecha. Las reservas ya pagadas no se tocan."
+                                          data-confirm-title="Deshabilitar <%= day.long %>"
+                                          data-confirm-ok="Deshabilitar"
+                                          data-confirm-tone="danger"<% } %>>
+                                        <input type="hidden" name="date" value="<%= day.date %>">
+                                        <input type="hidden" name="enabled" value="<%= enabled ? '0' : '1' %>">
+                                        <button class="btn-mini evx-icon-btn <%= enabled ? 'is-danger' : 'is-enable' %>" type="submit"
+                                                title="<%= enabled ? 'Deshabilitar esta fecha' : 'Habilitar esta fecha' %>"
+                                                aria-label="<%= enabled ? 'Deshabilitar' : 'Habilitar' %> <%= day.long %>">
+                                            <%- include('partials/icon', { name: enabled ? 'ban' : 'circle-check', size: 15 }) %>
+                                        </button>
+                                    </form>
+                                    <% } %>
+                                </td>
+                            </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                    <% if (rows.length > SHOWN) { %>
+                    <button type="button" class="evx-more" data-evx-more data-total="<%= rows.length %>" aria-expanded="false">
+                        Ver las <%= rows.length - SHOWN %> fechas restantes<%= past.length ? ' (incluye ' + past.length + ' pasadas)' : '' %>
+                        <%- include('partials/icon', { name: 'chevron-down', size: 14 }) %>
+                    </button>
+                    <% } %>
                 </div>
-
-                <% if (!ev.days.length) { %>
-                    <p class="muted">Sin fechas en el rango.</p>
                 <% } %>
-                <div class="esp-days">
-                    <% ev.days.forEach((day) => {
-                        const occ = occupancy(day.used, day.capacity);
-                        const enabled = day.trip_status === 'OPEN';
-                    %>
-                    <div class="esp-day is-<%= occ.tone %> <%= enabled ? '' : 'is-off' %> <%= day.past ? 'is-past' : '' %>">
-                        <div class="esp-day-top">
-                            <div class="esp-day-date">
-                                <span class="esp-day-wd"><%= day.weekday %></span>
-                                <strong><%= day.day %> <%= day.month %></strong>
-                            </div>
-                            <span class="esp-day-status">
-                                <% if (day.past) { %>Pasada<% } else if (!enabled) { %>Deshabilitada<% } else { %><%= occ.status %><% } %>
-                            </span>
-                        </div>
-                        <div class="esp-day-meter">
-                            <span class="esp-day-bar" style="--w:<%= occ.pct %>%"><span></span></span>
-                            <span class="esp-day-cap mono"><%= occ.u %>/<%= occ.c %></span>
-                        </div>
-                        <div class="esp-day-actions">
-                            <% if (day.trip_id && occ.u > 0) { %>
-                                <a class="btn-mini" href="/admin/trip/<%= day.trip_id %>">
-                                    <%- include('partials/icon', { name: 'users', size: 13 }) %> Pasajeros
-                                </a>
-                            <% } %>
-                            <% if (!day.past) { %>
-                                <form method="POST" action="/admin/especiales/<%= ev.id %>/day"
-                                      <% if (enabled && occ.u > 0) { %>data-confirm="Se cancelarán las reservas sin pagar de esta fecha. Las reservas ya pagadas no se tocan."
-                                      data-confirm-title="Deshabilitar <%= day.long %>"
-                                      data-confirm-ok="Deshabilitar"
-                                      data-confirm-tone="danger"<% } %>>
-                                    <input type="hidden" name="date" value="<%= day.date %>">
-                                    <input type="hidden" name="enabled" value="<%= enabled ? '0' : '1' %>">
-                                    <button class="btn-mini <%= enabled ? 'esp-danger' : 'esp-enable' %>" type="submit"
-                                            aria-label="<%= enabled ? 'Deshabilitar' : 'Habilitar' %> <%= day.long %>">
-                                        <%- include('partials/icon', { name: enabled ? 'ban' : 'circle-check', size: 13 }) %>
-                                        <%= enabled ? 'Deshabilitar' : 'Habilitar' %>
-                                    </button>
-                                </form>
-                            <% } %>
-                        </div>
-                    </div>
-                    <% }) %>
                 </div>
             </article>
             <% }) %>
 
-            <details class="esp-card esp-new" <%= events.length ? '' : 'open' %>>
+            <details class="evx evx-new" id="nuevo" <%= events.length ? '' : 'open' %>>
                 <summary>
                     <%- include('partials/icon', { name: 'plus', size: 16 }) %> Nuevo viaje especial
                     <%- include('partials/icon', { name: 'chevron-down', size: 14, icoClass: 'esp-chevron' }) %>
@@ -322,6 +379,86 @@
 
             document.addEventListener("click", (e) => {
                 if (!picker.contains(e.target)) close(false);
+            });
+        });
+    })();
+</script>
+<script>
+    (function () {
+        document.querySelectorAll('[data-evx-more]').forEach(function (btn) {
+            var table = btn.closest('.evx-table-wrap').querySelector('[data-evx-table]');
+            var rows = table.querySelectorAll('tr[data-extra]');
+            var label = btn.firstChild.textContent;
+            btn.addEventListener('click', function () {
+                var open = btn.getAttribute('aria-expanded') !== 'true';
+                rows.forEach(function (r) { r.hidden = !open; });
+                btn.setAttribute('aria-expanded', String(open));
+                btn.classList.toggle('is-open', open);
+                btn.firstChild.textContent = open ? 'Ocultar fechas ' : label;
+            });
+        });
+        // Eventos plegables: se recuerda cuales dejaste cerrados; los inactivos empiezan cerrados
+        (function () {
+            var KEY = 'especiales:cerrados';
+            var cards = Array.prototype.slice.call(document.querySelectorAll('[data-evx]'));
+            var allBtn = document.querySelector('[data-evx-all]');
+            var saved = null;
+            try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+            function save() {
+                try {
+                    localStorage.setItem(KEY, JSON.stringify(cards.filter(function (c) { return c.classList.contains('is-collapsed'); })
+                        .map(function (c) { return c.dataset.id; })));
+                } catch (e) { /* sin almacenamiento */ }
+            }
+            function setState(card, closed) {
+                card.classList.toggle('is-collapsed', closed);
+                var btn = card.querySelector('[data-evx-toggle]');
+                btn.setAttribute('aria-expanded', String(!closed));
+                card.querySelector('.evx-body').hidden = closed;
+            }
+            function syncAll() {
+                if (!allBtn) return;
+                var allClosed = cards.every(function (c) { return c.classList.contains('is-collapsed'); });
+                allBtn.setAttribute('aria-pressed', String(allClosed));
+                allBtn.querySelector('span').textContent = allClosed ? 'Expandir todo' : 'Contraer todo';
+            }
+            cards.forEach(function (c) {
+                var closed = saved ? saved.indexOf(c.dataset.id) !== -1 : c.dataset.default === 'closed';
+                setState(c, closed);
+                c.querySelector('[data-evx-toggle]').addEventListener('click', function () {
+                    setState(c, !c.classList.contains('is-collapsed'));
+                    save(); syncAll();
+                });
+            });
+            // Si llegas a un evento concreto (#ev-3) se abre
+            var target = location.hash && document.querySelector(location.hash);
+            if (target && target.matches('[data-evx]')) { setState(target, false); save(); }
+            if (allBtn) allBtn.addEventListener('click', function () {
+                var close = allBtn.getAttribute('aria-pressed') !== 'true';
+                cards.forEach(function (c) { setState(c, close); });
+                save(); syncAll();
+            });
+            syncAll();
+        })();
+        var openNew = document.querySelector('[data-open-new]');
+        var box = document.getElementById('nuevo');
+        if (openNew && box) openNew.addEventListener('click', function () {
+            box.open = true;
+            box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            var first = box.querySelector('input[name="title"]');
+            if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 250);
+        });
+        // Menú "Más": uno abierto a la vez, se cierra al hacer clic fuera o con Escape
+        var menus = document.querySelectorAll('.evx-menu');
+        document.addEventListener('click', function (e) {
+            menus.forEach(function (m) { if (m.open && !m.contains(e.target)) m.open = false; });
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') menus.forEach(function (m) { m.open = false; });
+        });
+        menus.forEach(function (m) {
+            m.addEventListener('toggle', function () {
+                if (m.open) menus.forEach(function (o) { if (o !== m) o.open = false; });
             });
         });
     })();

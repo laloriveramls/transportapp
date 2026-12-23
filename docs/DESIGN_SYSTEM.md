@@ -116,6 +116,8 @@ Escala de 4 px: `--space-1` .25 · `--space-2` .5 · `--space-3` .75 · `--space
 - **Controles** (botones, pastillas, buscadores, campos, selectores, etiquetas de estado, avisos, pestañas del menú y el recuadro que envuelve la página): `--ui-radius`.
 - **Datos** (tablas, listas de reservas, franjas de resumen, filtros por estado con cifras, días de la semana, recuadros de «sin resultados»): esquinas rectas, `border-radius: 0`.
 - **Indicadores** (puntos, medidores, barras de avance, interruptores): circulares, como en la tabla de Forma.
+- **Ida y vuelta:** la etiqueta `.admin-leg` (Ida en vino, Vuelta en púrpura, esquinas rectas) acompaña la ruta en Registros y el nombre en la pantalla de la salida; viene de `round_trip_leg`.
+- **Banner en celular** (≤720 px): una sola fila con el logo y los botones Inicio y Salir compactos, para que el contenido empiece arriba.
 - Para sobreescribir un estilo heredado de `home.css` (por ejemplo `.home-tabs .nav-tabs.home-seg`) hay que igualar o superar su especificidad.
 
 ## Bole (asistente)
@@ -136,11 +138,23 @@ Estilos en `public/css/bole-chat.css`; lógica en `public/js/bole-chat.js`, `bol
 
 ## Temporadas
 
-Navidad y Año Nuevo se calculan por solicitud en `src/season.js`; Año Nuevo reemplaza a Navidad.
+Navidad, Año Nuevo, Día de Reyes y San Valentín se calculan por solicitud en `src/season.js`; Año Nuevo reemplaza a Navidad y Reyes y San Valentín reemplazan a ambas mientras duran.
+
+- Día de Reyes: del 2 al 6 de enero (`public/css/reyes.css`: oro y púrpura, Estrella de Belén, polvo dorado, corona sobre el logo). San Valentín: del 7 al 14 de febrero (`public/css/san-valentin.css`: corazones rosa, corazón sobre el logo). Se fuerzan con `HOME_REYES=1` y `HOME_SAN_VALENTIN=1`.
+- Comparten la base `tp-*` (cielo `partials/temporada-hero`, adorno `temporada-hat`, saludo `temporada-saludo`, adorno de la camioneta `temporada-auto` y la caravana de los Reyes Magos `temporada-reyes-caravana`); en `<body>` llevan `is-reyes` o `is-san-valentin`. Iconos: `crown`, `star` y `heart` de Lucide.
 
 - Todas las páginas con banner incluyen `partials/season-head` (hoja de estilos de la temporada) y `partials/season-hero` (decoración del banner), y ponen `seasonClass` en el `<body>`. Así los banners se sincronizan solos.
 - El saludo de la portada usa cristal oscuro con el icono en círculo vino; sin subtítulo.
 - Lo decorativo (gorro, fuegos artificiales, letrero del año) vive en los CSS de temporada, nunca en las hojas de página.
+
+### Viajes especiales (Especiales, Viaje del día, Salida)
+
+- **Lista** (`.evx`): un panel por viaje con encabezado (icono en cuadro, nombre, ruta y días, etiquetas «Solo admin» o «Público» y «Activo»), franja de cuatro indicadores (`.evx-kpis`) y tabla de fechas (`.evx-table`). Esquinas rectas; etiquetas y botones a `--ui-radius`.
+- **Acciones secundarias** (Activar, Duplicar, Eliminar) van en el menú «Más» (`.evx-menu`, un `<details>`); Eliminar en rojo y con confirmación. Habilitar o deshabilitar una fecha es un botón de solo icono con `title` y `aria-label`.
+- **Fechas:** una fila de 56 px por fecha (fecha, estado, ocupación con barra, acciones). Se muestran 8 y el resto queda tras «Ver las N fechas restantes»; las pasadas van al final.
+- **Formularios largos:** lo esencial arriba y lo demás en secciones plegables (`.esp-more`) con icono y chevron de Lucide; nunca el triángulo nativo de `<details>`. Los campos numéricos no muestran las flechas nativas.
+- **Viaje del día** (`.dia-leg`): una tarjeta por tramo (ida y regreso) con estado, lugares, tarifas y reservas por parada. Indicador de salida (`.trip-go`) en verde si ya se realiza y en ámbar si faltan lugares.
+- **Selección:** opciones tipo chip (`.trip-chip-opt`) y fechas seleccionadas se rellenan de vino con texto blanco; nunca anillo ni sombra de color.
 
 ## Patrones de página
 

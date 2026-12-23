@@ -195,6 +195,7 @@ router.get("/ticket/:code", requireDb, async (req, res) => {
     if (Number(row.special_event_id || 0)) {
         try {
             specialEvent = await specialEvents.getEventById(pool, row.special_event_id);
+            if (specialEvent) row.depart_time = specialEvents.departTimeForStop(specialEvent, row.from_stop);
         } catch {
         }
     }
@@ -277,7 +278,8 @@ router.get("/ticket/:code/pdf", requireDb, async (req, res) => {
 
                 t.trip_date,
                 dt.direction,
-                dt.depart_time
+                dt.depart_time,
+                dt.special_event_id
             FROM transporte_tickets tk
                      JOIN transporte_reservations r ON r.id = tk.reservation_id
                      JOIN transporte_trips t ON t.id = r.trip_id
@@ -289,6 +291,15 @@ router.get("/ticket/:code/pdf", requireDb, async (req, res) => {
     );
 
     if (!row) return res.status(404).send("Ticket no encontrado.");
+
+    // Viajes con parada intermedia: quien aborda ahi sale a la hora de esa parada.
+    if (Number(row.special_event_id || 0)) {
+        try {
+            const ev = await specialEvents.getEventById(pool, row.special_event_id);
+            if (ev) row.depart_time = specialEvents.departTimeForStop(ev, row.from_stop);
+        } catch {
+        }
+    }
 
     const baseUrl = buildBaseUrl(req);
     const url = `${baseUrl}/ticket/${row.code}`;

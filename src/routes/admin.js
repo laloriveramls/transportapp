@@ -485,6 +485,11 @@ router.get("/trip/:tripId", requireAdmin, requireDb, async (req, res) => {
         const previewSum = (list) => list.reduce((n, x) => n + Number(x.amount_total_mxn || 0), 0);
         return res.render("admin_trip", {
             trip: preview.trip,
+            adminEvent: null,
+            dayLegs: [],
+            pairInfo: null,
+            msg: "",
+            err: "",
             reservations,
             tripPaidMxn: previewSum(preview.reservations.filter((x) => x.status === "PAID")),
             tripPendingMxn: previewSum(preview.reservations.filter((x) =>
@@ -501,6 +506,8 @@ router.get("/trip/:tripId", requireAdmin, requireDb, async (req, res) => {
         `
             SELECT t.id                                          AS trip_id,
                    t.trip_date,
+                   t.template_id,
+                   dt.special_event_id,
                    dt.direction,
                    dt.depart_time,
                    se.title                                      AS special_title,
@@ -517,10 +524,24 @@ router.get("/trip/:tripId", requireAdmin, requireDb, async (req, res) => {
     );
     if (!trip) return res.status(404).send("Salida no encontrada.");
 
+    // Viajes solo-admin (ej. Llera a Monterrey): la salida usa la ruta del evento y ofrece capturar reservas.
+    let adminEvent = null;
+    if (Number(trip.special_event_id || 0)) {
+        const ev = await specialEvents.getEventById(pool, trip.special_event_id);
+        if (ev?.admin_only) adminEvent = ev;
+    }
+
     const [reservations] = await pool.query(
         `
             SELECT r.*,
                    (SELECT tk.code FROM transporte_tickets tk WHERE tk.reservation_id = r.id LIMIT 1) AS ticket_code,
+                   (SELECT pr.trip_id FROM transporte_reservations pr
+                    WHERE pr.round_trip_group = r.round_trip_group AND pr.id <> r.id LIMIT 1) AS partner_trip_id,
+                   (SELECT CONCAT('RES-', DATE_FORMAT(pt.trip_date,'%Y%m%d'), '-', LPAD(COALESCE(NULLIF(pr.daily_seq,0), pr.id),3,'0'))
+                    FROM transporte_reservations pr JOIN transporte_trips pt ON pt.id = pr.trip_id
+                    WHERE pr.round_trip_group = r.round_trip_group AND pr.id <> r.id LIMIT 1) AS partner_folio,
+                   (SELECT pr.status FROM transporte_reservations pr
+                    WHERE pr.round_trip_group = r.round_trip_group AND pr.id <> r.id LIMIT 1) AS partner_status,
       GROUP_CONCAT(p.passenger_name ORDER BY p.id SEPARATOR ', ') AS passenger_names,
       COUNT(p.id) AS passenger_count
             FROM transporte_reservations r
@@ -552,6 +573,11 @@ router.get("/trip/:tripId", requireAdmin, requireDb, async (req, res) => {
 
     res.render("admin_trip", {
         trip,
+        adminEvent,
+        dayLegs: adminEvent ? await adminDayLegs(toISODateLocal(trip.trip_date)) : [],
+        pairInfo: adminEvent ? await pairInfoFor(adminEvent, toISODateLocal(trip.trip_date)) : null,
+        msg: String(req.query.msg || ""),
+        err: String(req.query.err || ""),
         reservations,
         tripPaidMxn: Number(money?.paid_mxn || 0),
         tripPendingMxn: Number(money?.pending_mxn || 0),
@@ -564,41 +590,34 @@ router.get("/trip/:tripId", requireAdmin, requireDb, async (req, res) => {
 });
 
 /* =========================================================
-   ÚLTIMOS REGISTROS
+   REGISTROS: filtros compartidos por la lista y la exportación
 ========================================================= */
-router.get("/recent", requireAdmin, requireDb, async (req, res) => {
-    const qRaw = String(req.query.q || "").trim();
-    const q = qRaw ? qRaw : null;
+const RECENT_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-    const pageSize = Math.max(10, Math.min(200, Number(req.query.pageSize || 25)));
-    const pageReq = Math.max(1, Number(req.query.page || 1));
+function parseRecentFilters(query) {
+    const qRaw = String(query.q || "").trim();
+    const pmRaw = String(query.pm || "").trim().toUpperCase();
+    const stRaw = String(query.st || "").trim().toUpperCase();
+    const tipoRaw = String(query.tipo || "").trim().toUpperCase();
+    const rutaRaw = String(query.ruta || "").trim().toUpperCase();
+    const desde = RECENT_DATE_RE.test(String(query.desde || "")) ? String(query.desde) : "";
+    const hasta = RECENT_DATE_RE.test(String(query.hasta || "")) ? String(query.hasta) : "";
+    return {
+        qRaw,
+        q: qRaw ? qRaw : null,
+        // I only allow known filter values to keep queries safe and predictable.
+        pm: ["TAQUILLA", "TRANSFERENCIA", "ONLINE"].includes(pmRaw) ? pmRaw : null,
+        st: ["PAID", "PAY_AT_BOARDING", "PENDING_PAYMENT", "CANCELLED"].includes(stRaw) ? stRaw : null,
+        tipo: ["PASSENGER", "PACKAGE"].includes(tipoRaw) ? tipoRaw : "",
+        ruta: ["VIC_TO_LLE", "LLE_TO_VIC"].includes(rutaRaw) ? rutaRaw : "",
+        desde,
+        hasta,
+        rt: String(query.rt || "") === "1" ? "1" : "",
+    };
+}
 
-    // I only allow known filter values to keep queries safe and predictable.
-    const pmRaw = String(req.query.pm || "").trim().toUpperCase();
-    const pm = ["TAQUILLA", "TRANSFERENCIA", "ONLINE"].includes(pmRaw) ? pmRaw : null;
-    const stRaw = String(req.query.st || "").trim().toUpperCase();
-    const st = ["PAID", "PAY_AT_BOARDING", "PENDING_PAYMENT", "CANCELLED"].includes(stRaw) ? stRaw : null;
-
-    if (isPreviewMode()) {
-        const preview = previewRecent({q: qRaw, pm: pm || "", st: st || "", page: pageReq, pageSize});
-        return res.render("admin_recent", {
-            q: qRaw,
-            pm: pm || "",
-            st: st || "",
-            allCount: preview.allCount,
-            recentRows: preview.recentRows,
-            directionLabel,
-            page: preview.page,
-            pageSize: preview.pageSize,
-            total: preview.total,
-            totalPages: preview.totalPages,
-            pages: preview.pages,
-            from: preview.from,
-            to: preview.to,
-            statusCounts: preview.statusCounts,
-        });
-    }
-
+function buildRecentWhere(f) {
+    const {q, pm, st} = f;
     const folioExpr = `CONCAT('RES-', DATE_FORMAT(t.trip_date,'%Y%m%d'), '-', LPAD(COALESCE(NULLIF(r.daily_seq,0), r.id),3,'0'))`;
     const phoneDigitsExpr =
         `REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(r.phone,''),' ',''),'-',''),'(',''),')',''),'+','')`;
@@ -644,6 +663,27 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
         params.push(pm);
     }
 
+    // Filtros extra: fecha del viaje, tipo, ruta y solo ida y vuelta
+    if (f.desde) {
+        where.push(`t.trip_date >= ?`);
+        params.push(f.desde);
+    }
+    if (f.hasta) {
+        where.push(`t.trip_date <= ?`);
+        params.push(f.hasta);
+    }
+    if (f.tipo) {
+        where.push(`r.type = ?`);
+        params.push(f.tipo);
+    }
+    if (f.ruta) {
+        where.push(`dt.direction = ?`);
+        params.push(f.ruta);
+    }
+    if (f.rt) {
+        where.push(`r.round_trip_group IS NOT NULL`);
+    }
+
     // Los conteos por estado ignoran el filtro de estado para que cada pestaña muestre su total.
     const countsWhereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
     const countsParams = [...params];
@@ -654,6 +694,96 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
     }
 
     const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+
+    return {folioExpr, where, params, countsWhereSql, countsParams, whereSql};
+}
+
+function recentBaseSql(folioExpr) {
+    return `
+            SELECT r.id,
+                   r.type,
+                   r.status,
+                   r.customer_name,
+                   r.phone,
+                   r.payment_method,
+                   r.transfer_ref,
+                   r.seats,
+                   r.package_details,
+                   r.amount_total_mxn,
+                   r.created_at,
+                   r.round_trip_group,
+                   r.round_trip_leg,
+                   UNIX_TIMESTAMP(r.created_at) AS created_unix,
+
+                   t.id           AS trip_id,
+                   t.trip_date,
+                   dt.direction,
+                   dt.depart_time,
+
+                   (${folioExpr}) AS folio,
+                   (SELECT pr.trip_id FROM transporte_reservations pr
+                    WHERE pr.round_trip_group = r.round_trip_group AND pr.id <> r.id LIMIT 1) AS partner_trip_id,
+                   (SELECT CONCAT('RES-', DATE_FORMAT(pt.trip_date,'%Y%m%d'), '-', LPAD(COALESCE(NULLIF(pr.daily_seq,0), pr.id),3,'0'))
+                    FROM transporte_reservations pr JOIN transporte_trips pt ON pt.id = pr.trip_id
+                    WHERE pr.round_trip_group = r.round_trip_group AND pr.id <> r.id LIMIT 1) AS partner_folio,
+                   (SELECT pr.status FROM transporte_reservations pr
+                    WHERE pr.round_trip_group = r.round_trip_group AND pr.id <> r.id LIMIT 1) AS partner_status,
+
+                   (SELECT tk.code
+                    FROM transporte_tickets tk
+                    WHERE tk.reservation_id = r.id
+                                     LIMIT 1) AS ticket_code,
+
+      COALESCE(rp.passenger_names, '') AS passenger_names,
+      COALESCE(rp.passenger_count, 0) AS passenger_count
+
+            FROM transporte_reservations r
+                JOIN transporte_trips t
+            ON t.id = r.trip_id
+                JOIN transporte_departure_templates dt ON dt.id = t.template_id
+                LEFT JOIN (
+                SELECT
+                reservation_id,
+                GROUP_CONCAT(passenger_name ORDER BY id SEPARATOR ', ') AS passenger_names,
+                COUNT (*) AS passenger_count
+                FROM transporte_reservation_passengers
+                GROUP BY reservation_id
+                ) rp ON rp.reservation_id = r.id
+`;
+}
+
+/* =========================================================
+   ÚLTIMOS REGISTROS
+========================================================= */
+router.get("/recent", requireAdmin, requireDb, async (req, res) => {
+    const f = parseRecentFilters(req.query);
+    const {qRaw, q, pm, st} = f;
+
+    const pageSize = Math.max(10, Math.min(200, Number(req.query.pageSize || 25)));
+    const pageReq = Math.max(1, Number(req.query.page || 1));
+
+
+    if (isPreviewMode()) {
+        const preview = previewRecent({q: qRaw, pm: pm || "", st: st || "", page: pageReq, pageSize});
+        return res.render("admin_recent", {
+            q: qRaw,
+            pm: pm || "",
+            st: st || "",
+            allCount: preview.allCount,
+            recentRows: preview.recentRows,
+            directionLabel,
+            page: preview.page,
+            pageSize: preview.pageSize,
+            total: preview.total,
+            totalPages: preview.totalPages,
+            pages: preview.pages,
+            from: preview.from,
+            to: preview.to,
+            statusCounts: preview.statusCounts,
+        });
+    }
+
+    const {folioExpr, where, params, countsWhereSql, countsParams, whereSql} = buildRecentWhere(f);
 
     const [statusRows] = await pool.query(
         `
@@ -699,46 +829,7 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
 
     const [recentRows] = await pool.query(
         `
-            SELECT r.id,
-                   r.type,
-                   r.status,
-                   r.customer_name,
-                   r.phone,
-                   r.payment_method,
-                   r.transfer_ref,
-                   r.seats,
-                   r.package_details,
-                   r.amount_total_mxn,
-                   r.created_at,
-                   UNIX_TIMESTAMP(r.created_at) AS created_unix,
-
-                   t.id           AS trip_id,
-                   t.trip_date,
-                   dt.direction,
-                   dt.depart_time,
-
-                   (${folioExpr}) AS folio,
-
-                   (SELECT tk.code
-                    FROM transporte_tickets tk
-                    WHERE tk.reservation_id = r.id
-                                     LIMIT 1) AS ticket_code,
-
-      COALESCE(rp.passenger_names, '') AS passenger_names,
-      COALESCE(rp.passenger_count, 0) AS passenger_count
-
-            FROM transporte_reservations r
-                JOIN transporte_trips t
-            ON t.id = r.trip_id
-                JOIN transporte_departure_templates dt ON dt.id = t.template_id
-                LEFT JOIN (
-                SELECT
-                reservation_id,
-                GROUP_CONCAT(passenger_name ORDER BY id SEPARATOR ', ') AS passenger_names,
-                COUNT (*) AS passenger_count
-                FROM transporte_reservation_passengers
-                GROUP BY reservation_id
-                ) rp ON rp.reservation_id = r.id
+            ${recentBaseSql(folioExpr)}
                 ${whereSql}
             ORDER BY r.created_at DESC
                 LIMIT ?
@@ -754,6 +845,11 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
         q: qRaw,
         pm: pm || "",
         st: st || "",
+        desde: f.desde,
+        hasta: f.hasta,
+        tipo: f.tipo,
+        ruta: f.ruta,
+        rt: f.rt,
         allCount,
         recentRows,
         directionLabel,
@@ -767,6 +863,72 @@ router.get("/recent", requireAdmin, requireDb, async (req, res) => {
         statusCounts,
     });
 
+});
+
+/* Exporta a Excel (CSV) lo mismo que muestra Registros con sus filtros, sin paginar. */
+const CSV_LABEL_STATUS = {PAID: "Pagado", CANCELLED: "Cancelado", PENDING_PAYMENT: "Pendiente", PAY_AT_BOARDING: "Por cobrar"};
+const CSV_LABEL_METHOD = {TAQUILLA: "Taquilla", TRANSFERENCIA: "Transferencia", ONLINE: "En línea"};
+
+function csvCell(value, {text = false} = {}) {
+    let v = value == null ? "" : String(value);
+    // Evita que Excel interprete texto del cliente como fórmula.
+    if (text && /^[=+\-@\t\r]/.test(v)) v = `'${v}`;
+    return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+}
+
+router.get("/recent/export", requireAdmin, requireDb, async (req, res) => {
+    if (isPreviewMode()) return res.status(404).send("Sin base de datos.");
+
+    const f = parseRecentFilters(req.query);
+    const {folioExpr, whereSql, params} = buildRecentWhere(f);
+
+    const [rows] = await pool.query(
+        `
+            ${recentBaseSql(folioExpr)}
+                ${whereSql}
+            ORDER BY r.created_at DESC
+                LIMIT 20000
+        `,
+        params
+    );
+
+    const dayFmt = new Intl.DateTimeFormat("en-CA", {timeZone: "America/Monterrey"});
+    const hourFmt = new Intl.DateTimeFormat("es-MX", {timeZone: "America/Monterrey", hour: "numeric", minute: "2-digit", hour12: true});
+    const {time12} = require("../timeFormat");
+
+    const header = ["Folio", "Capturada", "Cliente", "Teléfono", "Tipo", "Pasajeros", "Ruta", "Fecha del viaje", "Hora de salida",
+        "Importe MXN", "Método de pago", "Estado", "Referencia", "Boleto", "Tramo", "Folio del otro tramo", "Detalle del paquete"];
+    const lines = [header.map((h) => csvCell(h)).join(",")];
+
+    for (const r of rows) {
+        const unix = Number(r.created_unix || 0);
+        const created = unix ? new Date(unix * 1000) : null;
+        const total = r.amount_total_mxn == null ? "" : Number(r.amount_total_mxn).toFixed(2);
+        lines.push([
+            csvCell(r.folio),
+            csvCell(created ? `${dayFmt.format(created)} ${hourFmt.format(created)}` : ""),
+            csvCell(r.customer_name, {text: true}),
+            csvCell(r.phone, {text: true}),
+            csvCell(r.type === "PACKAGE" ? "Paquete" : "Pasajero"),
+            csvCell(r.passenger_names, {text: true}),
+            csvCell(directionLabel(r.direction)),
+            csvCell(String(r.trip_date || "").slice(0, 10)),
+            csvCell(time12(r.depart_time)),
+            csvCell(total),
+            csvCell(CSV_LABEL_METHOD[String(r.payment_method || "").toUpperCase()] || r.payment_method || ""),
+            csvCell(CSV_LABEL_STATUS[String(r.status || "")] || r.status || ""),
+            csvCell(r.transfer_ref, {text: true}),
+            csvCell(r.ticket_code),
+            csvCell(r.round_trip_leg === "BACK" ? "Vuelta" : (r.round_trip_leg === "OUT" ? "Ida" : "")),
+            csvCell(r.partner_folio),
+            csvCell(r.package_details, {text: true}),
+        ].join(","));
+    }
+
+    const stamp = dayFmt.format(new Date()).replace(/-/g, "");
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="registros-${stamp}.csv"`);
+    return res.send("﻿" + lines.join("\r\n") + "\r\n");
 });
 
 /* =========================================================
@@ -1533,6 +1695,13 @@ function parseSpecialEventForm(body) {
         capacity_passengers: Number.parseInt(body.capacity_passengers, 10),
         price_mxn: Math.round(Number(body.price_mxn) * 100) / 100,
         active: body.active === "1" || body.active === "on" ? 1 : 0,
+        admin_only: body.admin_only === "1" || body.admin_only === "on" ? 1 : 0,
+        weekdays: specialEvents.parseWeekdays([].concat(body.weekdays || []).join(",")).join(",") || null,
+        via_label: specialEvents.resolveEndpoint(body.via_label)?.label || null,
+        via_time: String(body.via_time || "").trim().slice(0, 5) || null,
+        via_mode: String(body.via_mode || "") === "drop" ? "drop" : "board",
+        min_fill_pct: Math.max(0, Math.min(100, Number.parseInt(body.min_fill_pct, 10) || 0)),
+        via_price_mxn: String(body.via_price_mxn ?? "").trim() === "" ? null : Math.round(Number(body.via_price_mxn) * 100) / 100,
     };
 
     let error = null;
@@ -1548,6 +1717,16 @@ function parseSpecialEventForm(body) {
     else if (!Number.isFinite(values.capacity_passengers) || values.capacity_passengers < 1 || values.capacity_passengers > specialEvents.SPECIAL_MAX_CAP) {
         error = `La capacidad debe estar entre 1 y ${specialEvents.SPECIAL_MAX_CAP}.`;
     } else if (!Number.isFinite(values.price_mxn) || values.price_mxn < 0) error = "Precio no válido.";
+    else if (values.via_label && values.via_mode === "board" && !specialEvents.isValidHHMM(values.via_time)) error = "Captura la hora de la parada intermedia.";
+    else if (values.via_label && (values.via_price_mxn === null || !Number.isFinite(values.via_price_mxn) || values.via_price_mxn < 0)) {
+        error = "Captura el precio desde la parada intermedia.";
+    }
+    if (!values.via_label || values.via_mode === "drop") {
+        values.via_time = null;
+    }
+    if (!values.via_label) {
+        values.via_price_mxn = null;
+    }
 
     values.direction = specialEvents.directionForRoute(values.from_label);
 
@@ -1598,11 +1777,14 @@ router.post("/especiales", requireAdmin, requireDb, async (req, res) => {
         const [ins] = await conn.query(
             `INSERT INTO transporte_special_events(slug, title, tab_label, icon, description, direction, from_label,
                                                    to_label, depart_time, return_time, start_date, end_date,
-                                                   capacity_passengers, price_mxn, active)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                                                   capacity_passengers, price_mxn, active, admin_only, weekdays,
+                                                   via_label, via_time, via_price_mxn, via_mode, min_fill_pct)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [values.slug, values.title, values.tab_label, values.icon, values.description, values.direction,
                 values.from_label, values.to_label, values.depart_time, values.return_time, values.start_date,
-                values.end_date, values.capacity_passengers, values.price_mxn, values.active]
+                values.end_date, values.capacity_passengers, values.price_mxn, values.active, values.admin_only,
+                values.weekdays, values.via_label, values.via_time, values.via_price_mxn, values.via_mode,
+                values.min_fill_pct]
         );
         await specialEvents.syncEventTemplate(conn, ins.insertId);
         await conn.commit();
@@ -1630,11 +1812,14 @@ router.post("/especiales/:id", requireAdmin, requireDb, async (req, res) => {
         const [upd] = await conn.query(
             `UPDATE transporte_special_events
              SET slug=?, title=?, tab_label=?, icon=?, description=?, direction=?, from_label=?, to_label=?,
-                 depart_time=?, return_time=?, start_date=?, end_date=?, capacity_passengers=?, price_mxn=?, active=?
+                 depart_time=?, return_time=?, start_date=?, end_date=?, capacity_passengers=?, price_mxn=?, active=?,
+                 admin_only=?, weekdays=?, via_label=?, via_time=?, via_price_mxn=?, via_mode=?, min_fill_pct=?
              WHERE id = ? LIMIT 1`,
             [values.slug, values.title, values.tab_label, values.icon, values.description, values.direction,
                 values.from_label, values.to_label, values.depart_time, values.return_time, values.start_date,
-                values.end_date, values.capacity_passengers, values.price_mxn, values.active, id]
+                values.end_date, values.capacity_passengers, values.price_mxn, values.active, values.admin_only,
+                values.weekdays, values.via_label, values.via_time, values.via_price_mxn, values.via_mode,
+                values.min_fill_pct, id]
         );
         if (!upd.affectedRows) {
             await conn.rollback();
@@ -1682,11 +1867,13 @@ router.post("/especiales/:id/duplicate", requireAdmin, requireDb, async (req, re
         const [ins] = await conn.query(
             `INSERT INTO transporte_special_events(slug, title, tab_label, icon, description, direction, from_label,
                                                    to_label, depart_time, return_time, start_date, end_date,
-                                                   capacity_passengers, price_mxn, active)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+                                                   capacity_passengers, price_mxn, active, admin_only, weekdays,
+                                                   via_label, via_time, via_price_mxn, via_mode, min_fill_pct)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`,
             [slug, `${src.title} (copia)`.slice(0, 120), String(src.tab_label || src.title).slice(0, 40), src.icon,
                 src.description, src.direction, labels.from_label, labels.to_label, src.depart_time, src.return_time,
-                src.start_date, src.end_date, src.capacity_passengers, src.price_mxn]
+                src.start_date, src.end_date, src.capacity_passengers, src.price_mxn, src.admin_only, src.weekdays,
+                src.via_label, src.via_time, src.via_price_mxn, src.via_mode, src.min_fill_pct]
         );
         await specialEvents.syncEventTemplate(conn, ins.insertId);
         await conn.commit();
@@ -1803,6 +1990,434 @@ router.post("/especiales/:id/day", requireAdmin, requireDb, async (req, res) => 
     }
 });
 
+
+
+// Tramos (ida y regreso) de los viajes solo-admin que salen en una fecha, con su ocupacion y la regla de minimo.
+async function adminDayLegs(date) {
+    const {getOrCreateTrip, computeUsedSeats} = require("./public").adminTools;
+    const events = (await specialEvents.listEvents(pool))
+        .filter((ev) => ev.admin_only && ev.active && ev.template_id && date >= ev.start_date && date <= ev.end_date)
+        .filter((ev) => !ev.weekdays.length || ev.weekdays.includes(new Date(`${date}T12:00:00Z`).getUTCDay()))
+        .sort((a, b) => String(a.depart_time).localeCompare(String(b.depart_time)));
+
+    const legs = [];
+    for (const ev of events) {
+        const trip = await getOrCreateTrip(pool, ev.template_id, date);
+        const used = await computeUsedSeats(pool, trip.id);
+        const [byStop] = await pool.query(
+            `SELECT from_stop, to_stop, SUM(COALESCE(NULLIF(seats, 0), 1)) AS people
+             FROM transporte_reservations
+             WHERE trip_id = ? AND type = 'PASSENGER' AND status IN ('PENDING_PAYMENT', 'PAY_AT_BOARDING', 'PAID')
+             GROUP BY from_stop, to_stop`,
+            [trip.id]
+        );
+        const [resv] = await pool.query(
+            `SELECT r.id, r.customer_name, r.phone, r.seats, r.from_stop, r.to_stop, r.status, r.round_trip_leg,
+                    (SELECT tk.code FROM transporte_tickets tk WHERE tk.reservation_id = r.id LIMIT 1) AS ticket_code
+             FROM transporte_reservations r
+             WHERE r.trip_id = ? AND r.type = 'PASSENGER' AND r.status <> 'CANCELLED'
+             ORDER BY r.created_at, r.id`,
+            [trip.id]
+        );
+        legs.push({
+            ev,
+            reservations: resv.map((r) => ({
+                id: r.id,
+                name: r.customer_name,
+                phone: r.phone,
+                seats: Number(r.seats || 1),
+                from: stopLabel(r.from_stop),
+                to: stopLabel(r.to_stop),
+                status: String(r.status || ""),
+                roundLeg: r.round_trip_leg,
+                ticket: r.ticket_code,
+            })),
+            tripId: trip.id,
+            tripStatus: String(trip.status || "OPEN").toUpperCase(),
+            used,
+            capacity: ev.capacity_passengers,
+            fill: specialEvents.fillStatus(ev, used),
+            byStop: byStop.map((r) => ({from: stopLabel(r.from_stop), to: stopLabel(r.to_stop), people: Number(r.people || 0)})),
+        });
+    }
+    // La salida se realiza si cualquiera de los tramos del dia ya cumplio su minimo: la unidad va y vuelve.
+    const dayOk = legs.some((l) => l.fill.ok);
+    for (const l of legs) l.confirmed = dayOk;
+    return legs;
+}
+
+router.get("/especiales/dia/:date", requireAdmin, requireDb, async (req, res) => {
+    const date = String(req.params.date || "").trim();
+    if (!specialEvents.isValidISODate(date)) return especialesRedirect(res, {err: "Fecha no válida."});
+    try {
+        const legs = await adminDayLegs(date);
+        if (!legs.length) return especialesRedirect(res, {err: "No hay viajes solo para administradores en esa fecha."});
+
+        // Siguientes fechas con salida, para saltar de un dia a otro.
+        const events = (await specialEvents.listEvents(pool)).filter((ev) => ev.admin_only && ev.active && ev.template_id);
+        const dates = new Set();
+        for (const ev of events) {
+            for (const d of await specialEvents.eventDays(pool, ev, {includePast: true})) dates.add(d.date);
+        }
+        const today = specialEvents.todayISO_MTY();
+        const sorted = [...dates].sort();
+        const nearby = sorted.filter((d) => d >= today).slice(0, 10);
+        if (!nearby.includes(date)) nearby.unshift(date);
+
+        // Un solo tramo ese dia: ver si falta crear el otro viaje o si simplemente no sale ese dia.
+        let missing = null;
+        if (legs.length === 1) {
+            const only = legs[0].ev;
+            const pair = await findPairedEvent(pool, only);
+            missing = {
+                evId: only.id,
+                needsCreate: !pair,
+                creates: only.via_mode === "drop" ? "ida" : "regreso",
+                pairTitle: pair ? pair.title : "",
+            };
+        }
+
+        return res.render("admin_dia_privado", {
+            missing,
+            date,
+            dateParts: specialEvents.formatDateParts(date),
+            legs,
+            nearby: nearby.map((d) => ({date: d, ...specialEvents.formatDateParts(d)})),
+            msg: String(req.query.msg || ""),
+            err: String(req.query.err || ""),
+        });
+    } catch (e) {
+        console.error(e);
+        return especialesRedirect(res, {err: "No pude abrir el día."});
+    }
+});
+
+// Crea de un golpe la ida y el regreso Llera - Monterrey con los datos del cartel.
+router.post("/especiales/monterrey", requireAdmin, requireDb, async (req, res) => {
+    const base = {
+        icon: "bus",
+        capacity_passengers: 7,
+        price_mxn: 550,
+        via_label: "Ciudad Victoria",
+        via_price_mxn: 400,
+        start_date: "2026-11-13",
+        end_date: "2027-12-31",
+        weekdays: "5,0",
+        min_fill_pct: 50,
+    };
+    const legs = [
+        {...base, slug: "monterrey-ida", title: "Llera a Monterrey, ida", tab_label: "Monterrey ida",
+            description: "Sale de Llera 6:30 AM y de Ciudad Victoria 8:00 AM.", direction: "LLE_TO_VIC",
+            from_label: "Llera", to_label: "Monterrey", depart_time: "06:30", via_mode: "board", via_time: "08:00"},
+        {...base, slug: "monterrey-regreso", title: "Monterrey a Llera, regreso", tab_label: "Monterrey regreso",
+            description: "Sale de Monterrey 2:00 PM; se baja en Ciudad Victoria o en Llera.", direction: "VIC_TO_LLE",
+            from_label: "Monterrey", to_label: "Llera", depart_time: "14:00", via_mode: "drop", via_time: null},
+    ];
+
+    const conn = await pool.getConnection();
+    try {
+        await conn.beginTransaction();
+        for (const v of legs) {
+            const [taken] = await conn.query("SELECT 1 FROM transporte_special_events WHERE slug = ? LIMIT 1", [v.slug]);
+            if (taken.length) {
+                await conn.rollback();
+                return especialesRedirect(res, {err: "Los viajes a Monterrey ya existen. Edítalos en la lista."});
+            }
+            const [ins] = await conn.query(
+                `INSERT INTO transporte_special_events(slug, title, tab_label, icon, description, direction, from_label,
+                                                       to_label, depart_time, return_time, start_date, end_date,
+                                                       capacity_passengers, price_mxn, active, admin_only, weekdays,
+                                                       via_label, via_time, via_price_mxn, via_mode, min_fill_pct)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?)`,
+                [v.slug, v.title, v.tab_label, v.icon, v.description, v.direction, v.from_label, v.to_label,
+                    v.depart_time, v.start_date, v.end_date, v.capacity_passengers, v.price_mxn, v.weekdays,
+                    v.via_label, v.via_time, v.via_price_mxn, v.via_mode, v.min_fill_pct]
+            );
+            await specialEvents.syncEventTemplate(conn, ins.insertId);
+        }
+        await conn.commit();
+        return especialesRedirect(res, {msg: "Viajes a Monterrey creados: ida y regreso, viernes y domingos."});
+    } catch (e) {
+        await conn.rollback();
+        console.error(e);
+        return especialesRedirect(res, {err: "No pude crear los viajes a Monterrey."});
+    } finally {
+        conn.release();
+    }
+});
+
+// Crea el tramo contrario (regreso o ida) copiando ruta invertida, dias, fechas, cupo, tarifas y minimo del viaje.
+router.post("/especiales/:id/regreso", requireAdmin, requireDb, async (req, res) => {
+    const id = Number(req.params.id || 0);
+    const date = String(req.body.date || "").trim();
+    const backTo = (q) => specialEvents.isValidISODate(date)
+        ? res.redirect(`/admin/especiales/dia/${date}?${new URLSearchParams(q)}`)
+        : especialesRedirect(res, q);
+
+    const conn = await pool.getConnection();
+    try {
+        const ev = await specialEvents.getEventById(conn, id);
+        if (!ev?.admin_only) return especialesRedirect(res, {err: "Solo se puede crear el otro tramo de un viaje para administradores."});
+        if (await findPairedEvent(conn, ev)) return backTo({err: "Ya existe el otro tramo de este viaje."});
+
+        const makingReturn = ev.via_mode !== "drop";
+        const from = ev.to_label;
+        const to = ev.from_label;
+        const base = `${ev.slug}-${makingReturn ? "regreso" : "ida"}`.slice(0, 74);
+        let slug = base;
+        for (let n = 2; n < 100; n++) {
+            const [taken] = await conn.query("SELECT 1 FROM transporte_special_events WHERE slug = ? LIMIT 1", [slug]);
+            if (!taken.length) break;
+            slug = `${base}-${n}`;
+        }
+        const title = `${from} a ${to}, ${makingReturn ? "regreso" : "ida"}`.slice(0, 120);
+        const hasVia = !!ev.via_label;
+
+        await conn.beginTransaction();
+        const [ins] = await conn.query(
+            `INSERT INTO transporte_special_events(slug, title, tab_label, icon, description, direction, from_label,
+                                                   to_label, depart_time, return_time, start_date, end_date,
+                                                   capacity_passengers, price_mxn, active, admin_only, weekdays,
+                                                   via_label, via_time, via_price_mxn, via_mode, min_fill_pct)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?)`,
+            [slug, title, title.slice(0, 40), ev.icon, null, specialEvents.directionForRoute(from), from, to,
+                makingReturn ? "14:00" : "06:30", ev.start_date, ev.end_date, ev.capacity_passengers, ev.price_mxn,
+                ev.weekdays.length ? ev.weekdays.join(",") : null,
+                hasVia ? ev.via_label : null,
+                hasVia && !makingReturn ? "08:00" : null,
+                hasVia ? ev.via_price_mxn : null,
+                makingReturn ? "drop" : "board",
+                ev.min_fill_pct]
+        );
+        await specialEvents.syncEventTemplate(conn, ins.insertId);
+        await conn.commit();
+        const msg = `Se creó ${makingReturn ? "el regreso" : "la ida"} (${makingReturn ? "2:00 p. m." : "6:30 a. m."}). Ajusta la hora en Especiales si cambia.`;
+        return backTo({msg});
+    } catch (e) {
+        await conn.rollback().catch(() => {});
+        console.error(e);
+        return backTo({err: "No pude crear el otro tramo."});
+    } finally {
+        conn.release();
+    }
+});
+
+// Abre (o crea) la salida de una fecha de un viaje y va a su pantalla de reservas.
+router.get("/especiales/:id/dia/:date", requireAdmin, requireDb, async (req, res) => {
+    const id = Number(req.params.id || 0);
+    const date = String(req.params.date || "").trim();
+    try {
+        const ev = await specialEvents.getEventById(pool, id);
+        if (!ev || !ev.template_id) return especialesRedirect(res, {err: "Viaje especial no encontrado."});
+        if (!specialEvents.isValidISODate(date) || date < ev.start_date || date > ev.end_date) {
+            return especialesRedirect(res, {err: "Fecha fuera del rango del viaje.", id});
+        }
+        const {getOrCreateTrip} = require("./public").adminTools;
+        const trip = await getOrCreateTrip(pool, ev.template_id, date);
+        return res.redirect(`/admin/trip/${trip.id}`);
+    } catch (e) {
+        console.error(e);
+        return especialesRedirect(res, {err: "No pude abrir la salida.", id});
+    }
+});
+
+
+// Datos del tramo contrario para el formulario de ida y vuelta: fechas elegibles y paradas.
+async function pairInfoFor(ev, tripDate) {
+    const pair = await findPairedEvent(pool, ev);
+    if (!pair) return null;
+    const returning = ev.via_mode !== "drop";
+    const days = (await specialEvents.eventDays(pool, pair, {}))
+        .filter((d) => d.trip_status === "OPEN" && !d.past && (returning ? d.date >= tripDate : d.date <= tripDate))
+        .slice(0, 16)
+        .map((d) => ({date: d.date, weekday: d.weekday, day: d.day, month: d.month, available: d.available}));
+    return {pair, days, defaultDate: days.find((d) => d.date === tripDate)?.date || days[0]?.date || ""};
+}
+
+// Tramo contrario de un viaje solo-admin (ida <-> regreso): sale de donde este llega y llega adonde este sale.
+async function findPairedEvent(conn, ev) {
+    const all = await specialEvents.listEvents(conn);
+    return all.find((o) => o.admin_only && o.active && o.template_id && o.id !== ev.id
+        && specialEvents.samePlace(o.from_label, ev.to_label)
+        && specialEvents.samePlace(o.to_label, ev.from_label)) || null;
+}
+
+// Origen, destino y precio por persona de un tramo segun la parada elegida (abordaje en la ida, descenso en el regreso).
+function legFor(ev, viaPicked) {
+    return {
+        fromStop: viaPicked && ev.via_mode === "board" ? ev.via_stop : ev.from_stop,
+        toStop: viaPicked && ev.via_mode === "drop" ? ev.via_stop : ev.to_stop,
+        defaultUnit: viaPicked && ev.via_price_mxn !== null ? ev.via_price_mxn : ev.price_mxn,
+    };
+}
+
+// Reserva capturada por el administrador (viajes solo-admin): cobra, emite boleto y lo deja listo para entregar.
+// Con round_trip=1 crea tambien el tramo contrario (otra fecha y parada) ligado por round_trip_group, con un solo cobro.
+router.post("/trip/:tripId/reservation", requireAdmin, requireDb, async (req, res) => {
+    const tripId = Number(req.params.tripId || 0);
+    const back = (q) => res.redirect(`/admin/trip/${tripId}?${new URLSearchParams(q)}#nueva-reserva`);
+
+    const seats = Number.parseInt(req.body.seats, 10) || 1;
+    const customer_name = String(req.body.customer_name || "").trim().slice(0, 120);
+    const phone = String(req.body.phone || "").trim().slice(0, 30);
+    const boarding = String(req.body.boarding || "origin") === "via" ? "via" : "origin";
+    const payChoice = String(req.body.payment || "CASH").trim().toUpperCase();
+    const passengerNames = String(req.body.passenger_names || "")
+        .split(/\r?\n/).map((n) => n.trim().slice(0, 120)).filter(Boolean);
+    const unitRaw = String(req.body.unit_price ?? "").trim();
+    const wantsRound = String(req.body.round_trip || "") === "1";
+    const backDate = String(req.body.back_date || "").trim();
+    const backBoarding = String(req.body.back_boarding || "origin") === "via" ? "via" : "origin";
+    const backUnitRaw = String(req.body.back_unit_price ?? "").trim();
+
+    const conn = await pool.getConnection();
+    const reservationIds = [];
+    try {
+        const [[trip]] = await conn.query(
+            `SELECT t.id, t.trip_date, t.status, dt.special_event_id
+             FROM transporte_trips t
+                      JOIN transporte_departure_templates dt ON dt.id = t.template_id
+             WHERE t.id = ? LIMIT 1`,
+            [tripId]
+        );
+        if (!trip) return res.status(404).send("Salida no encontrada.");
+
+        const ev = Number(trip.special_event_id || 0) ? await specialEvents.getEventById(conn, trip.special_event_id) : null;
+        if (!ev?.admin_only) return back({err: "Este viaje no es solo para administradores."});
+
+        const tripDate = toISODateLocal(trip.trip_date);
+        if (boarding === "via" && !ev.via_label) return back({err: "Este viaje no tiene parada intermedia."});
+        if (seats < 1 || seats > ev.capacity_passengers) return back({err: `Captura de 1 a ${ev.capacity_passengers} lugares.`});
+        if (!customer_name) return back({err: "Escribe el nombre de contacto."});
+        if (phone.replace(/\D/g, "").length < 10) return back({err: "Escribe un teléfono de 10 dígitos."});
+        if (passengerNames.length && passengerNames.length !== seats) {
+            return back({err: `Si capturas nombres deben ser ${seats} (uno por línea).`});
+        }
+        if (!["CASH", "TRANSFER", "AT_BOARDING"].includes(payChoice)) return back({err: "Forma de pago no válida."});
+
+        const firstLeg = legFor(ev, boarding === "via");
+        const unit = unitRaw === "" ? Number(firstLeg.defaultUnit) : Number(unitRaw);
+        if (!Number.isFinite(unit) || unit < 0) return back({err: "Precio no válido."});
+
+        // Tramo contrario (opcional)
+        let pair = null;
+        let pairLeg = null;
+        let backUnit = 0;
+        if (wantsRound) {
+            pair = await findPairedEvent(conn, ev);
+            if (!pair) return back({err: "No hay un viaje de regreso configurado para esta ruta."});
+            if (backBoarding === "via" && !pair.via_label) return back({err: "El viaje de regreso no tiene parada intermedia."});
+            const days = await specialEvents.eventDays(conn, pair, {includePast: true});
+            const day = days.find((d) => d.date === backDate);
+            if (!day || day.trip_status !== "OPEN") return back({err: "Elige una fecha con salida para el otro tramo."});
+            const returning = ev.via_mode !== "drop"; // este tramo es la ida: el otro va despues
+            if (returning ? backDate < tripDate : backDate > tripDate) {
+                return back({err: returning ? "El regreso no puede ser antes de la ida." : "La ida no puede ser después del regreso."});
+            }
+            pairLeg = legFor(pair, backBoarding === "via");
+            backUnit = backUnitRaw === "" ? Number(pairLeg.defaultUnit) : Number(backUnitRaw);
+            if (!Number.isFinite(backUnit) || backUnit < 0) return back({err: "Precio del otro tramo no válido."});
+        }
+
+        const {getOrCreateTrip, insertReservationWithFolio, computeUsedSeats, moneyMXN} = require("./public").adminTools;
+        const pairTrip = pair ? await getOrCreateTrip(conn, pair.template_id, backDate) : null;
+        const group = pair ? crypto.randomBytes(12).toString("hex") : null;
+        const thisLegName = ev.via_mode === "drop" ? "BACK" : "OUT";
+        const pairLegName = thisLegName === "OUT" ? "BACK" : "OUT";
+
+        await conn.beginTransaction();
+        try {
+            // Bloqueo de salidas en orden fijo para evitar bloqueos cruzados.
+            const lockIds = [tripId, ...(pairTrip ? [pairTrip.id] : [])].sort((x, y) => x - y);
+            const [locked] = await conn.query(
+                `SELECT id, status FROM transporte_trips WHERE id IN (${lockIds.map(() => "?").join(",")}) ORDER BY id FOR UPDATE`,
+                lockIds
+            );
+            if (locked.some((t) => String(t.status || "OPEN").toUpperCase() !== "OPEN")) {
+                await conn.rollback();
+                return back({err: "Una de las fechas está deshabilitada."});
+            }
+            const checks = [[tripId, ev, "esta salida"], ...(pairTrip ? [[pairTrip.id, pair, "el otro tramo"]] : [])];
+            for (const [id, e, label] of checks) {
+                const available = Math.max(0, e.capacity_passengers - await computeUsedSeats(conn, id));
+                if (available < seats) {
+                    await conn.rollback();
+                    return back({err: available > 0 ? `Solo quedan ${available} lugares en ${label}.` : `${label[0].toUpperCase() + label.slice(1)} está llena.`});
+                }
+            }
+
+            const payMethod = payChoice === "TRANSFER" ? "TRANSFERENCIA" : "TAQUILLA";
+            const legs = [{
+                trip_id: tripId, ev, leg: firstLeg, unit: moneyMXN(unit), date: tripDate, name: thisLegName,
+            }];
+            if (pairTrip) {
+                legs.push({trip_id: pairTrip.id, ev: pair, leg: pairLeg, unit: moneyMXN(backUnit), date: backDate, name: pairLegName});
+            }
+
+            for (const l of legs) {
+                const created = await insertReservationWithFolio(conn, {
+                    trip_id: l.trip_id,
+                    type: "PASSENGER",
+                    seats,
+                    child_seats: 0,
+                    customer_name,
+                    phone,
+                    package_details: null,
+                    vic_location: null,
+                    from_stop: l.leg.fromStop,
+                    to_stop: l.leg.toStop,
+                    payment_method: payMethod,
+                    transfer_ref: null,
+                    status: "PAY_AT_BOARDING",
+                    unit_price_mxn: l.unit,
+                    amount_total_mxn: moneyMXN(l.unit * seats),
+                    trip_date: l.date,
+                    round_trip_group: group,
+                    round_trip_leg: group ? l.name : null,
+                });
+                reservationIds.push(created.reservationId);
+                if (passengerNames.length) {
+                    await conn.query(
+                        `INSERT INTO transporte_reservation_passengers(reservation_id, passenger_name)
+                         VALUES ${passengerNames.map(() => "(?, ?)").join(",")}`,
+                        passengerNames.flatMap((n) => [created.reservationId, n])
+                    );
+                }
+            }
+            await conn.commit();
+        } catch (e) {
+            await conn.rollback();
+            throw e;
+        }
+    } catch (e) {
+        console.error(e);
+        return back({err: "No pude guardar la reserva."});
+    } finally {
+        conn.release();
+    }
+
+    try {
+        if (payChoice !== "AT_BOARDING") {
+            for (const id of reservationIds) {
+                await markReservationPaid(id, payChoice === "TRANSFER" ? "TRANSFERENCIA" : "TAQUILLA");
+            }
+        }
+    } catch (e) {
+        console.error(e);
+        return back({err: "La reserva se guardó, pero no pude marcarla como pagada."});
+    }
+    const both = reservationIds.length > 1;
+    return back({msg: payChoice === "AT_BOARDING"
+        ? (both ? "Ida y vuelta guardada. Los boletos se emiten al cobrar." : "Reserva guardada. El boleto se emite al cobrar.")
+        : (both ? "Ida y vuelta cobrada, con los dos boletos emitidos." : "Reserva cobrada y boleto emitido.")});
+});
+
+function toISODateLocal(v) {
+    if (!v) return "";
+    if (typeof v === "string") return v.slice(0, 10);
+    return new Date(v).toLocaleDateString("en-CA", {timeZone: "America/Monterrey"});
+}
+
 function resolveLocationOrNull(code) {
     return getVicLocations({includeInactive: true}).find((x) => x.code === code) || null;
 }
@@ -1816,22 +2431,17 @@ function genTicketCode() {
    MARCAR COMO PAGADO + GENERAR TICKET
    POST /admin/reservation/:id/mark-paid  (router path = /reservation/:id/mark-paid)
 ========================================================= */
-router.post("/reservation/:id/mark-paid", requireAdmin, requireDb, async (req, res) => {
-    const id = Number(req.params.id || 0);
+/* Cobro y cancelación: una sola lógica para el botón de cada reserva y para las acciones masivas. */
+function paymentMethodFromBody(raw) {
+    const v = String(raw || "").trim().toUpperCase();
+    return v === "CASH" || v === "EFECTIVO" ? "TAQUILLA" :
+        v === "TRANSFER" || v === "TRANSFERENCIA" ? "TRANSFERENCIA" :
+            v === "ONLINE" ? "ONLINE" :
+                null;
+}
 
-    const raw = String(req.body.method || "").trim().toUpperCase();
-    const payment_method =
-        raw === "CASH" || raw === "EFECTIVO" ? "TAQUILLA" :
-            raw === "TRANSFER" || raw === "TRANSFERENCIA" ? "TRANSFERENCIA" :
-                raw === "ONLINE" ? "ONLINE" :
-                    null;
-
-    if (!id || !payment_method) {
-        return res.status(400).send("Datos inválidos.");
-    }
-
-    const back = req.get("Referrer") || "/admin/agenda";
-
+/** Marca una reserva como pagada y emite su boleto. Regresa "ok", "notfound" o "cancelled". */
+async function markReservationPaid(id, payment_method) {
     const conn = await pool.getConnection();
     try {
         await conn.beginTransaction();
@@ -1844,12 +2454,12 @@ router.post("/reservation/:id/mark-paid", requireAdmin, requireDb, async (req, r
 
         if (!r) {
             await conn.rollback();
-            return res.status(404).send("Reserva no encontrada.");
+            return "notfound";
         }
 
         if (String(r.status || "").toUpperCase() === "CANCELLED") {
             await conn.rollback();
-            return res.redirect(back);
+            return "cancelled";
         }
 
         // I mark it as paid.
@@ -1890,24 +2500,20 @@ router.post("/reservation/:id/mark-paid", requireAdmin, requireDb, async (req, r
         }
 
         await conn.commit();
-        return res.redirect(back);
+        return "ok";
     } catch (e) {
         try { await conn.rollback(); } catch {}
-        console.error(e);
-        return res.status(500).send(e.message || "Error al marcar pagado.");
+        throw e;
     } finally {
         conn.release();
     }
-});
+}
 
-// Cancel reservation (ADMIN)
-// Flow for ONLINE+PAID: 1) go to Stripe and refund, 2) admin confirms "refund done" (/refund-done cancels).
-// Other paid methods (cash/transfer) are cancelled directly here.
-router.post("/reservation/:id/cancel", requireAdmin, requireDb, async (req, res) => {
-    const id = Number(req.params.id || 0);
-    const back = req.get("Referrer") || "/admin/agenda";
-    if (!id) return res.status(400).send("ID inválido.");
-
+/**
+ * Cancela una reserva. Regresa "ok", "notfound", "already" (ya estaba cancelada)
+ * o "needs-refund" (pagada en línea: debe pasar por el reembolso de Stripe, nunca una cancelación directa).
+ */
+async function cancelReservationDirect(id) {
     const conn = await pool.getConnection();
     try {
         await conn.beginTransaction();
@@ -1922,7 +2528,7 @@ router.post("/reservation/:id/cancel", requireAdmin, requireDb, async (req, res)
 
         if (!r) {
             await conn.rollback();
-            return res.status(404).send("Reserva no encontrada.");
+            return "notfound";
         }
 
         const st = String(r.status || "").toUpperCase();
@@ -1930,13 +2536,13 @@ router.post("/reservation/:id/cancel", requireAdmin, requireDb, async (req, res)
 
         if (st === "CANCELLED") {
             await conn.rollback();
-            return res.redirect(back);
+            return "already";
         }
 
         // ONLINE+PAID must go through the Stripe refund flow (/refund-done), never a direct cancel.
         if (st === "PAID" && pm === "ONLINE") {
             await conn.rollback();
-            return res.redirect(back);
+            return "needs-refund";
         }
 
         // Paid cash/transfer reservations can be cancelled directly (the refund is handled in person).
@@ -1950,17 +2556,106 @@ router.post("/reservation/:id/cancel", requireAdmin, requireDb, async (req, res)
         );
 
         await conn.commit();
-        return res.redirect(back);
+        return "ok";
     } catch (e) {
-        try {
-            await conn.rollback();
-        } catch {
-        }
-        console.error(e);
-        return res.status(500).send(e.message || "Error al cancelar.");
+        try { await conn.rollback(); } catch {}
+        throw e;
     } finally {
         conn.release();
     }
+}
+
+router.post("/reservation/:id/mark-paid", requireAdmin, requireDb, async (req, res) => {
+    const id = Number(req.params.id || 0);
+    const payment_method = paymentMethodFromBody(req.body.method);
+
+    if (!id || !payment_method) {
+        return res.status(400).send("Datos inválidos.");
+    }
+
+    const back = req.get("Referrer") || "/admin/agenda";
+
+    try {
+        const result = await markReservationPaid(id, payment_method);
+        if (result === "notfound") return res.status(404).send("Reserva no encontrada.");
+        return res.redirect(back);
+    } catch (e) {
+        console.error(e);
+        return res.status(500).send(e.message || "Error al marcar pagado.");
+    }
+});
+
+// Cancel reservation (ADMIN)
+// Flow for ONLINE+PAID: 1) go to Stripe and refund, 2) admin confirms "refund done" (/refund-done cancels).
+// Other paid methods (cash/transfer) are cancelled directly here.
+router.post("/reservation/:id/cancel", requireAdmin, requireDb, async (req, res) => {
+    const id = Number(req.params.id || 0);
+    const back = req.get("Referrer") || "/admin/agenda";
+    if (!id) return res.status(400).send("ID inválido.");
+
+    try {
+        const result = await cancelReservationDirect(id);
+        if (result === "notfound") return res.status(404).send("Reserva no encontrada.");
+        return res.redirect(back);
+    } catch (e) {
+        console.error(e);
+        return res.status(500).send(e.message || "Error al cancelar.");
+    }
+});
+
+/**
+ * Acciones masivas sobre las reservas de una salida (JSON).
+ * body: { action: "cash" | "transfer" | "cancel", ids: [1, 2, ...] }
+ * Regresa { done, skipped: [{id, reason}], failed: [{id}] }; nunca toca lo que no corresponde:
+ * cobrar solo reservas por cobrar o pendientes, y cancelar nunca una pagada en línea (necesita reembolso).
+ */
+router.post("/reservations/bulk", requireAdmin, requireDb, async (req, res) => {
+    const action = String(req.body.action || "").toLowerCase();
+    const rawIds = Array.isArray(req.body.ids) ? req.body.ids : String(req.body.ids || "").split(",");
+    const ids = [...new Set(rawIds.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))];
+
+    if (!["cash", "transfer", "cancel"].includes(action) || !ids.length) {
+        return res.status(400).json({error: "Datos inválidos."});
+    }
+    if (ids.length > 60) {
+        return res.status(400).json({error: "Máximo 60 reservas por acción."});
+    }
+
+    const [rows] = await pool.query(
+        `SELECT id, status, payment_method FROM transporte_reservations WHERE id IN (?)`,
+        [ids]
+    );
+    const byId = new Map(rows.map((r) => [Number(r.id), r]));
+
+    const out = {done: 0, skipped: [], failed: []};
+    for (const id of ids) {
+        const r = byId.get(id);
+        if (!r) {
+            out.skipped.push({id, reason: "No existe"});
+            continue;
+        }
+        const st = String(r.status || "").toUpperCase();
+        try {
+            if (action === "cancel") {
+                const result = await cancelReservationDirect(id);
+                if (result === "ok") out.done += 1;
+                else out.skipped.push({id, reason: result === "needs-refund" ? "Pagada en línea: requiere reembolso" : "Ya estaba cancelada"});
+            } else {
+                if (!["PENDING_PAYMENT", "PAY_AT_BOARDING"].includes(st)) {
+                    out.skipped.push({id, reason: st === "PAID" ? "Ya estaba pagada" : "Está cancelada"});
+                    continue;
+                }
+                const result = await markReservationPaid(id, action === "cash" ? "TAQUILLA" : "TRANSFERENCIA");
+                if (result === "ok") out.done += 1;
+                else out.skipped.push({id, reason: "Está cancelada"});
+            }
+        } catch (e) {
+            console.error(e);
+            out.failed.push({id});
+        }
+    }
+
+    return res.json(out);
 });
 
 function stripeDashBase() {

@@ -111,10 +111,7 @@ function isValidHHMM(s) {
 function formatTime12(t) {
     const s = hhmm(t);
     if (!isValidHHMM(s)) return s;
-    const [h, m] = s.split(":").map(Number);
-    const ap = h >= 12 ? "PM" : "AM";
-    const h12 = h % 12 === 0 ? 12 : h % 12;
-    return `${h12}:${String(m).padStart(2, "0")} ${ap}`;
+    return require("./timeFormat").time12(s);
 }
 
 function formatDateParts(iso) {
@@ -215,6 +212,13 @@ function normalizeEvent(row) {
         price_mxn: Number(row.price_mxn || 0),
         active: Number(row.active) === 1,
         template_id: row.template_id ? Number(row.template_id) : null,
+        admin_only: Number(row.admin_only || 0) === 1,
+        weekdays: parseWeekdays(row.weekdays),
+        via_label: row.via_label ? String(row.via_label) : "",
+        via_time: row.via_time ? hhmm(row.via_time) : "",
+        via_mode: String(row.via_mode || "board") === "drop" ? "drop" : "board",
+        min_fill_pct: Math.max(0, Math.min(100, Number(row.min_fill_pct || 0))),
+        via_price_mxn: row.via_price_mxn === null || row.via_price_mxn === undefined ? null : Number(row.via_price_mxn),
         from_label: ep.from,
         to_label: ep.to,
         from_stop: ep.fromStop,
@@ -223,12 +227,47 @@ function normalizeEvent(row) {
     ev.is_round_trip = !!ev.return_time;
     ev.depart_label = formatTime12(ev.depart_time);
     ev.return_label = ev.return_time ? formatTime12(ev.return_time) : "";
+    ev.via_stop = ev.via_label ? resolveEndpoint(ev.via_label)?.stop || ev.via_label : "";
+    ev.via_label_time = ev.via_time ? formatTime12(ev.via_time) : "";
     ev.range_label = ev.start_date && ev.end_date ? formatRangeLabel(ev.start_date, ev.end_date) : "";
     return ev;
 }
 
+// "5,0" -> [5, 0]; vacio = todos los dias (0 = domingo ... 6 = sabado).
+function parseWeekdays(raw) {
+    const out = [];
+    for (const part of String(raw || "").split(",")) {
+        const n = Number.parseInt(part, 10);
+        if (Number.isInteger(n) && n >= 0 && n <= 6 && !out.includes(n)) out.push(n);
+    }
+    return out;
+}
+
+function weekdayOfISO(iso) {
+    const [y, m, d] = String(iso).split("-").map(Number);
+    return new Date(Date.UTC(y, (m || 1) - 1, d || 1)).getUTCDay();
+}
+
+// Estado de la regla de minimo de ocupacion de una salida: {needed, missing, ok}.
+function fillStatus(ev, used) {
+    const cap = Number(ev?.capacity_passengers || 0);
+    const pct = Number(ev?.min_fill_pct || 0);
+    if (!pct || !cap) return {needed: 0, missing: 0, ok: true, pct};
+    // Con el 50% o mas de la unidad ya sale (redondeo hacia arriba: 7 lugares -> 4)
+    const needed = Math.ceil((cap * pct) / 100);
+    const missing = Math.max(0, needed - Number(used || 0));
+    return {needed, missing, ok: missing === 0, pct};
+}
+
+// Hora de salida segun donde aborda el pasajero (parada intermedia = via_time).
+function departTimeForStop(ev, fromStop) {
+    if (ev?.via_mode === "board" && ev?.via_time && ev.via_stop && String(fromStop || "") === ev.via_stop) return ev.via_time;
+    return ev?.depart_time || "";
+}
+
 function routeNote(ev) {
     if (!ev) return "";
+    if (ev.admin_only) return ev.title; // la hora depende de donde aborda; el boleto ya la muestra
     const trip = ev.is_round_trip ? `viaje redondo, regreso ${ev.return_label}` : `salida ${ev.depart_label}`;
     return `${ev.title} (${trip})`;
 }
@@ -251,6 +290,7 @@ async function listPublicEvents(conn) {
         `SELECT *
          FROM transporte_special_events
          WHERE active = 1
+           AND admin_only = 0
            AND end_date >= ?
          ORDER BY start_date, id`,
         [todayISO_MTY()]
@@ -376,6 +416,7 @@ async function eventDays(conn, ev, {includePast = false} = {}) {
 
     const days = [];
     for (let d = from; d <= ev.end_date; d = addDaysISO(d, 1)) {
+        if (ev.weekdays.length && !ev.weekdays.includes(weekdayOfISO(d))) continue;
         const st = stats.get(d);
         const used = Number(st?.used_seats || 0);
         const available = Math.max(0, cap - used);
@@ -417,6 +458,9 @@ module.exports = {
     formatTime12,
     formatDateParts,
     normalizeEvent,
+    parseWeekdays,
+    departTimeForStop,
+    fillStatus,
     routeNote,
     listEvents,
     listPublicEvents,

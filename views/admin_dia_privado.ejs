@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+    <%- include('partials/head', {
+    title: 'Viaje del ' + dateParts.long,
+    description: 'Ida y regreso del día, ocupación y reservas.',
+    noindex: true
+    }) %>
+
+    <%- include('partials/admin-assets') %>
+</head>
+
+<body class="home-page admin-app page-trip page-dia">
+<%- include('partials/body-open') %>
+<%- include('partials/navbar') %>
+<%- include('partials/admin-hero', { heading: 'Viaje del día', tag: 'Reservas por tramo' }) %>
+
+<main class="home-main admin-main">
+<section class="container">
+    <%
+    const money0 = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: 2 });
+    const dayOk = legs.some((l) => l.fill.ok);
+    const minPct = Math.max(0, ...legs.map((l) => Number(l.ev.min_fill_pct || 0)));
+    %>
+    <div class="tabs-card home-tabs admin-shell">
+        <div class="home-tabs-head">
+            <%- include('partials/admin-title', { title: dateParts.long, icon: 'bus', subtitle: 'Ida y regreso' }) %>
+            <div class="home-tabs-tools">
+                <a class="btn btn-ghost btn-sm" href="/admin/especiales">
+                    <%- include('partials/icon', { name: 'arrow-left', size: 16 }) %> Especiales
+                </a>
+                <%- include('partials/admin-nav', { adminNav: 'especiales' }) %>
+            </div>
+        </div>
+        <div class="home-tabs-body">
+
+            <% if (msg) { %><div class="esp-alert is-ok" role="status"><%- include('partials/icon', { name: 'check', size: 16 }) %> <%= msg %></div><% } %>
+            <% if (err) { %><div class="esp-alert is-bad" role="alert"><%- include('partials/icon', { name: 'triangle-alert', size: 16 }) %> <%= err %></div><% } %>
+
+            <nav class="dia-dates" aria-label="Fechas con salida">
+                <% nearby.forEach((d) => { %>
+                    <a class="dia-date <%= d.date === date ? 'is-on' : '' %>" href="/admin/especiales/dia/<%= d.date %>">
+                        <span><%= d.weekday %></span><strong><%= d.day %> <%= d.month %></strong>
+                    </a>
+                <% }) %>
+            </nav>
+
+            <% if (minPct > 0) { %>
+            <div class="trip-go <%= dayOk ? 'is-ok' : 'is-wait' %>" role="status">
+                <span class="trip-go-ico"><%- include('partials/icon', { name: dayOk ? 'circle-check' : 'hourglass', size: 18 }) %></span>
+                <div class="trip-go-copy">
+                    <% if (dayOk) { %>
+                        <strong>Este día sí sale</strong>
+                        <span>La ida o el regreso ya llegó al <%= minPct %>%, así que la unidad sale y regresa.</span>
+                    <% } else { %>
+                        <strong>Aún no se confirma</strong>
+                        <span>Sale cuando la ida o el regreso llegue al <%= minPct %>%.</span>
+                    <% } %>
+                </div>
+            </div>
+            <% } %>
+
+            <dl class="dia-kpis">
+                <div><dt>Pasajeros del día</dt><dd><%= legs.reduce((n, l) => n + l.used, 0) %></dd></div>
+                <div><dt>Reservas</dt><dd><%= legs.reduce((n, l) => n + l.reservations.length, 0) %></dd></div>
+            </dl>
+
+            <div class="dia-legs">
+                <% legs.forEach((l) => {
+                    const pct = l.capacity > 0 ? Math.min(100, Math.round((l.used / l.capacity) * 100)) : 0;
+                    const isDrop = l.ev.via_mode === 'drop';
+                    const rates = [];
+                    if (isDrop) {
+                        if (l.ev.via_label) rates.push({ place: 'Baja en ' + l.ev.via_label, time: '', price: l.ev.via_price_mxn });
+                        rates.push({ place: 'Baja en ' + l.ev.to_label, time: '', price: l.ev.price_mxn });
+                    } else {
+                        rates.push({ place: 'Sube en ' + l.ev.from_label, time: time12(l.ev.depart_time), price: l.ev.price_mxn });
+                        if (l.ev.via_label) rates.push({ place: 'Sube en ' + l.ev.via_label, time: time12(l.ev.via_time), price: l.ev.via_price_mxn });
+                    }
+                %>
+                <article class="dia-leg <%= l.fill.ok ? 'is-ok' : '' %>">
+                    <header class="dia-leg-head">
+                        <div>
+                            <p class="dia-kind">
+                                <%- include('partials/icon', { name: isDrop ? 'arrow-left' : 'arrow-right', size: 13 }) %>
+                                <%= isDrop ? 'Regreso' : 'Ida' %> · <%= time12(l.ev.depart_time) %>
+                            </p>
+                            <h3><%= l.ev.from_label %> <span class="dia-arrow">→</span> <%= l.ev.to_label %></h3>
+                        </div>
+                        <span class="dia-pill <%= l.confirmed ? 'is-on' : (l.fill.pct ? 'is-wait' : '') %>">
+                            <% if (l.fill.ok && l.fill.pct) { %>Ya sale<% } else if (l.confirmed) { %>Sale<% } else if (l.fill.pct) { %>Faltan <%= l.fill.missing %> <%= l.fill.missing === 1 ? 'lugar' : 'lugares' %><% } else { %>Abierta<% } %>
+                        </span>
+                    </header>
+
+                    <div class="dia-seats">
+                        <div class="dia-seats-num"><strong><%= l.used %></strong><span>de <%= l.capacity %> lugares</span></div>
+                        <span class="dia-bar" role="img" aria-label="<%= l.used %> de <%= l.capacity %> lugares">
+                            <span style="width: <%= pct %>%"></span>
+                            <% if (l.fill.pct) { %><i style="left: <%= l.fill.pct %>%" title="Mínimo para salir"></i><% } %>
+                        </span>
+                        <% if (l.fill.pct) { %><small class="subtle">Mínimo para salir: <%= l.fill.needed %> lugares (<%= l.fill.pct %>%)</small><% } %>
+                    </div>
+
+                    <ul class="dia-rates">
+                        <% rates.forEach((r) => { %>
+                            <li><span><%= r.place %><% if (r.time) { %> <em><%= r.time %></em><% } %></span><strong><%= money0(r.price) %></strong></li>
+                        <% }) %>
+                    </ul>
+
+                    <% if (l.byStop.length && !l.reservations.length) { %>
+                    <ul class="dia-stops">
+                        <% l.byStop.forEach((b) => { %>
+                            <li><strong><%= b.people %></strong> <%= b.from %> → <%= b.to %></li>
+                        <% }) %>
+                    </ul>
+                    <% } else { %>
+                        <p class="dia-empty">Sin reservas todavía</p>
+                    <% } %>
+
+                    <% if (l.reservations.length) { %>
+                    <ul class="dia-people">
+                        <% l.reservations.forEach((r) => { %>
+                        <li>
+                            <div class="dia-person">
+                                <strong><%= r.name %></strong>
+                                <span class="subtle"><%= r.seats %> <%= r.seats === 1 ? 'lugar' : 'lugares' %> · <%= r.from %> → <%= r.to %><% if (r.roundLeg) { %> · <%= r.roundLeg === 'BACK' ? 'Vuelta' : 'Ida' %> de ida y vuelta<% } %></span>
+                            </div>
+                            <span class="dia-state is-<%= r.status === 'PAID' ? 'ok' : 'wait' %>"><%= r.status === 'PAID' ? 'Pagado' : (r.status === 'PAY_AT_BOARDING' ? 'Al abordar' : 'Pendiente') %></span>
+                            <% if (r.ticket) { %>
+                            <a class="btn-mini" href="/ticket/<%= r.ticket %>" target="_blank" rel="noopener" aria-label="Ver boleto de <%= r.name %>" title="Ver boleto">
+                                <%- include('partials/icon', { name: 'ticket', size: 14 }) %>
+                            </a>
+                            <% } %>
+                        </li>
+                        <% }) %>
+                    </ul>
+                    <% } %>
+
+                    <a class="btn btn-wine dia-cta" href="/admin/trip/<%= l.tripId %>#nueva-reserva">
+                        <%- include('partials/icon', { name: 'ticket', size: 16 }) %> Nueva reserva
+                    </a>
+                </article>
+                <% }) %>
+
+                <% if (missing) { %>
+                <article class="dia-leg dia-leg-empty">
+                    <span class="dia-leg-empty-ico"><%- include('partials/icon', { name: missing.needsCreate ? 'plus' : 'calendar-x', size: 22 }) %></span>
+                    <% if (missing.needsCreate) { %>
+                        <h3>Aún no existe <%= missing.creates === 'ida' ? 'la ida' : 'el regreso' %></h3>
+                        <p class="subtle">Se crea con la ruta invertida y los mismos días, cupo y tarifas. Después puedes cambiar la hora en Especiales.</p>
+                        <form method="POST" action="/admin/especiales/<%= missing.evId %>/regreso">
+                            <input type="hidden" name="date" value="<%= date %>">
+                            <button class="btn btn-wine btn-sm" type="submit">
+                                <%- include('partials/icon', { name: 'plus', size: 15 }) %> Crear <%= missing.creates === 'ida' ? 'la ida' : 'el regreso' %>
+                            </button>
+                        </form>
+                    <% } else { %>
+                        <h3><%= missing.pairTitle %> no sale este día</h3>
+                        <p class="subtle">No tiene salida en esta fecha. Revisa sus días y fechas en Especiales.</p>
+                        <a class="btn btn-ghost btn-sm" href="/admin/especiales">Abrir Especiales</a>
+                    <% } %>
+                </article>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</section>
+</main>
+
+<%- include('partials/admin-footer') %>
+<script src="/js/theme.js"></script>
+</body>
+</html>
